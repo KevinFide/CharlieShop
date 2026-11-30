@@ -13,11 +13,15 @@
         ViewBag.Cuentas as List<CharlieShop.Models.CuentaPorCobrarViewModel>
         ?? new List<CharlieShop.Models.CuentaPorCobrarViewModel>();
 
-    decimal totalCuentas = cuentas.Sum(c => c.Total);
-    decimal saldoTotal = cuentas.Sum(c => c.SaldoPendiente);
+    int paginaActual = ViewBag.PaginaActual ?? 1;
+    int totalPaginas = ViewBag.TotalPaginas ?? 1;
+    int totalRegistros = ViewBag.TotalRegistros ?? cuentas.Count;
 
-    int cantidadCuentas = cuentas.Count;
-    int cantidadVencidas = cuentas.Count(c =>
+    decimal totalCuentas = ViewBag.TotalCuentas ?? cuentas.Sum(c => c.Total);
+    decimal saldoTotal = ViewBag.SaldoTotal ?? cuentas.Sum(c => c.SaldoPendiente);
+
+    int cantidadCuentas = totalRegistros;
+    int cantidadVencidas = ViewBag.CantidadVencidas ?? cuentas.Count(c =>
         c.Estado.Equals("VENCIDA", StringComparison.OrdinalIgnoreCase));
 
     string formatoMoneda(decimal valor) =>
@@ -364,6 +368,91 @@
         padding: 13px 19px;
         color: #98a1ad;
         font-size: 11px;
+        border-top: 1px solid #edf0f3;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+
+    .cxc-footer-info {
+        flex: 1 1 180px;
+    }
+
+    .cxc-pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        flex: 1 1 220px;
+    }
+
+    .cxc-footer-note {
+        flex: 1 1 180px;
+        text-align: right;
+    }
+
+    @@media (max-width: 700px) {
+        .cxc-footer {
+            justify-content: center;
+        }
+
+        .cxc-footer-info, .cxc-footer-note {
+            flex: 1 1 100%;
+            text-align: center;
+        }
+
+        .cxc-pagination {
+            flex: 1 1 100%;
+        }
+    }
+
+    .cxc-page-btn,
+    .cxc-page-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 34px;
+        height: 34px;
+        padding: 0 10px;
+        border: 1px solid #e2e7ed;
+        border-radius: 7px;
+        background: white;
+        color: #455468;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: .2s;
+    }
+
+    .cxc-page-btn {
+        gap: 6px;
+    }
+
+        .cxc-page-btn:hover,
+        .cxc-page-number:hover {
+            background: #f5f8fb;
+            color: #1d5fa7;
+            border-color: #cbd9e8;
+        }
+
+    .cxc-page-number.active {
+        background: #1d5fa7;
+        color: white;
+        border-color: #1d5fa7;
+    }
+
+    .cxc-page-btn.disabled {
+        opacity: .45;
+        pointer-events: none;
+        background: #fff;
+    }
+
+    .cxc-page-ellipsis {
+        padding: 0 4px;
+        color: #98a1ad;
     }
 
     .cxc-alert {
@@ -502,6 +591,8 @@
               asp-action="Index"
               method="get"
               class="cxc-filters">
+
+            <input type="hidden" name="pagina" value="1" />
 
             <div class="cxc-search">
                 <i class="bi bi-search"></i>
@@ -646,10 +737,85 @@
 
         </div>
 
-        <div class="cxc-footer">
-            Mostrando @cantidadCuentas cuentas por cobrar.
-        </div>
+        @{
+            int desde = totalRegistros == 0 ? 0 : ((paginaActual - 1) * (ViewBag.RegistrosPorPagina ?? 10)) + 1;
+            int hasta = Math.Min(paginaActual * (ViewBag.RegistrosPorPagina ?? 10), totalRegistros);
+        }
 
+        <div class="cxc-footer">
+            <div class="cxc-footer-info">
+                Mostrando <strong>@desde–@hasta</strong> de <strong>@totalRegistros</strong> cuentas por cobrar.
+            </div>
+
+            <div class="cxc-pagination">
+                <a class="cxc-page-btn @(paginaActual <= 1 ? "disabled" : "")"
+                   asp-controller="CuentasPorCobrar"
+                   asp-action="Index"
+                   asp-route-busqueda="@Model.Busqueda"
+                   asp-route-estadoFiltro="@Model.EstadoFiltro"
+                   asp-route-pagina="@(paginaActual - 1)"
+                   aria-label="Página anterior">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+
+                @{
+                    int inicio = Math.Max(1, paginaActual - 2);
+                    int fin = Math.Min(totalPaginas, paginaActual + 2);
+                }
+
+                @if (inicio > 1)
+                {
+                    <a class="cxc-page-number"
+                       asp-controller="CuentasPorCobrar"
+                       asp-action="Index"
+                       asp-route-busqueda="@Model.Busqueda"
+                       asp-route-estadoFiltro="@Model.EstadoFiltro"
+                       asp-route-pagina="1">1</a>
+                    @if (inicio > 2)
+                    {
+                        <span class="cxc-page-ellipsis">...</span>
+                    }
+                }
+
+                @for (int i = inicio; i <= fin; i++)
+                {
+                    <a class="cxc-page-number @(i == paginaActual ? "active" : "")"
+                       asp-controller="CuentasPorCobrar"
+                       asp-action="Index"
+                       asp-route-busqueda="@Model.Busqueda"
+                       asp-route-estadoFiltro="@Model.EstadoFiltro"
+                       asp-route-pagina="@i">@i</a>
+                }
+
+                @if (fin < totalPaginas)
+                {
+                    @if (fin < totalPaginas - 1)
+                    {
+                        <span class="cxc-page-ellipsis">...</span>
+                    }
+                    <a class="cxc-page-number"
+                       asp-controller="CuentasPorCobrar"
+                       asp-action="Index"
+                       asp-route-busqueda="@Model.Busqueda"
+                       asp-route-estadoFiltro="@Model.EstadoFiltro"
+                       asp-route-pagina="@totalPaginas">@totalPaginas</a>
+                }
+
+                <a class="cxc-page-btn @(paginaActual >= totalPaginas ? "disabled" : "")"
+                   asp-controller="CuentasPorCobrar"
+                   asp-action="Index"
+                   asp-route-busqueda="@Model.Busqueda"
+                   asp-route-estadoFiltro="@Model.EstadoFiltro"
+                   asp-route-pagina="@(paginaActual + 1)"
+                   aria-label="Página siguiente">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+
+            <div class="cxc-footer-note">
+                <i class="bi bi-shield-check"></i> Información de cuentas por cobrar
+            </div>
+        </div>
     </div>
 
 </div>

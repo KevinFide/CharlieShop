@@ -19,6 +19,172 @@
 
 @section Styles {
     <style>
+
+        /* Paneles analíticos complementarios */
+        .report-insights {
+            display: grid;
+            grid-template-columns: minmax(0,1.2fr) minmax(0,1fr);
+            gap: 16px;
+            margin: 18px 0 22px
+        }
+
+        .insight-panel {
+            border: 1px solid #e9edf3;
+            border-radius: 13px;
+            padding: 18px;
+            background: #fff;
+            min-width: 0
+        }
+
+        .insight-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 15px
+        }
+
+            .insight-head h3 {
+                font-size: 15px;
+                font-weight: 700;
+                margin: 0
+            }
+
+            .insight-head p {
+                font-size: 12px;
+                color: #8490a0;
+                margin: 4px 0 0
+            }
+
+        .insight-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 12px
+        }
+
+        .insight-bar-row {
+            display: grid;
+            grid-template-columns: minmax(90px,1fr) minmax(100px,2fr) auto;
+            gap: 10px;
+            align-items: center;
+            font-size: 12px
+        }
+
+        .insight-bar-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #394454
+        }
+
+        .insight-track {
+            height: 11px;
+            background: #f0f3f8;
+            border-radius: 20px;
+            overflow: hidden
+        }
+
+        .insight-fill {
+            height: 100%;
+            border-radius: 20px;
+            background: linear-gradient(90deg,#4778e7,#83a7ff)
+        }
+
+        .insight-value {
+            font-weight: 700;
+            white-space: nowrap;
+            color: #283447
+        }
+
+        .insight-donut-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 22px;
+            flex-wrap: wrap;
+            min-height: 150px
+        }
+
+        .insight-donut {
+            width: 142px;
+            height: 142px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            position: relative
+        }
+
+            .insight-donut:after {
+                content: '';
+                position: absolute;
+                width: 88px;
+                height: 88px;
+                background: white;
+                border-radius: 50%
+            }
+
+        .insight-donut-center {
+            position: absolute;
+            z-index: 1;
+            text-align: center;
+            display: flex;
+            flex-direction: column
+        }
+
+            .insight-donut-center strong {
+                font-size: 20px
+            }
+
+            .insight-donut-center span {
+                font-size: 10px;
+                color: #8a94a4
+            }
+
+        .insight-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            font-size: 12px
+        }
+
+        .insight-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .insight-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block
+        }
+
+        .insight-mini-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .insight-mini-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1px solid #f0f2f5;
+            padding: 8px 0;
+            font-size: 12px
+        }
+
+            .insight-mini-item:last-child {
+                border-bottom: 0
+            }
+
+        @@media(max - width:900px) {
+            .report-insights {
+                grid-template-columns: 1fr
+            }
+        }
+
         .reports-page {
             color: #20242b;
         }
@@ -755,6 +921,231 @@
                 font-size: 18px;
             }
         }
+
+        .product-report-container {
+            width: 100%;
+            display: block;
+        }
+
+            .product-report-container > *, .product-report-container .report-stat-grid,
+            .product-report-container .product-analytics-toolbar,
+            .product-report-container .product-chart-panel,
+            .product-report-container .report-table-wrap {
+                width: 100% !important;
+                max-width: none !important;
+            }
+
+            .product-report-container .product-chart-row {
+                grid-template-columns: minmax(220px, 28%) minmax(250px,1fr) minmax(100px,120px) !important;
+            }
+
+        @@media(max - width:700px) {
+            .product-report-container .product-chart-row {
+                grid-template-columns: 1fr 80px !important;
+            }
+        }
+
+        .product-report-top {
+            display: block !important;
+        }
+
+            .product-report-top > div:first-child {
+                width: 100%;
+                max-width: none !important;
+                flex: 1 1 100%;
+            }
+
+            .product-report-top .report-icon {
+                display: none !important;
+            }
+
+            .product-report-top .report-stat-grid {
+                grid-template-columns: repeat(3,minmax(0,1fr));
+                width: 100%;
+            }
+
+            .product-report-top .product-analytics-toolbar {
+                width: 100%;
+            }
+
+            .product-report-top .product-chart-panel {
+                width: 100%;
+            }
+
+            .product-report-top .product-chart-row {
+                grid-template-columns: minmax(180px,30%) minmax(180px,1fr) minmax(100px,120px);
+            }
+
+        @@media(max - width:800px) {
+            .product-report-top .report-stat-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .product-analytics-toolbar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin: 0 0 16px
+        }
+
+            .product-analytics-toolbar input, .product-analytics-toolbar select {
+                border: 1px solid #e0e4ea;
+                border-radius: 8px;
+                padding: 9px 11px;
+                background: #fff;
+                color: #343b46;
+                font-size: 12px
+            }
+
+            .product-analytics-toolbar input {
+                flex: 1;
+                min-width: 190px
+            }
+
+        .product-view-switch {
+            display: flex;
+            gap: 5px;
+            padding: 4px;
+            border: 1px solid #edf0f3;
+            border-radius: 9px;
+            background: #f8f9fb
+        }
+
+            .product-view-switch button {
+                border: 0;
+                background: transparent;
+                color: #6f7885;
+                padding: 7px 10px;
+                border-radius: 7px;
+                font-size: 12px
+            }
+
+                .product-view-switch button.active {
+                    background: #fff;
+                    color: #285eb7;
+                    box-shadow: 0 1px 4px rgba(20,32,55,.08)
+                }
+
+        .product-chart-panel {
+            border: 1px solid #edf0f3;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 18px
+        }
+
+        .product-chart-title {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 16px
+        }
+
+            .product-chart-title h3 {
+                font-size: 15px;
+                font-weight: 700;
+                margin: 0
+            }
+
+            .product-chart-title span {
+                font-size: 11px;
+                color: #89919d
+            }
+
+        .product-chart-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px
+        }
+
+        .product-chart-row {
+            display: grid;
+            grid-template-columns: minmax(140px,220px) minmax(100px,1fr) 100px;
+            gap: 12px;
+            align-items: center
+        }
+
+        .product-chart-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: #454d59;
+            overflow-wrap: anywhere
+        }
+
+        .product-chart-track {
+            height: 24px;
+            border-radius: 7px;
+            background: #f1f4f8;
+            overflow: hidden
+        }
+
+        .product-chart-bar {
+            height: 100%;
+            border-radius: 7px;
+            background: linear-gradient(90deg,#4779e6,#7ea5ff);
+            transition: width .35s ease
+        }
+
+        .product-chart-value {
+            text-align: right;
+            font-size: 12px;
+            font-weight: 700;
+            color: #343b46
+        }
+
+        .product-rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: #f1f4f8;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            margin-right: 7px
+        }
+
+            .product-rank-badge.rank-1 {
+                background: #fff4d8;
+                color: #b78617
+            }
+
+            .product-rank-badge.rank-2 {
+                background: #edf1f6;
+                color: #64748b
+            }
+
+            .product-rank-badge.rank-3 {
+                background: #fff0e6;
+                color: #b87333
+            }
+
+        @@media(max - width:600px) {
+            .product-chart-row {
+                grid-template-columns: 1fr 70px;
+                gap: 7px
+            }
+
+            .product-chart-name {
+                grid-column: 1/-1
+            }
+
+            .product-chart-track {
+                grid-column: 1
+            }
+
+            .product-chart-value {
+                grid-column: 2
+            }
+
+            .product-chart-panel {
+                padding: 12px
+            }
+        }
     </style>
 }
 
@@ -788,7 +1179,7 @@
                     <div class="report-alert error"><i class="bi bi-exclamation-circle me-2"></i>@Model.Error</div>
                 }
 
-                <div class="report-top">
+                <div class="report-top @(esProductos ? "product-report-top" : "")">
                     <div>
                         <h2>Análisis general</h2>
                         <p>Indicadores y tendencias comerciales del período seleccionado.</p>
@@ -1014,7 +1405,6 @@
                         }
                         else if (esProductos)
                         {
-
                             <h2>Productos más vendidos</h2><p>Identifica los artículos con mayor movimiento y facturación.</p>
                         }
                         else if (esInventario)
@@ -1080,45 +1470,65 @@
                         <div class="report-stat"><span>Ventas registradas</span><strong>@Model.CantidadVentas.ToString("N0")</strong></div>
                         <div class="report-stat"><span>Período consultado</span><strong style="font-size:13px">@Model.FechaInicio.ToString("dd/MM/yy") – @Model.FechaFin.ToString("dd/MM/yy")</strong></div>
                     </div>
-                    <div class="report-toolbar"><h3>Detalle de ventas</h3><span class="report-count">@Model.Ventas.Count registro(s)</span></div>
                     @if (Model.Ventas.Any())
                     {
-                        <div class="report-table-wrap">
-                            <table class="report-table">
-                                <thead><tr><th>Venta</th><th>Fecha</th><th>Cliente</th><th>Forma de pago</th><th>Total neto</th><th>Estado</th></tr></thead>
-                                <tbody>
-                                    @foreach (var item in Model.Ventas)
-                                    {
-                                        <tr><td class="report-primary">#@item.IdVenta</td><td>@item.Fecha.ToString("dd/MM/yyyy HH:mm")</td><td>@item.Cliente</td><td>@item.FormaPago</td><td class="fw-semibold">@item.TotalNeto.ToString("C2", cr)</td><td><span class="report-badge @(item.Estado == "FINALIZADA" ? "badge-good" : "badge-warning")">@item.Estado.Replace("_", " ")</span></td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                        var ventasDiarias = Model.Ventas.GroupBy(x => x.Fecha.Date).Select(g => new { Fecha = g.Key, Total = g.Sum(x => x.TotalNeto), Cantidad = g.Count() }).OrderBy(x => x.Fecha).ToList();
+                        var maxVentaDiaReporte = Math.Max(1m, ventasDiarias.Max(x => x.Total));
+                        <section class="insight-panel" style="margin:18px 0 22px">
+                            <div class="insight-head"><div><h3>Evolución diaria de ventas</h3><p>Facturación de las ventas registradas por día</p></div><span class="report-count">@ventasDiarias.Count día(s)</span></div><div class="sales-chart">
+                            @foreach (var dia in ventasDiarias)
+                            {
+                                var alto = (double)(dia.Total / maxVentaDiaReporte * 100);
+                                <div class="sales-chart-col" title="@dia.Fecha.ToString("dd/MM/yyyy") - @dia.Total.ToString("C2", cr) | @dia.Cantidad venta(s)"><div class="sales-chart-track"><div class="sales-chart-bar" style="height:@alto.ToString("0.##", CultureInfo.InvariantCulture)%"></div></div><span class="sales-chart-label">@dia.Fecha.ToString("dd/MM")</span></div>
+                            }
                         </div>
-                    }
-                    else
-                    {
-
-                        <div class="empty-report"><i class="bi bi-receipt"></i>No hay ventas para los filtros seleccionados.</div>
-                    }
+                    </section>
                 }
-                else if (esProductos)
+                <div class="report-toolbar"><h3>Detalle de ventas</h3><span class="report-count">@Model.Ventas.Count registro(s)</span></div>
+                @if (Model.Ventas.Any())
                 {
+                    <div class="report-table-wrap">
+                        <table class="report-table">
+                            <thead><tr><th>Venta</th><th>Fecha</th><th>Cliente</th><th>Forma de pago</th><th>Total neto</th><th>Estado</th></tr></thead>
+                            <tbody>
+                                @foreach (var item in Model.Ventas)
+                                {
+                                    <tr><td class="report-primary">#@item.IdVenta</td><td>@item.Fecha.ToString("dd/MM/yyyy HH:mm")</td><td>@item.Cliente</td><td>@item.FormaPago</td><td class="fw-semibold">@item.TotalNeto.ToString("C2", cr)</td><td><span class="report-badge @(item.Estado == "FINALIZADA" ? "badge-good" : "badge-warning")">@item.Estado.Replace("_", " ")</span></td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+
+                    <div class="empty-report"><i class="bi bi-receipt"></i>No hay ventas para los filtros seleccionados.</div>
+                }
+            }
+                else if (esProductos)
+            {
+                <div class="product-report-container">
                     <div class="report-stat-grid">
                         <div class="report-stat"><span>Productos con ventas</span><strong>@Model.ProductosMasVendidos.Count.ToString("N0")</strong></div>
                         <div class="report-stat"><span>Unidades vendidas</span><strong>@Model.TotalUnidadesVendidas.ToString("N0")</strong></div>
                         <div class="report-stat"><span>Facturación asociada</span><strong>@Model.ProductosMasVendidos.Sum(x => x.TotalVendido).ToString("C2", cr)</strong></div>
                     </div>
-                    <div class="report-toolbar"><h3>Ranking de productos</h3><span class="report-count">Ordenado por unidades vendidas</span></div>
                     @if (Model.ProductosMasVendidos.Any())
                     {
-                        <div class="report-table-wrap">
-                            <table class="report-table">
+                        <div class="product-analytics-toolbar">
+                            <input type="search" id="productSearch" placeholder="Buscar producto..." aria-label="Buscar producto" />
+                            <select id="productSort"><option value="units">Ordenar por unidades</option><option value="revenue">Ordenar por facturación</option></select>
+                            <select id="productLimit"><option value="5">Top 5</option><option value="10" selected>Top 10</option><option value="all">Todos</option></select>
+                            <div class="product-view-switch"><button type="button" class="active" id="showProductChart"><i class="bi bi-bar-chart me-1"></i>Gráfico</button><button type="button" id="showProductTable"><i class="bi bi-table me-1"></i>Tabla</button></div>
+                        </div>
+                        <div class="product-chart-panel" id="productChartPanel"><div class="product-chart-title"><h3 id="productChartHeading">Productos más vendidos</h3><span id="productChartCaption">Comparación de unidades</span></div><div class="product-chart-list" id="productChartList"></div></div>
+                        <div class="report-table-wrap" id="productTablePanel" hidden>
+                            <table class="report-table" id="productRankingTable">
                                 <thead><tr><th>Posición</th><th>Producto</th><th>Categoría</th><th>Unidades vendidas</th><th>Total vendido</th></tr></thead>
                                 <tbody>
-                                    @for (var i = 0; i < Model.ProductosMasVendidos.Count; i++)
+                                    @foreach (var item in Model.ProductosMasVendidos)
                                     {
-                                        var item = Model.ProductosMasVendidos[i];
-                                        <tr><td class="report-primary">#@(i + 1)</td><td class="fw-semibold">@item.Producto</td><td>@item.Categoria</td><td>@item.CantidadVendida.ToString("N0")</td><td class="fw-semibold">@item.TotalVendido.ToString("C2", cr)</td></tr>
+                                        <tr data-product="@item.Producto" data-category="@item.Categoria" data-units="@item.CantidadVendida.ToString(CultureInfo.InvariantCulture)" data-revenue="@item.TotalVendido.ToString(CultureInfo.InvariantCulture)"><td class="product-rank-cell"></td><td class="fw-semibold">@item.Producto</td><td>@item.Categoria</td><td>@item.CantidadVendida.ToString("N0")</td><td class="fw-semibold">@item.TotalVendido.ToString("C2", cr)</td></tr>
                                     }
                                 </tbody>
                             </table>
@@ -1129,98 +1539,176 @@
 
                         <div class="empty-report"><i class="bi bi-trophy"></i>Aún no hay ventas de productos registradas.</div>
                     }
-                }
-                else if (esInventario)
+                </div>
+            }
+            else if (esInventario)
+            {
+                <div class="report-stat-grid">
+                    <div class="report-stat"><span>Productos en inventario</span><strong>@Model.Inventario.Count.ToString("N0")</strong></div>
+                    <div class="report-stat"><span>Con stock crítico</span><strong>@Model.ProductosCriticos.ToString("N0")</strong></div>
+                    <div class="report-stat"><span>Productos agotados</span><strong>@Model.Inventario.Count(x => x.StockActual <= 0).ToString("N0")</strong></div>
+                </div>
+                @if (Model.Inventario.Any())
                 {
-                    <div class="report-stat-grid">
-                        <div class="report-stat"><span>Productos en inventario</span><strong>@Model.Inventario.Count.ToString("N0")</strong></div>
-                        <div class="report-stat"><span>Con stock crítico</span><strong>@Model.ProductosCriticos.ToString("N0")</strong></div>
-                        <div class="report-stat"><span>Productos agotados</span><strong>@Model.Inventario.Count(x => x.StockActual <= 0).ToString("N0")</strong></div>
-                    </div>
-                    <div class="report-toolbar"><h3>Existencias actuales</h3><span class="report-count">Información de inventario</span></div>
-                    @if (Model.Inventario.Any())
-                    {
-                        <div class="report-table-wrap">
-                            <table class="report-table">
-                                <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead>
-                                <tbody>
-                                    @foreach (var item in Model.Inventario)
-                                    {
-                                        var badge = item.EstadoStock == "AGOTADO" ? "badge-danger" : item.EstadoStock == "BAJO" ? "badge-warning" : "badge-good";
-                                        <tr><td>@item.Codigo</td><td class="fw-semibold">@item.Producto</td><td>@item.Categoria</td><td>@item.StockActual.ToString("N0")</td><td>@item.StockMinimo.ToString("N0")</td><td><span class="report-badge @badge">@item.EstadoStock</span></td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                    var normalStock = Model.Inventario.Count(x => x.EstadoStock == "NORMAL");
+                    var lowStock = Model.Inventario.Count(x => x.EstadoStock == "BAJO");
+                    var outStock = Model.Inventario.Count(x => x.StockActual <= 0 || x.EstadoStock == "AGOTADO");
+                    var invTotal = Math.Max(1, normalStock + lowStock + outStock);
+                    var normalPct = (double)normalStock / invTotal * 100;
+                    var lowPct = (double)(normalStock + lowStock) / invTotal * 100;
+                    var donutBackground = $"conic-gradient(#55a889 0% {normalPct.ToString("0.##", CultureInfo.InvariantCulture)}%, #e9a44b {normalPct.ToString("0.##", CultureInfo.InvariantCulture)}% {lowPct.ToString("0.##", CultureInfo.InvariantCulture)}%, #e46c70 {lowPct.ToString("0.##", CultureInfo.InvariantCulture)}% 100%)";
+                    var catsStock = Model.Inventario.GroupBy(x => x.Categoria ?? "Sin categoría").Select(g => new { Categoria = g.Key, Total = g.Sum(x => x.StockActual) }).OrderByDescending(x => x.Total).Take(7).ToList();
+                    var maxCatStock = Math.Max(1, catsStock.Max(x => x.Total));
+                    <div class="report-insights">
+                        <section class="insight-panel">
+                            <div class="insight-head"><div><h3>Distribución del inventario</h3><p>Estado de los productos registrados</p></div></div>
+                            <div class="insight-donut-wrap">
+                                <div class="insight-donut" style="background:@donutBackground"><div class="insight-donut-center"><strong>@Model.Inventario.Count</strong><span>productos</span></div></div>
+                                <div class="insight-legend"><div class="insight-legend-item"><span class="insight-dot" style="background:#55a889"></span>Normal <strong>@normalStock</strong></div><div class="insight-legend-item"><span class="insight-dot" style="background:#e9a44b"></span>Stock bajo <strong>@lowStock</strong></div><div class="insight-legend-item"><span class="insight-dot" style="background:#e46c70"></span>Agotados <strong>@outStock</strong></div></div>
+                            </div>
+                        </section>
+                        <section class="insight-panel">
+                            <div class="insight-head"><div><h3>Stock por categoría</h3><p>Unidades disponibles por grupo</p></div></div><div class="insight-bars">
+                            @foreach (var cat in catsStock)
+                            {
+                                var w = (double)cat.Total / (double)maxCatStock * 100; ;
+                                <div class="insight-bar-row"><span class="insight-bar-name" title="@cat.Categoria">@cat.Categoria</span><div class="insight-track"><div class="insight-fill" style="width:@w.ToString("0.##", CultureInfo.InvariantCulture)%"></div></div><span class="insight-value">@cat.Total</span></div>
+                            }
                         </div>
-                    }
-                    else
-                    {
-
-                        <div class="empty-report"><i class="bi bi-box-seam"></i>No hay existencias para mostrar.</div>
-                    }
-                }
-                else if (esCuentas)
-                {
-                    <div class="report-stat-grid">
-                        <div class="report-stat"><span>Cuentas pendientes</span><strong>@Model.CuentasPorCobrar.Count.ToString("N0")</strong></div>
-                        <div class="report-stat"><span>Saldo total pendiente</span><strong>@Model.TotalPorCobrar.ToString("C2", cr)</strong></div>
-                        <div class="report-stat"><span>Cuentas vencidas</span><strong>@Model.CuentasPorCobrar.Count(x => x.DiasVencida > 0).ToString("N0")</strong></div>
-                    </div>
-                    <div class="report-toolbar"><h3>Seguimiento de saldos</h3><span class="report-count">Cuentas con saldo pendiente</span></div>
-                    @if (Model.CuentasPorCobrar.Any())
-                    {
-                        <div class="report-table-wrap">
-                            <table class="report-table">
-                                <thead><tr><th>Cuenta</th><th>Cliente</th><th>Venta</th><th>Vencimiento</th><th>Saldo pendiente</th><th>Estado</th></tr></thead>
-                                <tbody>
-                                    @foreach (var item in Model.CuentasPorCobrar)
-                                    {
-                                        var badge = item.DiasVencida > 0 ? "badge-danger" : item.Estado == "PARCIAL" ? "badge-warning" : "badge-good";
-                                        <tr><td class="report-primary">#@item.IdCuenta</td><td>@item.Cliente</td><td>#@item.IdVenta</td><td>@item.FechaVencimiento.ToString("dd/MM/yyyy") @if(item.DiasVencida>0){
-                                            <div class="report-muted">@item.DiasVencida día(s) vencida</div>
-                                        }
-                                    </td><td class="fw-semibold">@item.SaldoPendiente.ToString("C2", cr)</td><td><span class="report-badge @badge">@item.Estado</span></td></tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
-                else
-                {
-
-                    <div class="empty-report"><i class="bi bi-check-circle"></i>No hay cuentas con saldos pendientes.</div>
-                }
+                    </section>
+                </div>
+            }
+            <div class="report-toolbar"><h3>Existencias actuales</h3><span class="report-count">Información de inventario</span></div>
+            @if (Model.Inventario.Any())
+            {
+                <div class="report-table-wrap">
+                    <table class="report-table">
+                        <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in Model.Inventario)
+                            {
+                                var badge = item.EstadoStock == "AGOTADO" ? "badge-danger" : item.EstadoStock == "BAJO" ? "badge-warning" : "badge-good";
+                                <tr><td>@item.Codigo</td><td class="fw-semibold">@item.Producto</td><td>@item.Categoria</td><td>@item.StockActual.ToString("N0")</td><td>@item.StockMinimo.ToString("N0")</td><td><span class="report-badge @badge">@item.EstadoStock</span></td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             }
             else
             {
-                <div class="report-stat-grid">
-                    <div class="report-stat"><span>Clientes registrados</span><strong>@Model.Clientes.Count.ToString("N0")</strong></div>
-                    <div class="report-stat"><span>Compras acumuladas</span><strong>@Model.Clientes.Sum(x => x.CantidadCompras).ToString("N0")</strong></div>
-                    <div class="report-stat"><span>Saldo pendiente de clientes</span><strong>@Model.Clientes.Sum(x => x.SaldoPendiente).ToString("C2", cr)</strong></div>
-                </div>
-                <div class="report-toolbar"><h3>Directorio de clientes</h3><span class="report-count">@Model.Clientes.Count registro(s)</span></div>
-                @if (Model.Clientes.Any())
-                {
-                    <div class="report-table-wrap">
-                        <table class="report-table">
-                            <thead><tr><th>Cliente</th><th>Identificación</th><th>Contacto</th><th>Compras</th><th>Total comprado</th><th>Saldo pendiente</th></tr></thead>
-                            <tbody>
-                                @foreach (var item in Model.Clientes)
-                                {
-                                    <tr><td><div class="fw-semibold">@item.NombreCompleto</div><div class="report-muted">Registrado: @item.FechaRegistro.ToString("dd/MM/yyyy")</div></td><td>@(string.IsNullOrWhiteSpace(item.Identificacion) ? "—" : item.Identificacion)</td><td>@(string.IsNullOrWhiteSpace(item.Telefono) ? "—" : item.Telefono)<div class="report-muted">@item.Email</div></td><td>@item.CantidadCompras.ToString("N0")</td><td class="fw-semibold">@item.TotalCompras.ToString("C2", cr)</td><td>@item.SaldoPendiente.ToString("C2", cr)</td></tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
-                else
-                {
 
-                    <div class="empty-report"><i class="bi bi-people"></i>No hay clientes registrados.</div>
-                }
+                <div class="empty-report"><i class="bi bi-box-seam"></i>No hay existencias para mostrar.</div>
             }
         }
-    </main>
+                else if (esCuentas)
+        {
+            <div class="report-stat-grid">
+                <div class="report-stat"><span>Cuentas pendientes</span><strong>@Model.CuentasPorCobrar.Count.ToString("N0")</strong></div>
+                <div class="report-stat"><span>Saldo total pendiente</span><strong>@Model.TotalPorCobrar.ToString("C2", cr)</strong></div>
+                <div class="report-stat"><span>Cuentas vencidas</span><strong>@Model.CuentasPorCobrar.Count(x => x.DiasVencida > 0).ToString("N0")</strong></div>
+            </div>
+            @if (Model.CuentasPorCobrar.Any())
+            {
+                var saldoVencido = Model.CuentasPorCobrar.Where(x => x.DiasVencida > 0).Sum(x => x.SaldoPendiente);
+                var saldoVigente = Model.CuentasPorCobrar.Where(x => x.DiasVencida <= 0).Sum(x => x.SaldoPendiente);
+                var saldoBase = Math.Max(1m, Model.TotalPorCobrar);
+                var vencPct = (double)(saldoVencido / saldoBase * 100);
+                var clientesSaldo = Model.CuentasPorCobrar.GroupBy(x => x.Cliente ?? "Cliente").Select(g => new { Cliente = g.Key, Saldo = g.Sum(x => x.SaldoPendiente) }).OrderByDescending(x => x.Saldo).Take(6).ToList();
+                var maxSaldoCliente = Math.Max(1m, clientesSaldo.Max(x => x.Saldo));
+                <div class="report-insights">
+                    <section class="insight-panel"><div class="insight-head"><div><h3>Estado de los saldos</h3><p>Vencidos y aún vigentes</p></div></div><div class="insight-donut-wrap"><div class="insight-donut" style="background:conic-gradient(#e46c70 0% @vencPct.ToString("0.##", CultureInfo.InvariantCulture)%,#55a889 @vencPct.ToString("0.##", CultureInfo.InvariantCulture)% 100%)"><div class="insight-donut-center"><strong>@Model.TotalPorCobrar.ToString("C0", cr)</strong><span>pendiente</span></div></div><div class="insight-legend"><div class="insight-legend-item"><span class="insight-dot" style="background:#e46c70"></span>Vencido <strong>@saldoVencido.ToString("C0", cr)</strong></div><div class="insight-legend-item"><span class="insight-dot" style="background:#55a889"></span>Vigente <strong>@saldoVigente.ToString("C0", cr)</strong></div></div></div></section>
+                    <section class="insight-panel">
+                        <div class="insight-head"><div><h3>Saldo por cliente</h3><p>Clientes con mayor saldo pendiente</p></div></div><div class="insight-bars">
+                        @foreach (var c in clientesSaldo)
+                        {
+                            var w = (double)(c.Saldo / maxSaldoCliente * 100);
+                            <div class="insight-bar-row"><span class="insight-bar-name" title="@c.Cliente">@c.Cliente</span><div class="insight-track"><div class="insight-fill" style="width:@w.ToString("0.##", CultureInfo.InvariantCulture)%"></div></div><span class="insight-value">@c.Saldo.ToString("C0", cr)</span></div>
+                        }
+                    </div>
+                </section>
+            </div>
+        }
+        <div class="report-toolbar"><h3>Seguimiento de saldos</h3><span class="report-count">Cuentas con saldo pendiente</span></div>
+        @if (Model.CuentasPorCobrar.Any())
+        {
+            <div class="report-table-wrap">
+                <table class="report-table">
+                    <thead><tr><th>Cuenta</th><th>Cliente</th><th>Venta</th><th>Vencimiento</th><th>Saldo pendiente</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in Model.CuentasPorCobrar)
+                        {
+                            var badge = item.DiasVencida > 0 ? "badge-danger" : item.Estado == "PARCIAL" ? "badge-warning" : "badge-good";
+                            <tr>
+                                <td class="report-primary">#@item.IdCuenta</td>
+                                <td>@item.Cliente</td>
+                                <td>#@item.IdVenta</td>
+                                <td>
+                                    @item.FechaVencimiento.ToString("dd/MM/yyyy") @if(item.DiasVencida>0){
+                                    <div class="report-muted">@item.DiasVencida día(s) vencida</div>
+                                }
+                            </td>
+                            <td class="fw-semibold">@item.SaldoPendiente.ToString("C2", cr)</td>
+                            <td><span class="report-badge @badge">@item.Estado</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+                else
+    {
+
+        <div class="empty-report"><i class="bi bi-check-circle"></i>No hay cuentas con saldos pendientes.</div>
+    }
+}
+            else
+{
+    <div class="report-stat-grid">
+        <div class="report-stat"><span>Clientes registrados</span><strong>@Model.Clientes.Count.ToString("N0")</strong></div>
+        <div class="report-stat"><span>Compras acumuladas</span><strong>@Model.Clientes.Sum(x => x.CantidadCompras).ToString("N0")</strong></div>
+        <div class="report-stat"><span>Saldo pendiente de clientes</span><strong>@Model.Clientes.Sum(x => x.SaldoPendiente).ToString("C2", cr)</strong></div>
+    </div>
+    @if (Model.Clientes.Any())
+    {
+        var clientesTop = Model.Clientes.OrderByDescending(x => x.TotalCompras).Take(7).ToList();
+        var maxCompraCliente = Math.Max(1m, clientesTop.Max(x => x.TotalCompras));
+        var comprasConSaldo = Model.Clientes.Count(x => x.SaldoPendiente > 0);
+        <div class="report-insights">
+            <section class="insight-panel">
+                <div class="insight-head"><div><h3>Clientes con mayor facturación</h3><p>Ranking por compras acumuladas</p></div></div><div class="insight-bars">
+                @foreach (var c in clientesTop)
+                {
+                    var w = (double)(c.TotalCompras / maxCompraCliente * 100);
+                    <div class="insight-bar-row"><span class="insight-bar-name" title="@c.NombreCompleto">@c.NombreCompleto</span><div class="insight-track"><div class="insight-fill" style="width:@w.ToString("0.##", CultureInfo.InvariantCulture)%"></div></div><span class="insight-value">@c.TotalCompras.ToString("C0", cr)</span></div>
+                }
+            </div>
+        </section>
+        <section class="insight-panel"><div class="insight-head"><div><h3>Resumen de clientes</h3><p>Comportamiento de compra</p></div></div><div class="insight-mini-list"><div class="insight-mini-item"><span>Clientes registrados</span><strong>@Model.Clientes.Count</strong></div><div class="insight-mini-item"><span>Total de compras</span><strong>@Model.Clientes.Sum(x => x.CantidadCompras)</strong></div><div class="insight-mini-item"><span>Facturación acumulada</span><strong>@Model.Clientes.Sum(x => x.TotalCompras).ToString("C0", cr)</strong></div><div class="insight-mini-item"><span>Clientes con saldo</span><strong>@comprasConSaldo</strong></div></div></section>
+    </div>
+}
+<div class="report-toolbar"><h3>Directorio de clientes</h3><span class="report-count">@Model.Clientes.Count registro(s)</span></div>
+@if (Model.Clientes.Any())
+{
+    <div class="report-table-wrap">
+        <table class="report-table">
+            <thead><tr><th>Cliente</th><th>Identificación</th><th>Contacto</th><th>Compras</th><th>Total comprado</th><th>Saldo pendiente</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model.Clientes)
+                {
+                    <tr><td><div class="fw-semibold">@item.NombreCompleto</div><div class="report-muted">Registrado: @item.FechaRegistro.ToString("dd/MM/yyyy")</div></td><td>@(string.IsNullOrWhiteSpace(item.Identificacion) ? "—" : item.Identificacion)</td><td>@(string.IsNullOrWhiteSpace(item.Telefono) ? "—" : item.Telefono)<div class="report-muted">@item.Email</div></td><td>@item.CantidadCompras.ToString("N0")</td><td class="fw-semibold">@item.TotalCompras.ToString("C2", cr)</td><td>@item.SaldoPendiente.ToString("C2", cr)</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+
+    <div class="empty-report"><i class="bi bi-people"></i>No hay clientes registrados.</div>
+}
+            }
+        }
+</main>
 </div>
 </div>
 
@@ -1264,6 +1752,17 @@
             }
 
 
+            // Interactividad del ranking de productos.
+            const productTable = document.getElementById('productRankingTable');
+            if (productTable) {
+                const products = Array.from(productTable.tBodies[0].rows).map(row => ({ name: row.dataset.product, category: row.dataset.category, units: Number(row.dataset.units), revenue: Number(row.dataset.revenue), row }));
+                const list = document.getElementById('productChartList'), search = document.getElementById('productSearch'), sort = document.getElementById('productSort'), limit = document.getElementById('productLimit');
+                const chart = document.getElementById('productChartPanel'), table = document.getElementById('productTablePanel'), chartBtn = document.getElementById('showProductChart'), tableBtn = document.getElementById('showProductTable'), caption = document.getElementById('productChartCaption'), heading = document.getElementById('productChartHeading');
+                const money = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 });
+                function render() { let filtered = products.filter(p => p.name.toLowerCase().includes(search.value.toLowerCase()) || p.category.toLowerCase().includes(search.value.toLowerCase())); const metric = sort.value; filtered.sort((a, b) => b[metric] - a[metric] || b.revenue - a.revenue); filtered = filtered.slice(0, limit.value === 'all' ? filtered.length : Number(limit.value)); const max = Math.max(1, ...filtered.map(p => p[metric])); list.innerHTML = ''; products.forEach(p => p.row.hidden = true); filtered.forEach((p, i) => { p.row.hidden = false; p.row.querySelector('.product-rank-cell').innerHTML = `<span class="product-rank-badge ${i < 3 ? 'rank-' + (i + 1) : ''}">#${i + 1}</span>`; const r = document.createElement('div'); r.className = 'product-chart-row'; const n = document.createElement('div'); n.className = 'product-chart-name'; n.textContent = `#${i + 1} ${p.name}`; const t = document.createElement('div'); t.className = 'product-chart-track'; const b = document.createElement('div'); b.className = 'product-chart-bar'; b.style.width = `${Math.max(3, p[metric] / max * 100)}%`; t.appendChild(b); const v = document.createElement('div'); v.className = 'product-chart-value'; v.textContent = metric === 'units' ? `${p.units} unidades` : money.format(p.revenue); r.append(n, t, v); list.appendChild(r); }); caption.textContent = metric === 'units' ? 'Comparación de unidades vendidas' : 'Comparación de facturación'; heading.textContent = metric === 'units' ? 'Productos más vendidos' : 'Productos con mayor facturación'; }
+                search.addEventListener('input', render); sort.addEventListener('change', render); limit.addEventListener('change', render); chartBtn.addEventListener('click', () => { chart.hidden = false; table.hidden = true; chartBtn.classList.add('active'); tableBtn.classList.remove('active'); }); tableBtn.addEventListener('click', () => { chart.hidden = true; table.hidden = false; tableBtn.classList.add('active'); chartBtn.classList.remove('active'); }); render();
+            }
+
             // Paginación común para todas las tablas de reportes.
             document.querySelectorAll('.report-table-wrap .report-table').forEach(function (table, tableIndex) {
                 const body = table.tBodies[0];
@@ -1277,13 +1776,13 @@
                 const pager = document.createElement('div');
                 pager.className = 'report-pagination';
                 pager.innerHTML = `
-                    <div class="pagination-info" aria-live="polite"></div>
-                    <div class="page-size"><label for="reportPageSize${tableIndex}">Filas:</label>
-                        <select id="reportPageSize${tableIndex}" aria-label="Filas por página">
-                            <option value="10" selected>10</option><option value="25">25</option><option value="50">50</option>
-                        </select>
-                    </div>
-                    <div class="pagination-controls" aria-label="Paginación"></div>`;
+                                            <div class="pagination-info" aria-live="polite"></div>
+                                            <div class="page-size"><label for="reportPageSize${tableIndex}">Filas:</label>
+                                                <select id="reportPageSize${tableIndex}" aria-label="Filas por página">
+                                                    <option value="10" selected>10</option><option value="25">25</option><option value="50">50</option>
+                                                </select>
+                                            </div>
+                                            <div class="pagination-controls" aria-label="Paginación"></div>`;
                 wrapper.insertAdjacentElement('afterend', pager);
 
                 const info = pager.querySelector('.pagination-info');

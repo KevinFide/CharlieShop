@@ -42,8 +42,27 @@ namespace CharlieShop.Controllers
             {
                 using var connection = _dbConnection.CreateConnection();
 
+                // Obtener el ID y rol desde los Claims de la sesión autenticada.
+                var usuarioIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                if (!int.TryParse(usuarioIdClaim, out int usuarioId))
+                {
+                    return Unauthorized();
+                }
+
+                bool esAdministrador = User.IsInRole("ADMINISTRADOR");
+
                 var fila = connection.QuerySingle(
-                    @"CALL sp_consultar_historial_ventas(NULL::JSON)",
+                    @"CALL sp_consultar_historial_ventas(
+                        @p_usuario_id,
+                        @p_es_administrador,
+                        NULL
+                    )",
+                    new
+                    {
+                        p_usuario_id = usuarioId,
+                        p_es_administrador = esAdministrador
+                    },
                     commandType: CommandType.Text
                 );
 

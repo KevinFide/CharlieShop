@@ -1132,7 +1132,7 @@
                     list.innerHTML = '';
                     if (!items.length) { list.innerHTML = '<div class="notification-empty"><i class="bi bi-check-circle"></i><strong>Todo está al día</strong><p>No hay alertas de inventario.</p></div>'; return; }
                     items.forEach(function (n) {
-                        const item = document.createElement('div'); item.className = 'notification-item' + (!n.Leida ? ' unread' : '');
+                        const item = document.createElement('div'); item.className = 'notification-item' + (!n.Leida ? ' unread' : ''); item.dataset.id = n.IdNotificacion;
                         const icon = document.createElement('div'); icon.className = 'notification-icon'; icon.innerHTML = '<i class="bi bi-exclamation-triangle"></i>';
                         const content = document.createElement('div'); content.className = 'notification-content';
                         const title = document.createElement('strong'); title.textContent = n.Titulo || 'Notificación';
@@ -1146,11 +1146,38 @@
                 async function openNotification(n) {
                     if (!n.Leida) {
                         try {
-                            const response = await fetch('/Notificaciones/MarcarLeida?id=' + encodeURIComponent(n.IdNotificacion), { method: 'POST' });
-                            if (!response.ok) throw new Error('HTTP ' + response.status);
-                        } catch (error) { console.error('No fue posible marcar la notificación como leída.', error); }
+                            const response = await fetch(
+                                '/Notificaciones/MarcarLeida?id=' + encodeURIComponent(n.IdNotificacion),
+                                { method: 'POST' }
+                            );
+
+                            if (!response.ok) {
+                                throw new Error('HTTP ' + response.status);
+                            }
+
+                            // Actualizar visualmente la notificación
+                            n.Leida = true;
+
+                            // Quitar el estilo de no leída
+                            const items = list.querySelectorAll('.notification-item');
+
+                            items.forEach(function (item) {
+                                if (item.dataset.id == n.IdNotificacion) {
+                                    item.classList.remove('unread');
+
+                                    const dot = item.querySelector('.notification-dot');
+                                    if (dot) dot.remove();
+                                }
+                            });
+
+                            // Actualizar contador
+                            const unreadCount = list.querySelectorAll('.notification-item.unread').length;
+                            updateBadge(unreadCount);
+
+                        } catch (error) {
+                            console.error('No fue posible marcar la notificación como leída.', error);
+                        }
                     }
-                    menu.classList.remove('open'); button.setAttribute('aria-expanded', 'false'); window.location.href = '/Inventario/Index';
                 }
                 function formatDate(value) {
                     if (!value) return ''; const d = new Date(value); if (isNaN(d.getTime())) return value;

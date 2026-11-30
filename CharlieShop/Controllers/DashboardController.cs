@@ -32,8 +32,26 @@ namespace CharlieShop.Controllers
                 using var connection = _dbConnection.CreateConnection();
 
                 // Toda la consulta del dashboard se centraliza en el procedimiento almacenado.
+                var usuarioIdClaim = User.FindFirst(
+    System.Security.Claims.ClaimTypes.NameIdentifier
+)?.Value;
+
+                if (!int.TryParse(usuarioIdClaim, out int usuarioId))
+                {
+                    return Unauthorized();
+                }
+
                 var resultado = connection.QuerySingle<string>(
-                    "CALL sp_obtener_dashboard(NULL::JSON)",
+                    @"CALL sp_obtener_dashboard(
+        @p_usuario_id,
+        @p_es_administrador,
+        NULL
+    )",
+                    new
+                    {
+                        p_usuario_id = usuarioId,
+                        p_es_administrador = true
+                    },
                     commandType: CommandType.Text
                 );
 

@@ -1,241 +1,714 @@
-﻿
-@{
+﻿@{
     ViewData["Title"] = "Inicio";
+    var hora = DateTime.Now.Hour;
+    var saludo = hora < 12 ? "Buenos días" : hora < 18 ? "Buenas tardes" : "Buenas noches";
+    var ventasHoy = ViewBag.VentasHoy;
+    var clientesNuevos = ViewBag.ClientesNuevos;
+    var productosStockBajo = ViewBag.ProductosStockBajo;
+    var cuentasVencidas = ViewBag.CuentasVencidas;
+    var actividad = ViewBag.ActividadReciente as IEnumerable<dynamic>;
 }
 
-<div class="home-content">
-
-    <section class="hero">
-        <div class="hero-content">
-            <span class="hero-label">SISTEMA DE GESTIÓN COMERCIAL</span>
-
-            <h1>
-                Todo tu negocio,
-                <br />
-                <span>en un solo lugar.</span>
-            </h1>
-
-            <p>
-                Bienvenido a Charlie Shop. Administra tus ventas,
-                clientes e inventario desde una plataforma centralizada.
-            </p>
-
-            <div class="hero-actions">
-                @if (User.IsInRole("ADMINISTRADOR"))
+<div class="home-content home-dashboard">
+    <section class="home-welcome">
+        <div class="welcome-copy">
+            <span class="eyebrow">CENTRO DE OPERACIONES</span>
+            <h1>@saludo, @(User.FindFirst("NombreCompleto")?.Value ?? User.Identity?.Name) <span class="welcome-wave">👋</span></h1>
+            <p>Este es el resumen de actividad de Charlie Shop.</p>
+            <div class="welcome-date"><i class="bi bi-calendar3"></i> @DateTime.Now.ToString("dddd, dd 'de' MMMM 'de' yyyy", new System.Globalization.CultureInfo("es-CR"))</div>
+            <div class="welcome-actions">
+                @if (User.IsInRole("ADMINISTRADOR") || User.IsInRole("VENDEDOR"))
                 {
-                    <a asp-controller="Dashboard" asp-action="Index" class="primary-button">
-                        <i class="bi bi-grid-1x2"></i>
-                        Ir al Dashboard
-                    </a>
-                }
-
-                @if (User.IsInRole("ADMINISTRADOR") ||
-                     User.IsInRole("VENDEDOR"))
-                {
-                    <a href="#" class="secondary-button">
-                        Explorar sistema
-                        <i class="bi bi-arrow-right"></i>
-                    </a>
+                    <a asp-controller="Ventas" asp-action="Crear" class="home-primary-action"><i class="bi bi-cart-plus"></i> Nueva venta</a>
+                    <a asp-controller="Clientes" asp-action="Crear" class="home-secondary-action">Nuevo cliente <i class="bi bi-arrow-up-right"></i></a>
                 }
             </div>
         </div>
-
-        <div class="hero-visual">
-            <div class="hero-circle circle-one"></div>
-            <div class="hero-circle circle-two"></div>
-
-            <div class="dashboard-preview">
-                <div class="preview-top">
-                    <div class="preview-dots">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </div>
-                    <span>Charlie Shop</span>
-                </div>
-
-                <div class="preview-content">
-                    <div class="preview-title">Resumen comercial</div>
-                    <div class="preview-number">₡1.250.000</div>
-                    <div class="preview-label">Ventas del mes</div>
-
-                    <div class="preview-bars">
-                        <span style="height: 40%;"></span>
-                        <span style="height: 55%;"></span>
-                        <span style="height: 45%;"></span>
-                        <span style="height: 70%;"></span>
-                        <span style="height: 62%;"></span>
-                        <span style="height: 88%;"></span>
-                    </div>
-                </div>
-            </div>
+        <div class="welcome-art" aria-hidden="true">
+            <div class="art-orbit orbit-a"></div><div class="art-orbit orbit-b"></div>
+            <div class="art-icon"><i class="bi bi-shop"></i></div>
+            <span class="art-spark spark-a"><i class="bi bi-stars"></i></span>
+            <span class="art-spark spark-b"><i class="bi bi-bag-check"></i></span>
         </div>
     </section>
 
-    @if (User.IsInRole("ADMINISTRADOR") ||
-         User.IsInRole("VENDEDOR"))
+    @if (User.IsInRole("ADMINISTRADOR") || User.IsInRole("VENDEDOR"))
     {
-        <section class="section">
-            <div class="section-heading">
-                <div>
-                    <span>ACCESO RÁPIDO</span>
-                    <h2>¿Qué deseas hacer?</h2>
-                </div>
-                <p>Accede rápidamente a las funciones principales del sistema.</p>
+        <section class="home-summary-section">
+            <div class="home-section-heading">
+                <div><span class="eyebrow">VISTA RÁPIDA</span><h2>Resumen de hoy</h2></div>
+                <span class="summary-note">Indicadores de actividad</span>
             </div>
-
-            <div class="quick-grid">
-                <a asp-controller="Ventas" asp-action="Crear" class="quick-card">
-                    <div class="quick-icon blue">
-                        <i class="bi bi-cart-plus"></i>
-                    </div>
-                    <div>
-                        <strong>Nueva venta</strong>
-                        <span>Registrar una nueva venta</span>
-                    </div>
-                    <i class="bi bi-arrow-up-right"></i>
-                </a>
-
-                <a asp-controller="Clientes" asp-action="Crear" class="quick-card">
-                    <div class="quick-icon green">
-                        <i class="bi bi-person-plus"></i>
-                    </div>
-                    <div>
-                        <strong>Nuevo cliente</strong>
-                        <span>Agregar un cliente</span>
-                    </div>
-                    <i class="bi bi-arrow-up-right"></i>
-                </a>
-
+            <div class="home-summary-grid">
+                <article class="summary-card summary-blue">
+                    <div class="summary-top"><span>Ventas de hoy</span><span class="summary-icon"><i class="bi bi-receipt"></i></span></div>
+                    <strong>@(ventasHoy != null ? Convert.ToString(ventasHoy) : "—")</strong>
+                    <small>Operaciones registradas</small>
+                </article>
+                <article class="summary-card summary-green">
+                    <div class="summary-top"><span>Clientes nuevos</span><span class="summary-icon"><i class="bi bi-person-plus"></i></span></div>
+                    <strong>@(clientesNuevos != null ? Convert.ToString(clientesNuevos) : "—")</strong>
+                    <small>Registros recientes</small>
+                </article>
                 @if (User.IsInRole("ADMINISTRADOR"))
                 {
-                    <a asp-controller="Reportes" asp-action="Index" class="quick-card">
-                        <div class="quick-icon orange">
-                            <i class="bi bi-file-earmark-bar-graph"></i>
-                        </div>
-                        <div>
-                            <strong>Generar reporte</strong>
-                            <span>Consultar información</span>
-                        </div>
-                        <i class="bi bi-arrow-up-right"></i>
+                    <a asp-controller="Inventario" asp-action="Index" class="summary-card summary-orange summary-link">
+                        <div class="summary-top"><span>Stock bajo</span><span class="summary-icon"><i class="bi bi-box-seam"></i></span></div>
+                        <strong>@(productosStockBajo != null ? Convert.ToString(productosStockBajo) : "—")</strong>
+                        <small>Productos que requieren revisión <i class="bi bi-arrow-up-right"></i></small>
+                    </a>
+                    <a asp-controller="CuentasPorCobrar" asp-action="Index" class="summary-card summary-red summary-link">
+                        <div class="summary-top"><span>Cuentas pendientes</span><span class="summary-icon"><i class="bi bi-wallet2"></i></span></div>
+                        <strong>@(cuentasVencidas != null ? Convert.ToString(cuentasVencidas) : "—")</strong>
+                        <small>Saldos pendientes de seguimiento <i class="bi bi-arrow-up-right"></i></small>
                     </a>
                 }
             </div>
         </section>
-    }
 
-    @if (User.IsInRole("ADMINISTRADOR") ||
-         User.IsInRole("VENDEDOR"))
-    {
-        <section class="modules-section">
-            <div class="section-heading">
-                <div>
-                    <span>MÓDULOS</span>
-                    <h2>Administra tu operación</h2>
-                </div>
-            </div>
-
-            <div class="module-grid">
-                @if (User.IsInRole("ADMINISTRADOR"))
+        <section class="home-middle-grid">
+            <div class="home-activity-panel">
+                <div class="home-section-heading compact-heading"><div><span class="eyebrow">MOVIMIENTOS</span><h2>Actividad reciente</h2></div></div>
+                @if (actividad != null && actividad.Any())
                 {
-                    <a asp-controller="Dashboard" asp-action="Index" class="module-card text-decoration-none">
-                        <div class="module-icon">
-                            <i class="bi bi-bar-chart-line"></i>
-                        </div>
-                        <div>
-                            <h3>Dashboard</h3>
-                            <p>Visualiza el rendimiento general de tu negocio.</p>
-                        </div>
-                        <i class="bi bi-arrow-right module-arrow"></i>
-                    </a>
-
-                    <a asp-controller="Inventario" asp-action="Index" class="module-card text-decoration-none">
-                        <div class="module-icon">
-                            <i class="bi bi-boxes"></i>
-                        </div>
-                        <div>
-                            <h3>Inventario</h3>
-                            <p>Controla productos, existencias y movimientos.</p>
-                        </div>
-                        <i class="bi bi-arrow-right module-arrow"></i>
-                    </a>
+                    <div class="activity-list">
+                        @foreach (var item in actividad)
+                        {
+                            <div class="activity-item"><span class="activity-marker"><i class="bi bi-dot"></i></span><div class="activity-description"><strong>@item.Titulo</strong><span>@item.Descripcion</span></div><small>@item.Fecha</small></div>
+                        }
+                    </div>
                 }
-
-                <a asp-controller="Clientes" asp-action="Index" class="module-card text-decoration-none">
-                    <div class="module-icon">
-                        <i class="bi bi-people"></i>
-                    </div>
-                    <div>
-                        <h3>Clientes</h3>
-                        <p>Gestiona la información de tus clientes.</p>
-                    </div>
-                    <i class="bi bi-arrow-right module-arrow"></i>
-                </a>
-
-                <a asp-controller="Ventas" asp-action="Index" class="module-card text-decoration-none">
-                    <div class="module-icon">
-                        <i class="bi bi-cart3"></i>
-                    </div>
-                    <div>
-                        <h3>Ventas</h3>
-                        <p>Registra y administra las ventas realizadas.</p>
-                    </div>
-                    <i class="bi bi-arrow-right module-arrow"></i>
-                </a>
-
-                <a asp-controller="CuentasPorCobrar" asp-action="Index" class="module-card text-decoration-none">
-                    <div class="module-icon">
-                        <i class="bi bi-wallet2"></i>
-                    </div>
-                    <div>
-                        <h3>Cuentas por cobrar</h3>
-                        <p>Controla los saldos y cuentas pendientes de pago.</p>
-                    </div>
-                    <i class="bi bi-arrow-right module-arrow"></i>
-                </a>
-
-                @if (User.IsInRole("ADMINISTRADOR"))
+                else
                 {
-                    <a asp-controller="Reportes" asp-action="Index" class="module-card text-decoration-none">
-                        <div class="module-icon">
-                            <i class="bi bi-graph-up-arrow"></i>
-                        </div>
-                        <div>
-                            <h3>Reportes</h3>
-                            <p>Obtén información para apoyar tus decisiones.</p>
-                        </div>
-                        <i class="bi bi-arrow-right module-arrow"></i>
-                    </a>
+                    <div class="home-empty-state"><span class="empty-icon"><i class="bi bi-clock-history"></i></span><strong>Tu actividad aparecerá aquí</strong><p>Este espacio mostrará ventas, pagos y otros movimientos recientes cuando se conecte con los datos del sistema.</p></div>
                 }
             </div>
+            <div class="home-attention-panel">
+                <div class="attention-heading"><span class="attention-icon"><i class="bi bi-exclamation-circle"></i></span><div><span class="eyebrow">PRIORIDADES</span><h2>Pendiente de atención</h2></div></div>
+                @if (User.IsInRole("ADMINISTRADOR"))
+                {
+                    <div class="attention-row"><span class="attention-symbol stock"><i class="bi bi-box-seam"></i></span><div><strong>Inventario</strong><p>Revisa productos con existencias bajas.</p></div><a asp-controller="Inventario" asp-action="Index" aria-label="Ver inventario"><i class="bi bi-arrow-right"></i></a></div>
+                }
+                @if (User.IsInRole("ADMINISTRADOR"))
+                {
+                    <div class="attention-row"><span class="attention-symbol debt"><i class="bi bi-wallet2"></i></span><div><strong>Cuentas por cobrar</strong><p>Consulta saldos vencidos o próximos a vencer.</p></div><a asp-controller="CuentasPorCobrar" asp-action="Index" aria-label="Ver cuentas por cobrar"><i class="bi bi-arrow-right"></i></a></div>
+                }
+                <p class="attention-footnote">Los avisos se vinculan a los módulos correspondientes para facilitar el seguimiento.</p>
+            </div>
         </section>
+
+        <section class="home-shortcuts-section">
+            <div class="home-section-heading"><div><span class="eyebrow">ACCESOS DIRECTOS</span><h2>¿Qué deseas hacer?</h2></div><p>Continúa con las tareas más frecuentes.</p></div>
+            <div class="home-shortcuts-grid">
+                <a asp-controller="Ventas" asp-action="Crear" class="home-shortcut"><span class="shortcut-icon blue"><i class="bi bi-cart-plus"></i></span><strong>Nueva venta</strong><small>Registrar una operación</small><i class="bi bi-arrow-up-right shortcut-arrow"></i></a>
+                <a asp-controller="Clientes" asp-action="Crear" class="home-shortcut"><span class="shortcut-icon green"><i class="bi bi-person-plus"></i></span><strong>Nuevo cliente</strong><small>Registrar información</small><i class="bi bi-arrow-up-right shortcut-arrow"></i></a>
+                @if (User.IsInRole("ADMINISTRADOR"))
+                {
+                    <a asp-controller="Inventario" asp-action="Index" class="home-shortcut"><span class="shortcut-icon orange"><i class="bi bi-boxes"></i></span><strong>Inventario</strong><small>Gestionar existencias</small><i class="bi bi-arrow-up-right shortcut-arrow"></i></a>
+                }
+                <a asp-controller="CuentasPorCobrar" asp-action="Index" class="home-shortcut"><span class="shortcut-icon purple"><i class="bi bi-wallet2"></i></span><strong>Cuentas por cobrar</strong><small>Dar seguimiento a saldos</small><i class="bi bi-arrow-up-right shortcut-arrow"></i></a>
+            </div>
+        </section>
+
+        @if (User.IsInRole("ADMINISTRADOR"))
+        {
+            <section class="home-assistant-banner">
+                <div class="assistant-decoration"><i class="bi bi-stars"></i></div>
+                <div><span class="eyebrow">ASISTENTE CHARLIE</span><h2>¿Necesitas encontrar algo?</h2><p>Explora las funciones del sistema o consulta información de tu negocio.</p></div>
+                <button type="button" class="assistant-button">Pregúntale a Charlie <i class="bi bi-arrow-right"></i></button>
+            </section>
+        }
     }
 
-    @if (User.IsInRole("ADMINISTRADOR") ||
-         User.IsInRole("VENDEDOR"))
-    {
-        <section class="info-banner">
-            <div class="info-icon">
-                <i class="bi bi-stars"></i>
-            </div>
-            <div>
-                <span>ASISTENTE CHARLIE</span>
-                <h3>¿Necesitas ayuda con el sistema?</h3>
-                <p>
-                    Charlie puede ayudarte a encontrar información
-                    y navegar por las funciones del sistema.
-                </p>
-            </div>
-            <button type="button">
-                Pregúntale a Charlie
-                <i class="bi bi-arrow-right"></i>
-            </button>
-        </section>
-    }
-
-    <footer class="home-footer">
-        <span>© @DateTime.Now.Year Charlie Shop</span>
-        <span>Sistema Integral de Gestión Comercial</span>
-    </footer>
-
+    <footer class="home-footer"><span>© @DateTime.Now.Year Charlie Shop</span><span>Sistema Integral de Gestión Comercial</span></footer>
 </div>
+
+<style>
+    .home-dashboard {
+        --home-ink: #172033;
+        --home-muted: #748198;
+        --home-border: #e7ebf1;
+        --home-blue: #2563eb;
+        color: var(--home-ink)
+    }
+
+    .home-welcome {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        min-height: 220px;
+        padding: 34px 40px;
+        border-radius: 22px;
+        background: linear-gradient(115deg,#eff6ff 0%,#f8fbff 58%,#e9f2ff 100%);
+        border: 1px solid #e1eaf8;
+        margin-bottom: 28px
+    }
+
+    .welcome-copy {
+        position: relative;
+        z-index: 2
+    }
+
+    .eyebrow {
+        display: block;
+        font-size: .72rem;
+        letter-spacing: .11em;
+        font-weight: 750;
+        color: #7890ad;
+        margin-bottom: 8px
+    }
+
+    .welcome-copy h1 {
+        font-size: clamp(1.6rem,3vw,2.3rem);
+        font-weight: 750;
+        letter-spacing: -.04em;
+        margin: 0 0 9px
+    }
+
+    .welcome-copy p {
+        color: #62738b;
+        margin: 0
+    }
+
+    .welcome-date {
+        font-size: .86rem;
+        color: #7b8ba1;
+        margin-top: 14px
+    }
+
+        .welcome-date i {
+            margin-right: 7px
+        }
+
+    .welcome-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 23px;
+        flex-wrap: wrap
+    }
+
+    .home-primary-action, .home-secondary-action {
+        border-radius: 10px;
+        padding: 11px 16px;
+        text-decoration: none;
+        font-size: .9rem;
+        font-weight: 650;
+        transition: transform .2s,box-shadow .2s
+    }
+
+    .home-primary-action {
+        background: #2563eb;
+        color: white;
+        box-shadow: 0 5px 14px #2563eb25
+    }
+
+    .home-secondary-action {
+        background: white;
+        border: 1px solid #dbe5f2;
+        color: #334155
+    }
+
+        .home-primary-action:hover, .home-secondary-action:hover, .home-shortcut:hover {
+            transform: translateY(-2px)
+        }
+
+    .welcome-art {
+        width: 260px;
+        height: 180px;
+        position: relative;
+        flex: 0 0 260px
+    }
+
+    .art-orbit {
+        position: absolute;
+        border-radius: 50%;
+        border: 1px solid #bcd2f5
+    }
+
+    .orbit-a {
+        width: 170px;
+        height: 170px;
+        top: 5px;
+        right: 24px
+    }
+
+    .orbit-b {
+        width: 130px;
+        height: 130px;
+        top: 25px;
+        right: 44px;
+        border-style: dashed
+    }
+
+    .art-icon {
+        position: absolute;
+        right: 85px;
+        top: 60px;
+        width: 72px;
+        height: 72px;
+        border-radius: 23px;
+        background: linear-gradient(145deg,#3b82f6,#1d4ed8);
+        display: grid;
+        place-items: center;
+        color: white;
+        font-size: 2rem;
+        box-shadow: 0 14px 28px #2563eb40;
+        transform: rotate(-8deg)
+    }
+
+    .art-spark {
+        position: absolute;
+        background: white;
+        color: #2563eb;
+        border: 1px solid #dce8fa;
+        border-radius: 14px;
+        padding: 12px;
+        box-shadow: 0 8px 25px #244a7b12
+    }
+
+    .spark-a {
+        right: 10px;
+        top: 28px
+    }
+
+    .spark-b {
+        right: 175px;
+        bottom: 7px;
+        color: #059669
+    }
+
+    .home-summary-section, .home-middle-grid, .home-shortcuts-section {
+        margin-bottom: 28px
+    }
+
+    .home-section-heading {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 15px
+    }
+
+        .home-section-heading h2, .home-attention-panel h2, .home-assistant-banner h2 {
+            font-size: 1.2rem;
+            font-weight: 720;
+            margin: 0;
+            letter-spacing: -.02em
+        }
+
+        .home-section-heading .eyebrow {
+            margin-bottom: 5px
+        }
+
+        .home-section-heading p, .summary-note {
+            font-size: .85rem;
+            color: var(--home-muted);
+            margin: 0
+        }
+
+    .home-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 15px
+    }
+
+    .summary-card {
+        border: 1px solid var(--home-border);
+        border-radius: 17px;
+        padding: 19px;
+        background: #fff;
+        min-height: 132px;
+        transition: transform .2s,box-shadow .2s
+    }
+
+        .summary-card:hover {
+            box-shadow: 0 10px 28px #0f172a0a
+        }
+
+    .summary-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #64748b;
+        font-size: .85rem
+    }
+
+    .summary-icon {
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        font-size: 1rem
+    }
+
+    .summary-card > strong {
+        display: block;
+        font-size: 1.7rem;
+        letter-spacing: -.04em;
+        margin: 13px 0 4px
+    }
+
+    .summary-card small {
+        font-size: .78rem;
+        color: #8a96a8
+    }
+
+    .summary-blue .summary-icon, .shortcut-icon.blue {
+        background: #eff6ff;
+        color: #2563eb
+    }
+
+    .summary-green .summary-icon, .shortcut-icon.green {
+        background: #ecfdf5;
+        color: #059669
+    }
+
+    .summary-orange .summary-icon, .shortcut-icon.orange {
+        background: #fff7ed;
+        color: #ea580c
+    }
+
+    .summary-red .summary-icon {
+        background: #fef2f2;
+        color: #dc2626
+    }
+
+    .summary-link {
+        text-decoration: none;
+        color: inherit
+    }
+
+        .summary-link small i {
+            margin-left: 5px
+        }
+
+    .home-middle-grid {
+        display: grid;
+        grid-template-columns: minmax(0,1.35fr) minmax(0,1fr);
+        gap: 16px
+    }
+
+    .home-activity-panel, .home-attention-panel {
+        background: white;
+        border: 1px solid var(--home-border);
+        border-radius: 18px;
+        padding: 22px
+    }
+
+    .compact-heading {
+        margin-bottom: 12px
+    }
+
+    .home-empty-state {
+        min-height: 185px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 20px;
+        color: var(--home-muted)
+    }
+
+    .empty-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 15px;
+        background: #f1f5f9;
+        color: #64748b;
+        display: grid;
+        place-items: center;
+        font-size: 1.25rem;
+        margin-bottom: 12px
+    }
+
+    .home-empty-state strong {
+        color: #475569;
+        font-size: .92rem
+    }
+
+    .home-empty-state p {
+        font-size: .82rem;
+        max-width: 340px;
+        margin: 6px 0 0
+    }
+
+    .activity-list {
+        display: flex;
+        flex-direction: column
+    }
+
+    .activity-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 0;
+        border-bottom: 1px solid #f1f3f6
+    }
+
+        .activity-item:last-child {
+            border-bottom: 0
+        }
+
+    .activity-marker {
+        width: 34px;
+        height: 34px;
+        border-radius: 12px;
+        background: #eff6ff;
+        color: #2563eb;
+        display: grid;
+        place-items: center
+    }
+
+    .activity-description {
+        display: flex;
+        flex-direction: column;
+        flex: 1
+    }
+
+        .activity-description strong {
+            font-size: .88rem
+        }
+
+        .activity-description span, .activity-item small {
+            font-size: .78rem;
+            color: var(--home-muted)
+        }
+
+    .attention-heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 15px
+    }
+
+    .attention-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 13px;
+        background: #fff7ed;
+        color: #ea580c;
+        display: grid;
+        place-items: center
+    }
+
+    .attention-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 0;
+        border-bottom: 1px solid #f1f3f6
+    }
+
+        .attention-row:last-of-type {
+            border-bottom: 0
+        }
+
+    .attention-symbol {
+        width: 35px;
+        height: 35px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center
+    }
+
+        .attention-symbol.stock {
+            background: #fff7ed;
+            color: #ea580c
+        }
+
+        .attention-symbol.debt {
+            background: #fef2f2;
+            color: #dc2626
+        }
+
+    .attention-row > div {
+        flex: 1
+    }
+
+    .attention-row strong {
+        font-size: .87rem
+    }
+
+    .attention-row p {
+        margin: 3px 0 0;
+        font-size: .78rem;
+        color: var(--home-muted)
+    }
+
+    .attention-row > a {
+        color: #64748b
+    }
+
+    .attention-footnote {
+        font-size: .75rem;
+        color: #94a0b1;
+        margin: 14px 0 0
+    }
+
+    .home-shortcuts-grid {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 14px
+    }
+
+    .home-shortcut {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        border: 1px solid var(--home-border);
+        border-radius: 16px;
+        padding: 18px;
+        background: white;
+        text-decoration: none;
+        color: inherit;
+        transition: transform .2s,box-shadow .2s
+    }
+
+        .home-shortcut:hover {
+            box-shadow: 0 10px 28px #0f172a0a
+        }
+
+    .shortcut-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+        font-size: 1.1rem;
+        margin-bottom: 5px
+    }
+
+        .shortcut-icon.purple {
+            background: #f5f3ff;
+            color: #7c3aed
+        }
+
+    .home-shortcut strong {
+        font-size: .9rem
+    }
+
+    .home-shortcut small {
+        font-size: .78rem;
+        color: var(--home-muted)
+    }
+
+    .shortcut-arrow {
+        position: absolute;
+        right: 16px;
+        top: 17px;
+        color: #98a4b5
+    }
+
+    .home-assistant-banner {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 23px 26px;
+        border: 1px solid #e2e8f0;
+        background: linear-gradient(100deg,#f8fafc,#f2f7ff);
+        border-radius: 18px;
+        margin-bottom: 24px
+    }
+
+    .assistant-decoration {
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        border-radius: 15px;
+        background: #e0edff;
+        color: #2563eb;
+        font-size: 1.35rem
+    }
+
+    .home-assistant-banner > div:nth-child(2) {
+        flex: 1
+    }
+
+    .home-assistant-banner p {
+        color: var(--home-muted);
+        font-size: .84rem;
+        margin: 5px 0 0
+    }
+
+    .assistant-button {
+        border: 0;
+        border-radius: 10px;
+        padding: 12px 16px;
+        background: #172033;
+        color: white;
+        font-weight: 650;
+        font-size: .85rem
+    }
+
+        .assistant-button i {
+            margin-left: 8px
+        }
+
+    .home-footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 20px 0;
+        color: #8b96a8;
+        font-size: .78rem;
+        border-top: 1px solid var(--home-border)
+    }
+
+    @@media (max-width: 1050px) {
+        .home-summary-grid, .home-shortcuts-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr))
+        }
+
+        .home-middle-grid {
+            grid-template-columns: 1fr
+        }
+
+        .welcome-art {
+            transform: scale(.85);
+            transform-origin: right center
+        }
+    }
+
+    @@media (max-width: 650px) {
+        .home-welcome {
+            padding: 25px;
+            min-height: auto
+        }
+
+        .welcome-art {
+            display: none
+        }
+
+        .home-section-heading {
+            align-items: start;
+            flex-direction: column
+        }
+
+        .home-summary-grid, .home-shortcuts-grid {
+            grid-template-columns: 1fr 1fr
+        }
+
+        .home-assistant-banner {
+            align-items: start;
+            flex-wrap: wrap
+        }
+
+        .assistant-button {
+            width: 100%
+        }
+
+        .home-footer {
+            flex-direction: column
+        }
+
+        .summary-card {
+            padding: 15px
+        }
+    }
+</style>

@@ -43,7 +43,8 @@ namespace CharlieShop.Controllers
         [HttpGet]
         public IActionResult Index(
             string? busqueda,
-            string? estadoFiltro)
+            string? estadoFiltro,
+            int pagina = 1)
         {
             var model = new CuentaPorCobrarViewModel
             {
@@ -91,7 +92,27 @@ namespace CharlieShop.Controllers
                 var cuentas = DeserializarLista<
                     CuentaPorCobrarViewModel>(json);
 
-                ViewBag.Cuentas = cuentas;
+                // Paginación: las métricas se calculan sobre todos los resultados
+                // filtrados y únicamente la lista visible se pagina.
+                const int registrosPorPagina = 10;
+                int totalRegistros = cuentas.Count;
+                int totalPaginas = Math.Max(1,
+                    (int)Math.Ceiling(totalRegistros / (double)registrosPorPagina));
+
+                pagina = Math.Clamp(pagina, 1, totalPaginas);
+
+                ViewBag.TotalRegistros = totalRegistros;
+                ViewBag.TotalPaginas = totalPaginas;
+                ViewBag.PaginaActual = pagina;
+                ViewBag.TotalCuentas = cuentas.Sum(c => c.Total);
+                ViewBag.SaldoTotal = cuentas.Sum(c => c.SaldoPendiente);
+                ViewBag.CantidadVencidas = cuentas.Count(c =>
+                    string.Equals(c.Estado, "VENCIDA", StringComparison.OrdinalIgnoreCase));
+
+                ViewBag.Cuentas = cuentas
+                    .Skip((pagina - 1) * registrosPorPagina)
+                    .Take(registrosPorPagina)
+                    .ToList();
 
                 return View(model);
             }
@@ -101,8 +122,13 @@ namespace CharlieShop.Controllers
                     "No fue posible consultar las cuentas por cobrar. " +
                     "Verifique el procedimiento almacenado y la conexión.";
 
-                ViewBag.Cuentas =
-                    new List<CuentaPorCobrarViewModel>();
+                ViewBag.Cuentas = new List<CuentaPorCobrarViewModel>();
+                ViewBag.TotalRegistros = 0;
+                ViewBag.TotalPaginas = 1;
+                ViewBag.PaginaActual = 1;
+                ViewBag.TotalCuentas = 0m;
+                ViewBag.SaldoTotal = 0m;
+                ViewBag.CantidadVencidas = 0;
 
                 return View(model);
             }
@@ -111,8 +137,13 @@ namespace CharlieShop.Controllers
                 ViewBag.ErrorCuentas =
                     "Ocurrió un error al cargar las cuentas por cobrar.";
 
-                ViewBag.Cuentas =
-                    new List<CuentaPorCobrarViewModel>();
+                ViewBag.Cuentas = new List<CuentaPorCobrarViewModel>();
+                ViewBag.TotalRegistros = 0;
+                ViewBag.TotalPaginas = 1;
+                ViewBag.PaginaActual = 1;
+                ViewBag.TotalCuentas = 0m;
+                ViewBag.SaldoTotal = 0m;
+                ViewBag.CantidadVencidas = 0;
 
                 return View(model);
             }
