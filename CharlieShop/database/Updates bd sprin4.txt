@@ -1,0 +1,546 @@
+TABLA DE NOTIFICACIONES:
+
+CREATE TABLE IF NOT EXISTS public.notificacion (
+    id_notificacion SERIAL PRIMARY KEY,
+    tipo VARCHAR(50) NOT NULL,
+    titulo VARCHAR(150) NOT NULL,
+    mensaje TEXT NOT NULL,
+    id_producto INTEGER NULL REFERENCES public.producto(id_producto),
+    fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    leida BOOLEAN NOT NULL DEFAULT FALSE,
+    activa BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- Evitar que exista más de una alerta activa
+-- de stock bajo para el mismo producto.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_notificacion_stock_bajo_producto
+ON public.notificacion (id_producto)
+WHERE tipo = 'STOCK_BAJO' AND activa = TRUE;
+
+
+---------------------------------------------------
+
+sp - actualizar notificaciones
+
+
+CREATE OR REPLACE PROCEDURE public.sp_sincronizar_notificaciones_stock()
+LANGUAGE plpgsql
+AS $procedure$
+DECLARE
+    v_productos JSON;
+    v_producto JSON;
+    v_id_producto INTEGER;
+    v_stock_actual NUMERIC;
+    v_stock_minimo NUMERIC;
+    v_stock_actual_texto TEXT;
+    v_stock_minimo_texto TEXT;
+    v_titulo TEXT;
+    v_mensaje TEXT;
+BEGIN
+    -- Obtener productos con stock bajo o agotado
+    CALL public.sp_obtener_productos_stock_bajo(v_productos);
+
+    -- Crear o actualizar notificaciones
+    FOR v_producto IN
+        SELECT value
+        FROM json_array_elements(COALESCE(v_productos, '[]'::JSON))
+    LOOP
+        v_id_producto := (v_producto->>'IdProducto')::INTEGER;
+        v_stock_actual := (v_producto->>'StockActual')::NUMERIC;
+        v_stock_minimo := (v_producto->>'StockMinimo')::NUMERIC;
+
+        -- Formatear cantidades sin decimales innecesarios
+        v_stock_actual_texto := CASE
+            WHEN v_stock_actual = TRUNC(v_stock_actual)
+                THEN TRUNC(v_stock_actual)::TEXT
+            ELSE v_stock_actual::TEXT
+        END;
+
+        v_stock_minimo_texto := CASE
+            WHEN v_stock_minimo = TRUNC(v_stock_minimo)
+                THEN TRUNC(v_stock_minimo)::TEXT
+            ELSE v_stock_minimo::TEXT
+        END;
+
+        -- Diferenciar productos agotados y stock bajo
+        IF v_stock_actual <= 0 THEN
+            v_titulo := 'Producto agotado';
+            v_mensaje := 'El producto ' || (v_producto->>'Nombre') ||
+                         ' no tiene existencias. Stock mínimo: ' ||
+                         v_stock_minimo_texto || '.';
+        ELSE
+            v_titulo := 'Stock bajo';
+            v_mensaje := 'El producto ' || (v_producto->>'Nombre') ||
+                         ' tiene ' || v_stock_actual_texto ||
+                         ' unidades disponibles. Stock mínimo: ' ||
+                         v_stock_minimo_texto || '.';
+        END IF;
+
+        INSERT INTO public.notificacion (
+            tipo,
+            titulo,
+            mensaje,
+            id_producto,
+            leida,
+            activa
+        )
+        VALUES (
+            'STOCK_BAJO',
+            v_titulo,
+            v_mensaje,
+            v_id_producto,
+            FALSE,
+            TRUE
+        )
+        ON CONFLICT (id_producto)
+        WHERE tipo = 'STOCK_BAJO' AND activa = TRUE
+        DO UPDATE SET
+            titulo = EXCLUDED.titulo,
+            mensaje = EXCLUDED.mensaje;
+    END LOOP;
+
+    -- Desactivar alertas de productos que ya no tienen stock bajo
+    UPDATE public.notificacion n
+    SET activa = FALSE
+    WHERE n.tipo = 'STOCK_BAJO'
+      AND n.activa = TRUE
+      AND NOT EXISTS (
+          SELECT 1
+          FROM json_array_elements(COALESCE(v_productos, '[]'::JSON)) j
+          WHERE (j->>'IdProducto')::INTEGER = n.id_producto
+      );
+
+END;
+$procedure$;
+
+------------------------------------------------
+
+SP, obtener notificaciones:
+
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_notificaciones(
+    OUT o_notificaciones JSON,
+    OUT o_no_leidas INTEGER
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+    -- Obtener las notificaciones activas
+    SELECT COALESCE(
+        json_agg(
+            json_build_object(
+                'IdNotificacion', n.id_notificacion,
+                'Tipo', n.tipo,
+                'Titulo', n.titulo,
+                'Mensaje', n.mensaje,
+                'IdProducto', n.id_producto,
+                'FechaCreacion', n.fecha_creacion,
+                'Leida', n.leida
+            )
+            ORDER BY n.fecha_creacion DESC
+        ),
+        '[]'::JSON
+    )
+    INTO o_notificaciones
+    FROM public.notificacion n
+    WHERE n.activa = TRUE;
+
+    -- Contar las notificaciones pendientes de lectura
+    SELECT COUNT(*)::INTEGER
+    INTO o_no_leidas
+    FROM public.notificacion n
+    WHERE n.activa = TRUE
+      AND n.leida = FALSE;
+
+END;
+$procedure$;
+
+-------------------------------------------------
+
+sp, MARCAR COMO LEIDA
+
+
+CREATE OR REPLACE PROCEDURE public.sp_marcar_notificacion_leida(
+    IN p_id_notificacion INTEGER
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+    UPDATE public.notificacion
+    SET leida = TRUE
+    WHERE id_notificacion = p_id_notificacion
+      AND activa = TRUE;
+END;
+$procedure$;
+
+--------------------------------------------------
+
+Update de stock bajo:
+
+-- PROCEDURE: public.sp_obtener_productos_stock_bajo()
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_productos_stock_bajo(
+    OUT o_productos JSON)
+LANGUAGE 'plpgsql'
+AS $BODY$
+BEGIN
+    SELECT COALESCE(
+        json_agg(
+            json_build_object(
+                'IdProducto', p.id_producto,
+                'IdInventario', i.id_inventario,
+                'Codigo', p.codigo,
+                'Nombre', p.nombre,
+                'Categoria', p.categoria,
+                'PrecioVenta', p.precio_venta,
+                'StockActual', COALESCE(i.stock_actual, 0),
+                'StockMinimo', COALESCE(i.stock_minimo, 0),
+                'StockMaximo', i.stock_maximo,
+                'Ubicacion', i.ubicacion,
+                'FechaActualizacion', i.fecha_actualizacion
+            )
+            ORDER BY p.nombre
+        ),
+        '[]'::JSON
+    )
+    INTO o_productos
+    FROM producto p
+    LEFT JOIN inventario i
+        ON i.producto_id = p.id_producto
+    WHERE p.estado = TRUE
+      AND COALESCE(i.stock_actual, 0)
+          <= COALESCE(i.stock_minimo, 0);
+END;
+$BODY$;
+
+ALTER PROCEDURE public.sp_obtener_productos_stock_bajo()
+    OWNER TO postgres;
+
+----------------------------------------------
+
+Clientes registrados hoy:
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_clientes_nuevos_hoy(
+    OUT o_clientes_nuevos INTEGER
+)
+LANGUAGE plpgsql
+AS $BODY$
+BEGIN
+
+    SELECT COUNT(*)
+    INTO o_clientes_nuevos
+    FROM cliente
+    WHERE fecha_registro >= CURRENT_DATE
+      AND fecha_registro < CURRENT_DATE + INTERVAL '1 day';
+
+END;
+$BODY$;
+
+ALTER PROCEDURE public.sp_obtener_clientes_nuevos_hoy()
+OWNER TO postgres;
+
+--------------------------------------------------
+
+Historial de ventas - uopdated:
+
+DROP PROCEDURE IF EXISTS public.sp_consultar_historial_ventas();
+
+CREATE OR REPLACE PROCEDURE public.sp_consultar_historial_ventas(
+    IN p_usuario_id INTEGER,
+    IN p_es_administrador BOOLEAN,
+    OUT o_ventas JSON
+)
+LANGUAGE plpgsql
+AS $BODY$
+BEGIN
+
+    SELECT COALESCE(
+        JSON_AGG(
+            JSON_BUILD_OBJECT(
+                'IdVenta', v.id_venta,
+                'Fecha', v.fecha,
+                'NombreCliente',
+                    NULLIF(
+                        BTRIM(
+                            CONCAT_WS(
+                                ' ',
+                                c.nombre,
+                                c.apellido
+                            )
+                        ),
+                        ''
+                    ),
+                'NombreVendedor', u.nombre,
+                'Total', v.total,
+                'Descuento', v.descuento,
+                'Impuesto', v.impuesto,
+                'TotalNeto', v.total_neto,
+                'FormaPago', v.forma_pago,
+                'Estado', v.estado
+            )
+            ORDER BY v.fecha DESC, v.id_venta DESC
+        ),
+        '[]'::JSON
+    )
+    INTO o_ventas
+    FROM venta v
+    LEFT JOIN cliente c
+        ON c.id_cliente = v.cliente_id
+    LEFT JOIN usuario u
+        ON u.id_usuario = v.usuario_id
+    WHERE p_es_administrador = TRUE
+       OR v.usuario_id = p_usuario_id;
+
+END;
+$BODY$;
+
+ALTER PROCEDURE public.sp_consultar_historial_ventas(
+    INTEGER,
+    BOOLEAN
+)
+OWNER TO postgres;
+
+----------------------------------------------------
+
+Update dashboard:
+
+DROP PROCEDURE IF EXISTS public.sp_obtener_dashboard();
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_dashboard(
+    IN p_usuario_id INTEGER,
+    IN p_es_administrador BOOLEAN,
+    OUT o_dashboard JSON
+)
+LANGUAGE plpgsql
+AS $BODY$
+DECLARE
+    v_ventas_mes NUMERIC(12,2);
+    v_total_productos INTEGER;
+    v_total_clientes INTEGER;
+    v_cuentas_por_cobrar NUMERIC(12,2);
+    v_ventas_hoy NUMERIC(12,2);
+    v_transacciones_hoy INTEGER;
+    v_productos_stock_bajo INTEGER;
+    v_cuentas_pendientes INTEGER;
+    v_ventas_recientes JSON;
+    v_ventas_ultimos_dias JSON;
+    v_productos_bajo_stock JSON;
+BEGIN
+    SELECT COALESCE(SUM(total_neto), 0)
+    INTO v_ventas_mes
+    FROM venta
+    WHERE estado <> 'CANCELADA'
+      AND fecha >= date_trunc('month', CURRENT_DATE)
+      AND fecha < date_trunc('month', CURRENT_DATE) + INTERVAL '1 month';
+
+    SELECT COUNT(*)
+    INTO v_total_productos
+    FROM producto
+    WHERE estado = TRUE;
+
+    SELECT COUNT(*)
+    INTO v_total_clientes
+    FROM cliente
+    WHERE estado = TRUE;
+
+    SELECT COALESCE(SUM(saldo_pendiente), 0)
+    INTO v_cuentas_por_cobrar
+    FROM cuenta_por_cobrar
+    WHERE saldo_pendiente > 0
+      AND estado IN ('PENDIENTE', 'PARCIAL', 'VENCIDA');
+
+    SELECT COALESCE(SUM(total_neto), 0)
+    INTO v_ventas_hoy
+    FROM venta
+    WHERE estado <> 'CANCELADA'
+      AND fecha >= CURRENT_DATE
+      AND fecha < CURRENT_DATE + INTERVAL '1 day';
+
+    SELECT COUNT(*)
+    INTO v_transacciones_hoy
+    FROM venta
+    WHERE estado <> 'CANCELADA'
+      AND fecha >= CURRENT_DATE
+      AND fecha < CURRENT_DATE + INTERVAL '1 day';
+
+    SELECT COUNT(*)
+    INTO v_productos_stock_bajo
+    FROM inventario i
+    INNER JOIN producto p ON p.id_producto = i.producto_id
+    WHERE p.estado = TRUE
+      AND i.stock_actual <= i.stock_minimo;
+
+    SELECT COUNT(*)
+    INTO v_cuentas_pendientes
+    FROM cuenta_por_cobrar
+    WHERE saldo_pendiente > 0
+      AND estado IN ('PENDIENTE', 'PARCIAL', 'VENCIDA');
+
+    -- Actividad reciente filtrada según el usuario y su rol
+    SELECT COALESCE(
+        json_agg(
+            json_build_object(
+                'IdVenta', datos.id_venta,
+                'Cliente', datos.cliente,
+                'Fecha', datos.fecha,
+                'TotalNeto', datos.total_neto,
+                'Estado', datos.estado
+            )
+            ORDER BY datos.fecha DESC
+        ),
+        '[]'::JSON
+    )
+    INTO v_ventas_recientes
+    FROM (
+        SELECT
+            v.id_venta,
+            COALESCE(
+                NULLIF(BTRIM(CONCAT_WS(' ', c.nombre, c.apellido)), ''),
+                'Cliente general'
+            ) AS cliente,
+            v.fecha,
+            v.total_neto,
+            v.estado
+        FROM venta v
+        LEFT JOIN cliente c
+            ON c.id_cliente = v.cliente_id
+        WHERE p_es_administrador = TRUE
+           OR v.usuario_id = p_usuario_id
+        ORDER BY v.fecha DESC
+        LIMIT 6
+    ) datos;
+
+    SELECT COALESCE(
+        json_agg(
+            json_build_object(
+                'Fecha', datos.fecha,
+                'Total', datos.total
+            )
+            ORDER BY datos.fecha
+        ),
+        '[]'::JSON
+    )
+    INTO v_ventas_ultimos_dias
+    FROM (
+        SELECT
+            meses.fecha::DATE AS fecha,
+            COALESCE(SUM(v.total_neto), 0) AS total
+        FROM generate_series(
+            date_trunc('month', CURRENT_DATE) - INTERVAL '5 months',
+            date_trunc('month', CURRENT_DATE),
+            INTERVAL '1 month'
+        ) AS meses(fecha)
+        LEFT JOIN venta v
+            ON v.fecha >= meses.fecha
+           AND v.fecha < meses.fecha + INTERVAL '1 month'
+           AND v.estado <> 'CANCELADA'
+        GROUP BY meses.fecha
+    ) datos;
+
+    SELECT COALESCE(
+        json_agg(
+            json_build_object(
+                'Nombre', datos.nombre,
+                'StockActual', datos.stock_actual,
+                'StockMinimo', datos.stock_minimo
+            )
+            ORDER BY datos.stock_actual, datos.nombre
+        ),
+        '[]'::JSON
+    )
+    INTO v_productos_bajo_stock
+    FROM (
+        SELECT
+            p.nombre,
+            i.stock_actual,
+            i.stock_minimo
+        FROM inventario i
+        INNER JOIN producto p
+            ON p.id_producto = i.producto_id
+        WHERE p.estado = TRUE
+          AND i.stock_actual <= i.stock_minimo
+        ORDER BY i.stock_actual ASC, p.nombre
+        LIMIT 5
+    ) datos;
+
+    o_dashboard := json_build_object(
+        'VentasMes', v_ventas_mes,
+        'TotalProductos', v_total_productos,
+        'TotalClientes', v_total_clientes,
+        'CuentasPorCobrar', v_cuentas_por_cobrar,
+        'VentasHoy', v_ventas_hoy,
+        'TransaccionesHoy', v_transacciones_hoy,
+        'ProductosStockBajo', v_productos_stock_bajo,
+        'CuentasPendientes', v_cuentas_pendientes,
+        'VentasRecientes', v_ventas_recientes,
+        'VentasUltimosMeses', v_ventas_ultimos_dias,
+        'ProductosBajoStock', v_productos_bajo_stock
+    );
+END;
+$BODY$;
+
+ALTER PROCEDURE public.sp_obtener_dashboard(
+    INTEGER,
+    BOOLEAN
+)
+OWNER TO postgres;
+
+---------------------------------------------------
+
+reporte ventas update:
+
+-- DROP PROCEDURE IF EXISTS public.sp_reporte_ventas(date, date);
+
+CREATE OR REPLACE PROCEDURE public.sp_reporte_ventas(
+    IN p_fecha_inicio date,
+    IN p_fecha_fin date,
+    OUT o_resultado json)
+LANGUAGE 'plpgsql'
+AS $BODY$
+BEGIN
+
+    IF p_fecha_inicio IS NULL OR p_fecha_fin IS NULL
+       OR p_fecha_inicio > p_fecha_fin THEN
+        RAISE EXCEPTION 'El período de fechas no es válido.';
+    END IF;
+
+    SELECT COALESCE(
+        json_agg(
+            json_build_object(
+                'IdVenta', datos.id_venta,
+                'Fecha', datos.fecha,
+                'Cliente', datos.cliente,
+                'TotalNeto', datos.total_neto,
+                'FormaPago', datos.forma_pago,
+                'Estado', datos.estado
+            )
+            ORDER BY datos.fecha DESC
+        ),
+        '[]'::JSON
+    )
+    INTO o_resultado
+    FROM (
+        SELECT
+            v.id_venta,
+            v.fecha,
+            COALESCE(
+                NULLIF(BTRIM(CONCAT_WS(' ', c.nombre, c.apellido)), ''),
+                'Cliente general'
+            ) AS cliente,
+            v.total_neto,
+            v.forma_pago,
+            v.estado
+        FROM venta v
+        LEFT JOIN cliente c
+            ON c.id_cliente = v.cliente_id
+        WHERE v.fecha >= p_fecha_inicio
+          AND v.fecha < p_fecha_fin + INTERVAL '1 day'
+          AND v.estado = 'FINALIZADA'
+        ORDER BY v.fecha DESC
+    ) datos;
+
+END;
+$BODY$;
+
+ALTER PROCEDURE public.sp_reporte_ventas(date, date)
+    OWNER TO postgres;
