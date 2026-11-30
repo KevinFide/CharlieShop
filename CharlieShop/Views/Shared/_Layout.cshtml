@@ -58,8 +58,8 @@
     <style>
 
             /* =========================================================
-                       USER MENU
-                       ========================================================= */
+                                               USER MENU
+                                               ========================================================= */
 
             .user-menu {
                 position: relative;
@@ -103,8 +103,8 @@
 
 
                 /* =========================================================
-                       DROPDOWN
-                       ========================================================= */
+                                               DROPDOWN
+                                               ========================================================= */
 
                 .user-menu .user-dropdown {
                     position: absolute;
@@ -132,8 +132,8 @@
 
 
             /* =========================================================
-                       INFORMACIÓN DEL USUARIO
-                       ========================================================= */
+                                               INFORMACIÓN DEL USUARIO
+                                               ========================================================= */
 
             .user-dropdown-header {
                 display: flex;
@@ -174,8 +174,8 @@
 
 
             /* =========================================================
-                       DIVISOR
-                       ========================================================= */
+                                               DIVISOR
+                                               ========================================================= */
 
             .user-dropdown-divider {
                 height: 1px;
@@ -185,8 +185,8 @@
 
 
             /* =========================================================
-                       OPCIONES
-                       ========================================================= */
+                                               OPCIONES
+                                               ========================================================= */
 
             .user-dropdown-item {
                 width: 100%;
@@ -234,8 +234,8 @@
 
 
             /* =========================================================
-                       LOGOUT
-                       ========================================================= */
+                                               LOGOUT
+                                               ========================================================= */
 
             .user-dropdown .logout-item {
                 color: #c62828;
@@ -261,6 +261,250 @@
             .user-dropdown form {
                 margin: 0;
                 padding: 0;
+            }
+
+
+
+            /* =========================================================
+                                   CENTRO DE NOTIFICACIONES
+                                ========================================================= */
+            .notification-menu {
+                position: relative;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 46px;
+                height: 46px;
+            }
+
+            .notification-button {
+                position: relative;
+                width: 44px;
+                height: 44px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border: none;
+                border-radius: 50%;
+                background: transparent;
+                color: #555;
+                font-size: 20px;
+                line-height: 1;
+                cursor: pointer;
+                transition: background .2s ease, color .2s ease;
+                padding: 0;
+            }
+
+                .notification-button:hover {
+                    background: #f3f4f6;
+                    color: #222;
+                }
+
+                .notification-button .bi-bell {
+                    display: block;
+                    font-size: 20px;
+                    line-height: 1;
+                }
+
+            .notification-badge {
+                position: absolute !important;
+                top: 2px !important;
+                right: 2px !important;
+                width: auto !important;
+                min-width: 20px !important;
+                height: 20px !important;
+                padding: 0 5px !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                flex: 0 0 auto !important;
+                border: 2px solid #fff !important;
+                border-radius: 999px !important;
+                background-color: #dc3545 !important;
+                color: #fff !important;
+                font-family: inherit !important;
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                line-height: 1 !important;
+                letter-spacing: 0 !important;
+                white-space: nowrap !important;
+                box-sizing: border-box !important;
+                box-shadow: 0 1px 3px rgba(0,0,0,.18) !important;
+                z-index: 20 !important;
+            }
+
+            .notification-dropdown {
+                position: absolute;
+                top: calc(100% + 12px);
+                right: 0;
+                width: 360px;
+                max-width: calc(100vw - 30px);
+                background: #fff;
+                border: 1px solid #e5e7eb;
+                border-radius: 14px;
+                box-shadow: 0 15px 40px rgba(0,0,0,.12);
+                z-index: 99999;
+                visibility: hidden;
+                opacity: 0;
+                transform: translateY(-8px);
+                transition: all .2s ease;
+                overflow: hidden;
+            }
+
+            .notification-menu.open .notification-dropdown {
+                visibility: visible;
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            .notification-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 18px 20px;
+                border-bottom: 1px solid #eee;
+            }
+
+                .notification-header h6 {
+                    margin: 0;
+                    font-size: 14px;
+                    font-weight: 700;
+                    color: #222;
+                }
+
+                .notification-header span {
+                    display: block;
+                    margin-top: 4px;
+                    font-size: 11px;
+                    color: #888;
+                }
+
+                .notification-header > i {
+                    font-size: 18px;
+                    color: #777;
+                }
+
+            .notification-list {
+                max-height: 350px;
+                overflow-y: auto;
+            }
+
+            .notification-item {
+                display: flex;
+                align-items: flex-start;
+                gap: 12px;
+                padding: 15px 18px;
+                border-bottom: 1px solid #f0f0f0;
+                color: inherit;
+                cursor: pointer;
+                transition: background .15s ease;
+            }
+
+                .notification-item:hover {
+                    background: #f8f9fa;
+                }
+
+                .notification-item.unread {
+                    background: #f8fbff;
+                }
+
+            .notification-icon {
+                width: 38px;
+                height: 38px;
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 10px;
+                background: #fff1f0;
+                color: #dc3545;
+                font-size: 17px;
+            }
+
+            .notification-content {
+                flex: 1;
+                min-width: 0;
+            }
+
+                .notification-content strong {
+                    display: block;
+                    margin-bottom: 4px;
+                    color: #222;
+                    font-size: 12px;
+                    font-weight: 700;
+                }
+
+                .notification-content p {
+                    margin: 0;
+                    color: #666;
+                    font-size: 12px;
+                    line-height: 1.5;
+                    word-break: break-word;
+                }
+
+            .notification-date {
+                display: block;
+                margin-top: 6px;
+                color: #999;
+                font-size: 10px;
+            }
+
+            .notification-dot {
+                width: 8px;
+                height: 8px;
+                flex-shrink: 0;
+                margin-top: 5px;
+                border-radius: 50%;
+                background: #0d6efd;
+            }
+
+            .notification-empty, .notification-loading {
+                padding: 30px 20px;
+                text-align: center;
+                color: #888;
+                font-size: 12px;
+            }
+
+                .notification-empty i, .notification-loading i {
+                    display: block;
+                    margin-bottom: 10px;
+                    font-size: 28px;
+                    color: #aaa;
+                }
+
+                .notification-empty strong {
+                    display: block;
+                    color: #444;
+                    font-size: 13px;
+                }
+
+                .notification-empty p {
+                    margin: 5px 0 0;
+                    font-size: 12px;
+                }
+
+            .notification-footer {
+                padding: 12px 18px;
+                border-top: 1px solid #eee;
+                text-align: center;
+            }
+
+                .notification-footer a {
+                    color: #333;
+                    font-size: 12px;
+                    font-weight: 600;
+                    text-decoration: none;
+                }
+
+                    .notification-footer a:hover {
+                        color: #0d6efd;
+                    }
+
+            @@media (max-width: 575px) {
+                .notification-dropdown {
+                    right: -55px;
+                    width: 330px;
+                }
             }
 
     </style>
@@ -549,8 +793,8 @@
 
                 <div class="breadcrumb">
                     <a asp-controller="Home"
-                        asp-action="HomePage">
-                            <span>Charlie Shop</span>
+                       asp-action="HomePage">
+                        <span>Charlie Shop</span>
 
                     </a>
                     @{
@@ -566,9 +810,9 @@
                         if (item.Controlador != null && item.Accion != null)
                         {
                             <a asp-controller="@item.Controlador"
-                                asp-action="@item.Accion"
-                                asp-route-id="@ViewData["BreadcrumbProductoId"]">
-                                    <span>@item.Texto</span>
+                               asp-action="@item.Accion"
+                               asp-route-id="@ViewData["BreadcrumbProductoId"]">
+                                <span>@item.Texto</span>
                             </a>
                         }
                         else
@@ -586,16 +830,25 @@
                 <div class="topbar-right">
 
 
-                    <!-- NOTIFICACIONES -->
-
-                    <button class="notification-button"
-                            type="button">
-
-                        <i class="bi bi-bell"></i>
-
-                        <span></span>
-
-                    </button>
+                    <!-- CENTRO DE NOTIFICACIONES -->
+                    <div class="notification-menu" id="notificationMenu">
+                        <button class="notification-button" type="button" id="notificationButton" aria-expanded="false" aria-label="Notificaciones">
+                            <i class="bi bi-bell" aria-hidden="true"></i>
+                            <span class="notification-badge" id="notificationBadge" style="display:none;">0</span>
+                        </button>
+                        <div class="notification-dropdown" id="notificationDropdown">
+                            <div class="notification-header">
+                                <div><h6>Notificaciones</h6><span id="notificationSubtitle">Alertas de inventario</span></div>
+                                <i class="bi bi-bell"></i>
+                            </div>
+                            <div class="notification-list" id="notificationList">
+                                <div class="notification-loading"><i class="bi bi-arrow-repeat"></i>Cargando notificaciones...</div>
+                            </div>
+                            <div class="notification-footer">
+                                <a href="/Inventario/Index">Ver inventario <i class="bi bi-arrow-right"></i></a>
+                            </div>
+                        </div>
+                    </div>
 
 
                     <!-- DIVISOR -->
@@ -827,6 +1080,84 @@
 
     </script>
 
+
+
+
+    <!-- JAVASCRIPT DEL CENTRO DE NOTIFICACIONES -->
+    <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const menu = document.getElementById("notificationMenu");
+                const button = document.getElementById("notificationButton");
+                const badge = document.getElementById("notificationBadge");
+                const list = document.getElementById("notificationList");
+                const subtitle = document.getElementById("notificationSubtitle");
+                if (!menu || !button || !badge || !list || !subtitle) return;
+                let loaded = false;
+
+                button.addEventListener("click", function (event) {
+                    event.stopPropagation();
+                    const open = menu.classList.toggle("open");
+                    button.setAttribute("aria-expanded", open.toString());
+                    if (open && !loaded) loadNotifications();
+                });
+                document.addEventListener("click", function (event) {
+                    if (!menu.contains(event.target)) { menu.classList.remove("open"); button.setAttribute("aria-expanded", "false"); }
+                });
+
+                // Cargar contador y notificaciones desde el inicio, sin esperar a abrir la campana.
+                loadNotifications();
+
+                async function loadNotifications() {
+                    list.innerHTML = '<div class="notification-loading"><i class="bi bi-arrow-repeat"></i>Cargando notificaciones...</div>';
+                    try {
+                        const response = await fetch('/Notificaciones/Obtener', { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                        if (!response.ok) throw new Error('HTTP ' + response.status);
+                        const data = await response.json();
+                        let notifications = data.notificaciones;
+                        if (typeof notifications === 'string') notifications = JSON.parse(notifications);
+                        notifications = notifications || [];
+                        updateBadge(Number(data.noLeidas || 0));
+                        renderNotifications(notifications);
+                        loaded = true;
+                    } catch (error) {
+                        list.innerHTML = '<div class="notification-empty"><i class="bi bi-exclamation-circle"></i><strong>No fue posible cargar</strong><p>Intente nuevamente.</p></div>';
+                        loaded = false;
+                    }
+                }
+                function updateBadge(count) {
+                    if (count > 0) { badge.textContent = count > 99 ? '99+' : count; badge.style.display = 'inline-flex'; subtitle.textContent = count + ' pendiente' + (count !== 1 ? 's' : ''); }
+                    else { badge.style.display = 'none'; subtitle.textContent = 'Sin notificaciones pendientes'; }
+                }
+                function renderNotifications(items) {
+                    list.innerHTML = '';
+                    if (!items.length) { list.innerHTML = '<div class="notification-empty"><i class="bi bi-check-circle"></i><strong>Todo está al día</strong><p>No hay alertas de inventario.</p></div>'; return; }
+                    items.forEach(function (n) {
+                        const item = document.createElement('div'); item.className = 'notification-item' + (!n.Leida ? ' unread' : '');
+                        const icon = document.createElement('div'); icon.className = 'notification-icon'; icon.innerHTML = '<i class="bi bi-exclamation-triangle"></i>';
+                        const content = document.createElement('div'); content.className = 'notification-content';
+                        const title = document.createElement('strong'); title.textContent = n.Titulo || 'Notificación';
+                        const message = document.createElement('p'); message.textContent = n.Mensaje || '';
+                        const date = document.createElement('span'); date.className = 'notification-date'; date.textContent = formatDate(n.FechaCreacion);
+                        content.append(title, message, date); item.append(icon, content);
+                        if (!n.Leida) { const dot = document.createElement('span'); dot.className = 'notification-dot'; item.append(dot); }
+                        item.addEventListener('click', function () { openNotification(n); }); list.appendChild(item);
+                    });
+                }
+                async function openNotification(n) {
+                    if (!n.Leida) {
+                        try {
+                            const response = await fetch('/Notificaciones/MarcarLeida?id=' + encodeURIComponent(n.IdNotificacion), { method: 'POST' });
+                            if (!response.ok) throw new Error('HTTP ' + response.status);
+                        } catch (error) { console.error('No fue posible marcar la notificación como leída.', error); }
+                    }
+                    menu.classList.remove('open'); button.setAttribute('aria-expanded', 'false'); window.location.href = '/Inventario/Index';
+                }
+                function formatDate(value) {
+                    if (!value) return ''; const d = new Date(value); if (isNaN(d.getTime())) return value;
+                    return d.toLocaleString('es-CR', { dateStyle: 'short', timeStyle: 'short' });
+                }
+            });
+    </script>
 
     <!-- =========================================================
          BOOTSTRAP
