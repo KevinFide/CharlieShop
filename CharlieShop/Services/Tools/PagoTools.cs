@@ -1,5 +1,4 @@
-﻿
-using CharlieShop.Data;
+﻿using CharlieShop.Data;
 using Dapper;
 
 namespace CharlieShop.Services.Tools
@@ -34,7 +33,8 @@ namespace CharlieShop.Services.Tools
                     p.referencia AS Referencia,
                     p.observaciones AS Observaciones,
                     p.usuario_id AS IdUsuario,
-                    u.nombre AS Colaborador,\n                    u.usuario AS Usuario
+                    u.nombre AS Colaborador,
+                    u.usuario AS Usuario
                 FROM pago p
                 INNER JOIN cuenta_por_cobrar cx
                     ON cx.id_cxc = p.cxc_id
@@ -72,7 +72,7 @@ namespace CharlieShop.Services.Tools
                     ? null
                     : busqueda.Trim(),
                 FechaInicio = fechaInicio?.Date,
-                FechaFin = fechaFin?.Date
+                FechaFinExclusiva = fechaFin?.Date.AddDays(1)
             });
 
             return resultado.Select(x => (object)x);
@@ -80,6 +80,11 @@ namespace CharlieShop.Services.Tools
 
         public async Task<object?> ObtenerPagoPorIdAsync(int idPago)
         {
+            if (idPago <= 0)
+            {
+                return null;
+            }
+
             using var connection = _dbConnection.CreateConnection();
 
             const string sql = """
@@ -97,7 +102,8 @@ namespace CharlieShop.Services.Tools
                     p.referencia AS Referencia,
                     p.observaciones AS Observaciones,
                     p.usuario_id AS IdUsuario,
-                    u.nombre AS Colaborador,\n                    u.usuario AS Usuario
+                    u.nombre AS Colaborador,
+                    u.usuario AS Usuario
                 FROM pago p
                 INNER JOIN cuenta_por_cobrar cx
                     ON cx.id_cxc = p.cxc_id
@@ -117,6 +123,11 @@ namespace CharlieShop.Services.Tools
         public async Task<IEnumerable<object>> ConsultarPagosPorCuentaAsync(
             int idCuenta)
         {
+            if (idCuenta <= 0)
+            {
+                return Enumerable.Empty<object>();
+            }
+
             using var connection = _dbConnection.CreateConnection();
 
             const string sql = """
@@ -129,7 +140,8 @@ namespace CharlieShop.Services.Tools
                     p.referencia AS Referencia,
                     p.observaciones AS Observaciones,
                     p.usuario_id AS IdUsuario,
-                    u.nombre AS Colaborador,\n                    u.usuario AS Usuario
+                    u.nombre AS Colaborador,
+                    u.usuario AS Usuario
                 FROM pago p
                 INNER JOIN usuario u
                     ON u.id_usuario = p.usuario_id
@@ -148,6 +160,11 @@ namespace CharlieShop.Services.Tools
         public async Task<IEnumerable<object>> ConsultarPagosPorClienteAsync(
             int idCliente)
         {
+            if (idCliente <= 0)
+            {
+                return Enumerable.Empty<object>();
+            }
+
             using var connection = _dbConnection.CreateConnection();
 
             const string sql = """
@@ -160,7 +177,8 @@ namespace CharlieShop.Services.Tools
                     p.metodo_pago AS MetodoPago,
                     p.referencia AS Referencia,
                     p.observaciones AS Observaciones,
-                    u.nombre AS Colaborador,\n                    u.usuario AS Usuario
+                    u.nombre AS Colaborador,
+                    u.usuario AS Usuario
                 FROM pago p
                 INNER JOIN cuenta_por_cobrar cx
                     ON cx.id_cxc = p.cxc_id
@@ -199,14 +217,14 @@ namespace CharlieShop.Services.Tools
                     )
                     AND (
                         @FechaFin IS NULL
-                        OR fecha_pago <= @FechaFin
+                        OR fecha_pago < @FechaFinExclusiva
                     );
                 """;
 
             return await connection.QueryFirstAsync(sql, new
             {
                 FechaInicio = fechaInicio?.Date,
-                FechaFin = fechaFin?.Date
+                FechaFinExclusiva = fechaFin?.Date.AddDays(1)
             });
         }
     }

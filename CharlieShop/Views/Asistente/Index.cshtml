@@ -1,115 +1,940 @@
-
 @{
     ViewData["Title"] = "Asistente virtual";
     ViewData["HideChatbotFab"] = true;
 }
 
-<div class="d-flex justify-content-between align-items-start mb-4">
-    <div>
-        <div class="page-title">Asistente virtual Charlie</div>
-        <div class="page-subtitle">
-            Chatbot de apoyo para consultas operativas y navegación del sistema.
-        </div>
-    </div>
-    <span class="status-online">
-        <i class="bi bi-circle-fill"></i> En línea
-    </span>
-</div>
+<style>
+    /* Charlie Shop - pantalla completa del asistente */
+    .charlie-page {
+        --charlie-ink: #171717;
+        --charlie-muted: #858585;
+        --charlie-line: #e9e9e9;
+        --charlie-soft: #f7f7f7;
+        color: #222;
+        padding-bottom: 24px;
+    }
 
-<div class="chat-layout">
+        .charlie-page *,
+        .charlie-page *::before,
+        .charlie-page *::after {
+            box-sizing: border-box;
+        }
 
-    <aside class="card chat-sidebar-card">
-        <div class="p-3 border-bottom">
-            <button type="button" class="btn btn-primary w-100" id="newConversation">
-                <i class="bi bi-plus-lg me-1"></i>
-                Nueva conversación
-            </button>
-        </div>
+    .charlie-page-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
 
-        <div class="p-3">
-            <small class="text-uppercase text-secondary fw-semibold">
-                Conversaciones recientes
-            </small>
+    .charlie-page-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
 
-            <div id="conversationList" class="mt-3">
-                <small class="text-secondary">
-                    Cargando conversaciones...
-                </small>
-            </div>
-        </div>
+    .charlie-page-icon {
+        width: 48px;
+        height: 48px;
+        flex: 0 0 48px;
+        display: grid;
+        place-items: center;
+        border-radius: 13px;
+        color: #fff;
+        background: #171717;
+        font-size: 21px;
+        box-shadow: 0 5px 14px rgba(0,0,0,.10);
+    }
 
-        <div class="chat-capabilities">
-            <small>
-                <i class="bi bi-shield-check me-1"></i>
-                Asistente conectado
-            </small>
-            <p>
-                Charlie utiliza inteligencia artificial local.
-                Las consultas comerciales estarán disponibles cuando
-                se integre la base de datos.
-            </p>
-        </div>
-    </aside>
+    .charlie-page-title {
+        margin: 0;
+        color: #171717;
+        font-size: 25px;
+        font-weight: 750;
+        letter-spacing: -.7px;
+        line-height: 1.2;
+    }
 
-    <section class="card chat-window">
+    .charlie-page-subtitle {
+        margin: 5px 0 0;
+        color: #858585;
+        font-size: 13px;
+        line-height: 1.5;
+    }
 
-        <header class="chat-header">
-            <div class="bot-avatar">
+    .charlie-page-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 5px;
+        padding: 8px 12px;
+        border: 1px solid #e8eee9;
+        border-radius: 30px;
+        color: #47795d;
+        background: #f5faf6;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+        .charlie-page-status i {
+            color: #36a269;
+            font-size: 8px;
+        }
+
+    .charlie-workspace {
+        display: grid;
+        grid-template-columns: 270px minmax(0, 1fr);
+        gap: 18px;
+        min-height: 650px;
+        height: calc(100vh - 205px);
+        max-height: 850px;
+    }
+
+    .charlie-sidebar,
+    .charlie-main {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid #e8e8e8;
+        border-radius: 15px;
+        background: #fff;
+        box-shadow: 0 3px 12px rgba(0,0,0,.025);
+    }
+
+    .charlie-sidebar {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .charlie-sidebar-top {
+        padding: 17px;
+        border-bottom: 1px solid #ededed;
+    }
+
+    .charlie-new-chat {
+        width: 100%;
+        min-height: 43px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        border: 1px solid #171717;
+        border-radius: 9px;
+        color: #fff;
+        background: #171717;
+        font-size: 12px;
+        font-weight: 650;
+        transition: background .15s ease, transform .15s ease;
+    }
+
+        .charlie-new-chat:hover:not(:disabled) {
+            color: #fff;
+            background: #333;
+            transform: translateY(-1px);
+        }
+
+        .charlie-new-chat:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+    .charlie-history {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 18px 12px;
+    }
+
+    .charlie-section-label {
+        display: block;
+        padding: 0 7px;
+        color: #999;
+        font-size: 9px;
+        font-weight: 750;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    #conversationList {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-top: 13px !important;
+    }
+
+        #conversationList > small {
+            display: block;
+            padding: 8px;
+            color: #999 !important;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+    .charlie-history-item {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 9px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        color: #626262;
+        cursor: pointer;
+        transition: color .15s ease, background .15s ease, border-color .15s ease;
+    }
+
+        .charlie-history-item:hover {
+            color: #222;
+            background: #f7f7f7;
+        }
+
+        .charlie-history-item.active {
+            border-color: #e9e9e9;
+            color: #171717;
+            background: #f5f5f5;
+        }
+
+        .charlie-history-item > i {
+            flex: 0 0 auto;
+            color: #777;
+            font-size: 14px;
+        }
+
+        .charlie-history-item > div {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .charlie-history-item strong {
+            overflow: hidden;
+            color: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .charlie-history-item small {
+            color: #a0a0a0;
+            font-size: 9px;
+        }
+
+    .charlie-history-item {
+        position: relative;
+    }
+
+        .charlie-history-item .charlie-history-content {
+            flex: 1 1 auto;
+            overflow: hidden;
+        }
+
+    .charlie-delete-conversation {
+        width: 28px;
+        height: 28px;
+        flex: 0 0 28px;
+        display: inline-grid;
+        place-items: center;
+        padding: 0;
+        border: 0;
+        border-radius: 7px;
+        color: #999;
+        background: transparent;
+        opacity: 0;
+        cursor: pointer;
+        transition: color .15s ease, background .15s ease, opacity .15s ease;
+    }
+
+        .charlie-history-item:hover .charlie-delete-conversation,
+        .charlie-delete-conversation:focus-visible {
+            opacity: 1;
+        }
+
+        .charlie-delete-conversation:hover {
+            color: #c0392b;
+            background: #fff0ee;
+        }
+
+        .charlie-delete-conversation:disabled {
+            opacity: .45;
+            cursor: wait;
+        }
+
+    @@media (max-width: 768px) {
+        .charlie-delete-conversation {
+            opacity: 1;
+        }
+    }
+
+    .charlie-capabilities {
+        margin: 12px;
+        padding: 13px;
+        border: 1px solid #ededed;
+        border-radius: 10px;
+        background: #fafafa;
+    }
+
+    .charlie-capabilities-title {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 7px;
+        color: #333;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+        .charlie-capabilities-title i {
+            color: #4a946b;
+            font-size: 13px;
+        }
+
+    .charlie-capabilities p {
+        margin: 0;
+        color: #858585;
+        font-size: 10px;
+        line-height: 1.55;
+    }
+
+    /* Panel principal */
+    .charlie-main {
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .charlie-main-header {
+        min-height: 72px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 20px;
+        border-bottom: 1px solid #ededed;
+        background: #fff;
+    }
+
+    .charlie-main-avatar {
+        width: 42px;
+        height: 42px;
+        flex: 0 0 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        color: #fff;
+        background: #171717;
+        font-size: 19px;
+    }
+
+    .charlie-main-identity {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+        .charlie-main-identity strong {
+            color: #222;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .charlie-main-identity small {
+            color: #929292;
+            font-size: 10px;
+        }
+
+    .charlie-conversation-status {
+        margin-left: auto;
+        padding: 6px 10px;
+        border: 1px solid #ededed;
+        border-radius: 20px;
+        color: #858585;
+        background: #fafafa;
+        font-size: 10px;
+        white-space: nowrap;
+    }
+
+        .charlie-conversation-status::before {
+            content: "";
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            margin-right: 6px;
+            border-radius: 50%;
+            background: #42a66e;
+            vertical-align: 1px;
+        }
+
+    .charlie-messages-area {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 24px clamp(18px, 4vw, 48px);
+        background: radial-gradient(circle at 50% 0%, rgba(0,0,0,.018), transparent 40%), #fafafa;
+        scroll-behavior: smooth;
+    }
+
+        .charlie-messages-area::-webkit-scrollbar,
+        .charlie-history::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .charlie-messages-area::-webkit-scrollbar-thumb,
+        .charlie-history::-webkit-scrollbar-thumb {
+            border-radius: 10px;
+            background: #dedede;
+        }
+
+    .charlie-welcome {
+        width: min(100%, 620px);
+        margin: auto;
+        padding: 25px 12px 18px;
+        text-align: center;
+    }
+
+    .charlie-welcome-icon {
+        width: 58px;
+        height: 58px;
+        display: grid;
+        place-items: center;
+        margin: 0 auto 16px;
+        border: 1px solid #e8e8e8;
+        border-radius: 17px;
+        color: #fff;
+        background: #171717;
+        font-size: 25px;
+        box-shadow: 0 7px 18px rgba(0,0,0,.10);
+    }
+
+    .charlie-welcome h2 {
+        margin: 0 0 8px;
+        color: #202020;
+        font-size: 20px;
+        font-weight: 750;
+        letter-spacing: -.4px;
+    }
+
+    .charlie-welcome p {
+        max-width: 440px;
+        margin: 0 auto;
+        color: #888;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .charlie-messages-area .message {
+        width: 100%;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        animation: charlieMsgIn .16s ease-out;
+    }
+
+        .charlie-messages-area .message.bot {
+            justify-content: flex-start;
+        }
+
+        .charlie-messages-area .message.user {
+            justify-content: flex-end;
+        }
+
+        .charlie-messages-area .message .message-avatar {
+            width: 30px;
+            height: 30px;
+            flex: 0 0 30px;
+            display: grid;
+            place-items: center;
+            border: 1px solid #e7e7e7;
+            border-radius: 9px;
+            color: #fff;
+            background: #202020;
+            font-size: 14px;
+        }
+
+        .charlie-messages-area .message > div:last-child {
+            max-width: min(78%, 680px);
+            min-width: 0;
+        }
+
+        .charlie-messages-area .message.user > div:last-child {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        .charlie-messages-area .message .message-bubble {
+            padding: 11px 14px;
+            border: 1px solid #e7e7e7;
+            border-radius: 4px 13px 13px 13px;
+            color: #333;
+            background: #fff;
+            font-size: 12px;
+            line-height: 1.65;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+            box-shadow: 0 2px 5px rgba(0,0,0,.025);
+        }
+
+        .charlie-messages-area .message.user .message-bubble {
+            border-color: #171717;
+            border-radius: 13px 4px 13px 13px;
+            color: #fff;
+            background: #171717;
+        }
+
+        .charlie-messages-area .message .message-time {
+            display: block;
+            margin-top: 5px;
+            padding: 0 3px;
+            color: #a0a0a0;
+            font-size: 9px;
+        }
+
+    .charlie-suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        width: min(100%, 680px);
+        margin: 10px auto 0;
+    }
+
+        .charlie-suggestions button {
+            padding: 9px 12px;
+            border: 1px solid #e5e5e5;
+            border-radius: 9px;
+            color: #555;
+            background: #fff;
+            font-size: 10px;
+            transition: border-color .15s ease, color .15s ease, background .15s ease;
+        }
+
+            .charlie-suggestions button:hover {
+                border-color: #bdbdbd;
+                color: #171717;
+                background: #f5f5f5;
+            }
+
+    .charlie-composer-wrap {
+        padding: 14px clamp(16px, 4vw, 48px) 12px;
+        border-top: 1px solid #ededed;
+        background: #fff;
+    }
+
+    .charlie-composer {
+        width: min(100%, 850px);
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 auto;
+        padding: 5px 5px 5px 15px;
+        border: 1px solid #dedede;
+        border-radius: 12px;
+        background: #fff;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+        .charlie-composer:focus-within {
+            border-color: #888;
+            box-shadow: 0 0 0 3px rgba(0,0,0,.045);
+        }
+
+    #messageInput {
+        min-width: 0;
+        height: 39px;
+        flex: 1 1 auto;
+        padding: 0;
+        border: 0 !important;
+        outline: 0 !important;
+        color: #222;
+        background: transparent !important;
+        font-family: inherit;
+        font-size: 12px;
+        box-shadow: none !important;
+    }
+
+        #messageInput::placeholder {
+            color: #a0a0a0;
+        }
+
+    #sendMessage {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 9px;
+        color: #fff;
+        background: #171717;
+        font-size: 14px;
+        transition: background .15s ease, transform .15s ease;
+    }
+
+        #sendMessage:hover:not(:disabled) {
+            color: #fff;
+            background: #333;
+            transform: translateY(-1px);
+        }
+
+        #sendMessage:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+    .charlie-disclaimer {
+        margin: 9px auto 0;
+        color: #a0a0a0;
+        font-size: 9px;
+        line-height: 1.4;
+        text-align: center;
+    }
+
+    @@keyframes charlieMsgIn {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@media (max-width: 900px) {
+        .charlie-workspace {
+            grid-template-columns: 225px minmax(0, 1fr);
+            gap: 12px;
+        }
+    }
+
+    @@media (max-width: 700px) {
+        .charlie-page-heading {
+            align-items: center;
+        }
+
+        .charlie-workspace {
+            display: flex;
+            flex-direction: column;
+            height: auto;
+            max-height: none;
+            min-height: 0;
+        }
+
+        .charlie-sidebar {
+            max-height: 230px;
+        }
+
+        .charlie-history {
+            max-height: 120px;
+        }
+
+        .charlie-capabilities {
+            display: none;
+        }
+
+        .charlie-main {
+            min-height: 620px;
+            height: calc(100vh - 310px);
+        }
+
+        .charlie-messages-area {
+            padding: 18px 13px;
+        }
+
+            .charlie-messages-area .message > div:last-child {
+                max-width: 88%;
+            }
+
+        .charlie-page-title {
+            font-size: 21px;
+        }
+    }
+
+    @@media (max-width: 450px) {
+        .charlie-page-status {
+            padding: 7px 9px;
+            font-size: 9px;
+        }
+
+        .charlie-page-subtitle {
+            max-width: 250px;
+            font-size: 11px;
+        }
+
+        .charlie-main-header {
+            padding: 11px 13px;
+        }
+
+        .charlie-conversation-status {
+            max-width: 125px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .charlie-suggestions {
+            justify-content: flex-start;
+        }
+    }
+
+    /* Modal propio de Charlie: evita las alertas nativas del navegador */
+    .charlie-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 20000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(18, 18, 18, .48);
+        backdrop-filter: blur(3px);
+    }
+
+        .charlie-modal-backdrop.is-visible {
+            display: flex;
+        }
+
+    .charlie-modal {
+        width: min(100%, 420px);
+        overflow: hidden;
+        border: 1px solid #ededed;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 22px 70px rgba(0, 0, 0, .22);
+        animation: charlieModalIn .18s ease-out;
+    }
+
+    @@keyframes charlieModalIn {
+        from {
+            opacity: 0;
+            transform: translateY(8px) scale(.98);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    .charlie-modal-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 20px 22px 12px;
+    }
+
+    .charlie-modal-icon {
+        width: 42px;
+        height: 42px;
+        flex: 0 0 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        color: #bd3d35;
+        background: #fff0ee;
+        font-size: 18px;
+    }
+
+    .charlie-modal-title {
+        margin: 0;
+        color: #171717;
+        font-size: 16px;
+        font-weight: 750;
+    }
+
+    .charlie-modal-message {
+        margin: 0;
+        padding: 0 22px 20px 76px;
+        color: #737373;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .charlie-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 14px 20px;
+        border-top: 1px solid #eeeeee;
+        background: #fafafa;
+    }
+
+    .charlie-modal-button {
+        min-height: 37px;
+        padding: 0 15px;
+        border: 1px solid #e5e5e5;
+        border-radius: 8px;
+        color: #555;
+        background: #fff;
+        font-size: 12px;
+        font-weight: 650;
+        cursor: pointer;
+        transition: background .15s ease, transform .15s ease;
+    }
+
+        .charlie-modal-button:hover {
+            background: #f0f0f0;
+        }
+
+    .charlie-modal-button-danger {
+        border-color: #171717;
+        color: #fff;
+        background: #171717;
+    }
+
+        .charlie-modal-button-danger:hover {
+            border-color: #333;
+            color: #fff;
+            background: #333;
+        }
+
+    .charlie-modal-button:focus-visible {
+        outline: 3px solid rgba(23, 23, 23, .2);
+        outline-offset: 2px;
+    }
+
+</style>
+
+<div class="charlie-page">
+    <div class="charlie-page-heading">
+        <div class="charlie-page-title-wrap">
+            <div class="charlie-page-icon">
                 <i class="bi bi-robot"></i>
             </div>
-
             <div>
-                <strong>Charlie</strong>
-                <small>Asistente comercial</small>
+                <h1 class="charlie-page-title">Asistente virtual Charlie</h1>
+                <p class="charlie-page-subtitle">
+                    Tu asistente inteligente para consultar y gestionar información de Charlie Shop.
+                </p>
             </div>
-
-            <button class="btn btn-sm btn-light ms-auto" type="button">
-                <i class="bi bi-three-dots-vertical"></i>
-            </button>
-        </header>
-
-        <div class="chat-messages" id="chatMessages">
-
-            <div class="message bot">
-                <div class="message-avatar">
-                    <i class="bi bi-robot"></i>
-                </div>
-                <div>
-                    <div class="message-bubble">
-                        ¡Hola! Soy <strong>Charlie</strong>, tu asistente virtual.
-                        Puedo ayudarte con preguntas y explicaciones.
-                        Próximamente podré consultar la información comercial
-                        de Charlie Shop.
-                    </div>
-                    <span class="message-time">Ahora</span>
-                </div>
-            </div>
-
-            <div class="suggestion-row">
-                <button type="button">¿Qué puedes hacer?</button>
-                <button type="button">Explícame el inventario</button>
-                <button type="button">¿Cómo puedes ayudarme?</button>
-            </div>
-
         </div>
 
-        <footer class="chat-input">
-            <input
-                type="text"
-                class="form-control"
-                id="messageInput"
-                placeholder="Escriba una consulta para Charlie..."
-                autocomplete="off" />
+        <span class="charlie-page-status">
+            <i class="bi bi-circle-fill"></i>
+            En línea
+        </span>
+    </div>
 
-            <button
-                class="btn btn-primary px-3"
-                type="button"
-                id="sendMessage"
-                title="Enviar mensaje">
-                <i class="bi bi-send"></i>
+    <div class="charlie-workspace">
+        <aside class="charlie-sidebar">
+            <div class="charlie-sidebar-top">
+                <button type="button" class="btn charlie-new-chat" id="newConversation">
+                    <i class="bi bi-plus-lg"></i>
+                    Nueva conversación
+                </button>
+            </div>
+
+            <div class="charlie-history">
+                <small class="charlie-section-label">Conversaciones recientes</small>
+                <div id="conversationList">
+                    <small>Cargando conversaciones...</small>
+                </div>
+            </div>
+
+            <div class="charlie-capabilities">
+                <div class="charlie-capabilities-title">
+                    <i class="bi bi-shield-check"></i>
+                    Asistente conectado
+                </div>
+                <p>
+                    Charlie utiliza inteligencia artificial local y herramientas conectadas
+                    para consultar información comercial de tu negocio.
+                </p>
+            </div>
+        </aside>
+
+        <section class="charlie-main">
+            <header class="charlie-main-header">
+                <div class="charlie-main-avatar">
+                    <i class="bi bi-robot"></i>
+                </div>
+                <div class="charlie-main-identity">
+                    <strong>Charlie</strong>
+                    <small>Asistente virtual · Charlie Shop</small>
+                </div>
+                <span class="charlie-conversation-status" id="conversationStatus">
+                    Nueva conversación
+                </span>
+            </header>
+
+            <div class="charlie-messages-area" id="chatMessages">
+                <div class="message bot">
+                    <div class="message-avatar">
+                        <i class="bi bi-robot"></i>
+                    </div>
+                    <div>
+                        <div class="message-bubble">
+                            ¡Hola! Soy <strong>Charlie</strong>, tu asistente virtual.
+                            Puedo ayudarte con preguntas y consultar
+                            información comercial de Charlie Shop.
+                        </div>
+                        <span class="message-time">Ahora</span>
+                    </div>
+                </div>
+
+                <div class="suggestion-row charlie-suggestions">
+                    <button type="button">¿Qué puedes hacer?</button>
+                    <button type="button">Explícame el inventario</button>
+                    <button type="button">¿Cómo puedes ayudarme?</button>
+                </div>
+            </div>
+
+            <footer class="charlie-composer-wrap">
+                <div class="charlie-composer">
+                    <input type="text"
+                           id="messageInput"
+                           placeholder="Escribe una consulta para Charlie..."
+                           autocomplete="off" />
+
+                    <button type="button"
+                            id="sendMessage"
+                            title="Enviar mensaje"
+                            aria-label="Enviar mensaje">
+                        <i class="bi bi-arrow-up"></i>
+                    </button>
+                </div>
+                <div class="charlie-disclaimer">
+                    Charlie puede cometer errores. Comprueba la información importante.
+                </div>
+            </footer>
+        </section>
+    </div>
+</div>
+
+
+<div id="charlieModalBackdrop"
+     class="charlie-modal-backdrop"
+     aria-hidden="true">
+    <section class="charlie-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="charlieModalTitle"
+             aria-describedby="charlieModalMessage">
+        <div class="charlie-modal-header">
+            <div class="charlie-modal-icon">
+                <i id="charlieModalIcon" class="bi bi-trash"></i>
+            </div>
+            <h2 id="charlieModalTitle" class="charlie-modal-title">Eliminar conversación</h2>
+        </div>
+        <p id="charlieModalMessage" class="charlie-modal-message"></p>
+        <div class="charlie-modal-actions">
+            <button type="button" id="charlieModalCancel" class="charlie-modal-button">
+                Cancelar
             </button>
-        </footer>
-
+            <button type="button" id="charlieModalAccept"
+                    class="charlie-modal-button charlie-modal-button-danger">
+                Eliminar
+            </button>
+        </div>
     </section>
 </div>
 
@@ -119,489 +944,661 @@
 
 @section Scripts {
 
-<script>
-    (() => {
+    <script>
+        (() => {
 
-        // Elementos de la interfaz
-        const chatMessages = document.getElementById("chatMessages");
-        const messageInput = document.getElementById("messageInput");
-        const sendButton = document.getElementById("sendMessage");
-        const newConversationButton = document.getElementById("newConversation");
-        const conversationStatus = document.getElementById("conversationStatus");
-        const conversationList = document.getElementById("conversationList");
+            // Modal del sistema visual de Charlie
+            const modalBackdrop = document.getElementById("charlieModalBackdrop");
+            const modalTitle = document.getElementById("charlieModalTitle");
+            const modalMessage = document.getElementById("charlieModalMessage");
+            const modalIcon = document.getElementById("charlieModalIcon");
+            const modalCancel = document.getElementById("charlieModalCancel");
+            const modalAccept = document.getElementById("charlieModalAccept");
+            let modalResolver = null;
+            let modalPreviousFocus = null;
 
-        // Token de seguridad
-        const token = document.querySelector(
-            '#antiforgeryForm input[name="__RequestVerificationToken"]'
-        ).value;
+            function cerrarModal(resultado) {
+                modalBackdrop.classList.remove("is-visible");
+                modalBackdrop.setAttribute("aria-hidden", "true");
+                document.body.style.overflow = "";
+                document.removeEventListener("keydown", manejarTeclasModal);
 
-        // Endpoints
-        const endpoint = '@Url.Action("EnviarMensaje", "Asistente")';
-        const endpointCrear = '@Url.Action("CrearConversacion", "Asistente")';
-        const endpointHistorial = '@Url.Action("ObtenerHistorial", "Asistente")';
-        const endpointConversaciones = '@Url.Action("ObtenerConversaciones", "Asistente")';
+                const resolver = modalResolver;
+                modalResolver = null;
 
-        // Estado de la conversación
-        const STORAGE_KEY = "charlieConversacionId";
-
-        let conversacionId = localStorage.getItem(STORAGE_KEY)
-            ? parseInt(localStorage.getItem(STORAGE_KEY), 10)
-            : null;
-
-        if (!Number.isInteger(conversacionId) || conversacionId <= 0) {
-            conversacionId = null;
-        }
-
-        let processing = false;
-
-        // Hora actual
-        function getCurrentTime(fecha = null) {
-
-            const date = fecha ? new Date(fecha) : new Date();
-
-            return date.toLocaleTimeString("es-CR", {
-                hour: "2-digit",
-                minute: "2-digit"
-            });
-        }
-
-        // Desplazar chat hacia abajo
-        function scrollToBottom() {
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-        }
-
-        // Mostrar mensaje en pantalla
-        function addMessage(text, type, fecha = null) {
-
-            const message = document.createElement("div");
-            message.className = `message ${type}`;
-
-            if (type === "bot") {
-                const avatar = document.createElement("div");
-                avatar.className = "message-avatar";
-                avatar.innerHTML = '<i class="bi bi-robot"></i>';
-                message.appendChild(avatar);
-            }
-
-            const content = document.createElement("div");
-
-            const bubble = document.createElement("div");
-            bubble.className = "message-bubble";
-
-            // Evitar interpretar contenido externo como HTML
-            bubble.textContent = text;
-
-            const time = document.createElement("span");
-            time.className = "message-time";
-            time.textContent = getCurrentTime(fecha);
-
-            content.appendChild(bubble);
-            content.appendChild(time);
-
-            message.appendChild(content);
-
-            const suggestions = chatMessages.querySelector(".suggestion-row");
-
-            if (suggestions) {
-                suggestions.remove();
-            }
-
-            chatMessages.appendChild(message);
-
-            scrollToBottom();
-
-            return message;
-        }
-
-        // Mostrar bienvenida
-        function mostrarBienvenida() {
-
-            chatMessages.innerHTML = `
-                <div class="message bot">
-                    <div class="message-avatar">
-                        <i class="bi bi-robot"></i>
-                    </div>
-                    <div>
-                        <div class="message-bubble">
-                            ¡Hola! Soy <strong>Charlie</strong>, tu asistente virtual.
-                            Puedo ayudarte con preguntas y explicaciones.
-                            Próximamente podré consultar la información comercial
-                            de Charlie Shop.
-                        </div>
-                        <span class="message-time">Ahora</span>
-                    </div>
-                </div>
-
-                <div class="suggestion-row">
-                    <button type="button">¿Qué puedes hacer?</button>
-                    <button type="button">Explícame el inventario</button>
-                    <button type="button">¿Cómo puedes ayudarme?</button>
-                </div>
-            `;
-
-            configurarSugerencias();
-            scrollToBottom();
-        }
-
-        // Indicador de procesamiento
-        function setProcessing(value) {
-
-            processing = value;
-
-            sendButton.disabled = value;
-            messageInput.disabled = value;
-            newConversationButton.disabled = value;
-
-            sendButton.innerHTML = value
-                ? '<span class="spinner-border spinner-border-sm"></span>'
-                : '<i class="bi bi-send"></i>';
-        }
-
-        // Crear conversación en PostgreSQL
-        async function crearConversacion() {
-
-            const response = await fetch(endpointCrear, {
-                method: "POST",
-                headers: {
-                    "RequestVerificationToken": token
-                }
-            });
-
-            const resultado = await response.json();
-
-            if (!response.ok || !resultado.exito) {
-                throw new Error(
-                    resultado.error || "No se pudo crear la conversación."
-                );
-            }
-
-            conversacionId = resultado.conversacionId;
-
-            // Guardar ID para recuperarlo al recargar
-            localStorage.setItem(STORAGE_KEY, conversacionId);
-
-            conversationStatus.textContent = "Conversación activa";
-
-            await cargarConversaciones();
-        }
-
-        // Recuperar historial desde PostgreSQL
-        async function cargarHistorial() {
-
-            if (!conversacionId) {
-                mostrarBienvenida();
-                conversationStatus.textContent = "Nueva conversación";
-                return;
-            }
-
-            try {
-
-                const response = await fetch(
-                    `${endpointHistorial}?conversacionId=${encodeURIComponent(conversacionId)}`
-                );
-
-                if (response.status === 403 || response.status === 404) {
-
-                    localStorage.removeItem(STORAGE_KEY);
-                    conversacionId = null;
-
-                    mostrarBienvenida();
-
-                    conversationStatus.textContent = "Nueva conversación";
-
-                    return;
+                if (modalPreviousFocus && typeof modalPreviousFocus.focus === "function") {
+                    modalPreviousFocus.focus();
                 }
 
-                if (!response.ok) {
-                    throw new Error("No se pudo recuperar el historial.");
+                if (resolver) resolver(resultado);
+            }
+
+            function manejarTeclasModal(event) {
+                if (event.key === "Escape" && modalCancel.style.display !== "none") {
+                    cerrarModal(false);
                 }
 
-                const mensajes = await response.json();
-
-                chatMessages.innerHTML = "";
-
-                if (mensajes.length === 0) {
-                    mostrarBienvenida();
-                    return;
+                if (event.key === "Enter" && modalBackdrop.classList.contains("is-visible")) {
+                    event.preventDefault();
+                    modalAccept.click();
                 }
+            }
 
-                mensajes.forEach(mensaje => {
+            function mostrarModal({
+                titulo,
+                mensaje,
+                textoAceptar = "Aceptar",
+                textoCancelar = "Cancelar",
+                icono = "bi-info-circle",
+                peligro = false,
+                mostrarCancelar = true
+            }) {
+                if (modalResolver) cerrarModal(false);
 
-                    const tipo = mensaje.rol === "user"
-                        ? "user"
-                        : "bot";
+                modalPreviousFocus = document.activeElement;
+                modalTitle.textContent = titulo;
+                modalMessage.textContent = mensaje;
+                modalIcon.className = `bi ${icono}`;
+                modalAccept.textContent = textoAceptar;
+                modalCancel.textContent = textoCancelar;
+                modalCancel.style.display = mostrarCancelar ? "" : "none";
+                modalAccept.classList.toggle("charlie-modal-button-danger", peligro);
 
-                    addMessage(
-                        mensaje.contenido,
-                        tipo,
-                        mensaje.fechaCreacion
-                    );
+                modalBackdrop.classList.add("is-visible");
+                modalBackdrop.setAttribute("aria-hidden", "false");
+                document.body.style.overflow = "hidden";
+                document.addEventListener("keydown", manejarTeclasModal);
 
+                return new Promise((resolve) => {
+                    modalResolver = resolve;
+                    requestAnimationFrame(() => modalAccept.focus());
                 });
+            }
 
-                conversationStatus.textContent = "Conversación activa";
+            modalCancel.addEventListener("click", () => cerrarModal(false));
+            modalAccept.addEventListener("click", () => cerrarModal(true));
+            modalBackdrop.addEventListener("click", (event) => {
+                if (event.target === modalBackdrop && modalCancel.style.display !== "none") {
+                    cerrarModal(false);
+                }
+            });
+
+            // Elementos de la interfaz
+            const chatMessages = document.getElementById("chatMessages");
+            const messageInput = document.getElementById("messageInput");
+            const sendButton = document.getElementById("sendMessage");
+            const newConversationButton = document.getElementById("newConversation");
+            const conversationStatus = document.getElementById("conversationStatus");
+            const conversationList = document.getElementById("conversationList");
+
+            // Token de seguridad
+            const token = document.querySelector(
+                '#antiforgeryForm input[name="__RequestVerificationToken"]'
+            ).value;
+
+            // Endpoints
+            const endpoint = '@Url.Action("EnviarMensaje", "Asistente")';
+            const endpointCrear = '@Url.Action("CrearConversacion", "Asistente")';
+            const endpointHistorial = '@Url.Action("ObtenerHistorial", "Asistente")';
+            const endpointConversaciones = '@Url.Action("ObtenerConversaciones", "Asistente")';
+            const endpointEliminar = '@Url.Action("EliminarConversacion", "Asistente")';
+
+            // Estado de la conversación
+            const STORAGE_KEY = "charlieConversacionId";
+
+            let conversacionId = localStorage.getItem(STORAGE_KEY)
+                ? parseInt(localStorage.getItem(STORAGE_KEY), 10)
+                : null;
+
+            if (!Number.isInteger(conversacionId) || conversacionId <= 0) {
+                conversacionId = null;
+            }
+
+            let processing = false;
+
+            // Hora actual
+            function getCurrentTime(fecha = null) {
+
+                const date = fecha ? new Date(fecha) : new Date();
+
+                return date.toLocaleTimeString("es-CR", {
+                    hour: "2-digit",
+                    minute: "2-digit"
+                });
+            }
+
+            // Desplazar chat hacia abajo
+            function scrollToBottom() {
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            // Mostrar mensaje en pantalla
+            function addMessage(text, type, fecha = null) {
+
+                const message = document.createElement("div");
+                message.className = `message ${type}`;
+
+                if (type === "bot") {
+                    const avatar = document.createElement("div");
+                    avatar.className = "message-avatar";
+                    avatar.innerHTML = '<i class="bi bi-robot"></i>';
+                    message.appendChild(avatar);
+                }
+
+                const content = document.createElement("div");
+
+                const bubble = document.createElement("div");
+                bubble.className = "message-bubble";
+
+                // Evitar interpretar contenido externo como HTML
+                bubble.textContent = text;
+
+                const time = document.createElement("span");
+                time.className = "message-time";
+                time.textContent = getCurrentTime(fecha);
+
+                content.appendChild(bubble);
+                content.appendChild(time);
+
+                message.appendChild(content);
+
+                const suggestions = chatMessages.querySelector(".suggestion-row");
+
+                if (suggestions) {
+                    suggestions.remove();
+                }
+
+                chatMessages.appendChild(message);
 
                 scrollToBottom();
 
-            } catch (error) {
-
-                console.error("Error al cargar el historial:", error);
-
-                chatMessages.innerHTML = "";
-
-                addMessage(
-                    "No fue posible recuperar el historial. Intenta recargar la página.",
-                    "bot"
-                );
-            }
-        }
-
-        // Cargar conversaciones del usuario
-        async function cargarConversaciones() {
-
-            try {
-
-                const response = await fetch(endpointConversaciones);
-
-                if (!response.ok) {
-                    throw new Error("No se pudieron cargar las conversaciones.");
-                }
-
-                const conversaciones = await response.json();
-
-                conversationList.innerHTML = "";
-
-                if (conversaciones.length === 0) {
-
-                    const emptyMessage = document.createElement("small");
-                    emptyMessage.className = "text-secondary";
-                    emptyMessage.textContent = "No tienes conversaciones anteriores.";
-
-                    conversationList.appendChild(emptyMessage);
-
-                    return;
-                }
-
-                conversaciones.forEach(conversacion => {
-
-                    const item = document.createElement("div");
-
-                    item.className = "chat-history-item";
-
-                    if (Number(conversacion.idConversacion) === conversacionId) {
-                        item.classList.add("active");
-                    }
-
-                    const icon = document.createElement("i");
-                    icon.className = "bi bi-chat-left-text";
-
-                    const content = document.createElement("div");
-
-                    const title = document.createElement("strong");
-                    title.textContent = conversacion.titulo;
-
-                    const date = document.createElement("small");
-
-                    date.textContent = new Date(
-                        conversacion.fechaActualizacion
-                    ).toLocaleDateString("es-CR");
-
-                    content.appendChild(title);
-                    content.appendChild(date);
-
-                    item.appendChild(icon);
-                    item.appendChild(content);
-
-                    item.addEventListener("click", () => {
-                        abrirConversacion(conversacion.idConversacion);
-                    });
-
-                    conversationList.appendChild(item);
-                });
-
-            } catch (error) {
-
-                console.error("Error al cargar conversaciones:", error);
-
-                conversationList.innerHTML = "";
-
-                const errorMessage = document.createElement("small");
-                errorMessage.className = "text-danger";
-                errorMessage.textContent = "Error al cargar conversaciones.";
-
-                conversationList.appendChild(errorMessage);
-            }
-        }
-
-        // Abrir una conversación anterior
-        async function abrirConversacion(id) {
-
-            if (processing) {
-                return;
+                return message;
             }
 
-            conversacionId = Number(id);
+            // Mostrar bienvenida
+            function mostrarBienvenida() {
 
-            if (!Number.isInteger(conversacionId) || conversacionId <= 0) {
-                return;
+                chatMessages.innerHTML = `
+                                                <div class="message bot">
+                                                    <div class="message-avatar">
+                                                        <i class="bi bi-robot"></i>
+                                                    </div>
+                                                    <div>
+                                                        <div class="message-bubble">
+                                                            ¡Hola! Soy <strong>Charlie</strong>, tu asistente virtual.
+                                                            Puedo ayudarte con preguntas y consultar
+                                                            información comercial de Charlie Shop.
+                                                        </div>
+                                                        <span class="message-time">Ahora</span>
+                                                    </div>
+                                                </div>
+
+                                                <div class="suggestion-row charlie-suggestions">
+                                                    <button type="button">¿Qué puedes hacer?</button>
+                                                    <button type="button">Explícame el inventario</button>
+                                                    <button type="button">¿Cómo puedes ayudarme?</button>
+                                                </div>
+                                            `;
+
+                configurarSugerencias();
+                scrollToBottom();
             }
 
-            localStorage.setItem(STORAGE_KEY, conversacionId);
+            // Indicador de procesamiento
+            function setProcessing(value) {
 
-            conversationStatus.textContent = "Conversación activa";
+                processing = value;
 
-            chatMessages.innerHTML = "";
+                sendButton.disabled = value;
+                messageInput.disabled = value;
+                newConversationButton.disabled = value;
 
-            await cargarHistorial();
-
-            await cargarConversaciones();
-        }
-
-        // Enviar mensaje a Charlie
-        async function sendMessage() {
-
-            const mensaje = messageInput.value.trim();
-
-            if (!mensaje || processing) {
-                return;
+                sendButton.innerHTML = value
+                    ? '<span class="spinner-border spinner-border-sm"></span>'
+                    : '<i class="bi bi-send"></i>';
             }
 
-            // Mostrar pregunta del usuario
-            addMessage(mensaje, "user");
+            // Crear conversación en PostgreSQL
+            async function crearConversacion() {
 
-            messageInput.value = "";
-
-            // Mostrar indicador de respuesta
-            const loadingMessage = addMessage(
-                "Charlie está pensando...",
-                "bot"
-            );
-
-            setProcessing(true);
-
-            try {
-
-                // Crear conversación si todavía no existe
-                if (conversacionId === null) {
-                    await crearConversacion();
-                }
-
-                // Enviar pregunta al backend
-                const response = await fetch(endpoint, {
+                const response = await fetch(endpointCrear, {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
                         "RequestVerificationToken": token
-                    },
-                    body: JSON.stringify({
-                        conversacionId: conversacionId,
-                        mensaje: mensaje
-                    })
+                    }
                 });
 
                 const resultado = await response.json();
 
-                loadingMessage.remove();
-
                 if (!response.ok || !resultado.exito) {
                     throw new Error(
-                        resultado.error ||
-                        "No fue posible obtener una respuesta."
+                        resultado.error || "No se pudo crear la conversación."
                     );
                 }
 
-                // Mostrar respuesta
-                addMessage(resultado.respuesta, "bot");
+                conversacionId = resultado.conversacionId;
 
-                // Actualizar listado
+                // Guardar ID para recuperarlo al recargar
+                localStorage.setItem(STORAGE_KEY, conversacionId);
+
+                conversationStatus.textContent = "Conversación activa";
+
                 await cargarConversaciones();
+            }
 
-            } catch (error) {
+            // Recuperar historial desde PostgreSQL
+            async function cargarHistorial() {
 
-                loadingMessage.remove();
+                if (!conversacionId) {
+                    mostrarBienvenida();
+                    conversationStatus.textContent = "Nueva conversación";
+                    return;
+                }
 
-                addMessage(
-                    error.message ||
-                    "Ocurrió un error al comunicarse con Charlie.",
+                try {
+
+                    const response = await fetch(
+                        `${endpointHistorial}?conversacionId=${encodeURIComponent(conversacionId)}`
+                    );
+
+                    if (response.status === 403 || response.status === 404) {
+
+                        localStorage.removeItem(STORAGE_KEY);
+                        conversacionId = null;
+
+                        mostrarBienvenida();
+
+                        conversationStatus.textContent = "Nueva conversación";
+
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error("No se pudo recuperar el historial.");
+                    }
+
+                    const mensajes = await response.json();
+
+                    conversationStatus.textContent = "Conversación activa";
+                    chatMessages.innerHTML = "";
+
+                    if (mensajes.length === 0) {
+                        mostrarBienvenida();
+                        conversationStatus.textContent = "Conversación activa";
+                        return;
+                    }
+
+                    mensajes.forEach(mensaje => {
+
+                        const tipo = mensaje.rol === "user"
+                            ? "user"
+                            : "bot";
+
+                        addMessage(
+                            mensaje.contenido,
+                            tipo,
+                            mensaje.fechaCreacion
+                        );
+
+                    });
+
+                    conversationStatus.textContent = "Conversación activa";
+
+                    scrollToBottom();
+
+                } catch (error) {
+
+                    console.error("Error al cargar el historial:", error);
+
+                    chatMessages.innerHTML = "";
+
+                    addMessage(
+                        "No fue posible recuperar el historial. Intenta recargar la página.",
+                        "bot"
+                    );
+                }
+            }
+
+            // Cargar conversaciones del usuario
+            async function cargarConversaciones() {
+
+                try {
+
+                    const response = await fetch(endpointConversaciones);
+
+                    if (!response.ok) {
+                        throw new Error("No se pudieron cargar las conversaciones.");
+                    }
+
+                    const conversaciones = await response.json();
+
+                    conversationList.innerHTML = "";
+
+                    if (conversaciones.length === 0) {
+
+                        const emptyMessage = document.createElement("small");
+                        emptyMessage.className = "text-secondary";
+                        emptyMessage.textContent = "No tienes conversaciones anteriores.";
+
+                        conversationList.appendChild(emptyMessage);
+
+                        return;
+                    }
+
+                    conversaciones.forEach(conversacion => {
+
+                        const item = document.createElement("div");
+
+                        item.className = "charlie-history-item";
+
+                        if (Number(conversacion.idConversacion) === conversacionId) {
+                            item.classList.add("active");
+                        }
+
+                        const icon = document.createElement("i");
+                        icon.className = "bi bi-chat-left-text";
+
+                        const content = document.createElement("div");
+                        content.className = "charlie-history-content";
+
+                        const title = document.createElement("strong");
+                        title.textContent = conversacion.titulo;
+
+                        const date = document.createElement("small");
+
+                        date.textContent = new Date(
+                            conversacion.fechaActualizacion
+                        ).toLocaleDateString("es-CR");
+
+                        content.appendChild(title);
+                        content.appendChild(date);
+
+                        const deleteButton = document.createElement("button");
+                        deleteButton.type = "button";
+                        deleteButton.className = "charlie-delete-conversation";
+                        deleteButton.title = "Eliminar conversación";
+                        deleteButton.setAttribute(
+                            "aria-label",
+                            `Eliminar conversación: ${conversacion.titulo}`
+                        );
+                        deleteButton.innerHTML = '<i class="bi bi-trash"></i>';
+
+                        deleteButton.addEventListener("click", async (event) => {
+                            event.stopPropagation();
+                            await eliminarConversacion(
+                                Number(conversacion.idConversacion),
+                                deleteButton
+                            );
+                        });
+
+                        item.appendChild(icon);
+                        item.appendChild(content);
+                        item.appendChild(deleteButton);
+
+                        item.addEventListener("click", () => {
+                            abrirConversacion(conversacion.idConversacion);
+                        });
+
+                        conversationList.appendChild(item);
+                    });
+
+                } catch (error) {
+
+                    console.error("Error al cargar conversaciones:", error);
+
+                    conversationList.innerHTML = "";
+
+                    const errorMessage = document.createElement("small");
+                    errorMessage.className = "text-danger";
+                    errorMessage.textContent = "Error al cargar conversaciones.";
+
+                    conversationList.appendChild(errorMessage);
+                }
+            }
+
+            // Eliminar una conversación de forma permanente
+            async function eliminarConversacion(id, button) {
+
+                if (processing || !Number.isInteger(id) || id <= 0) {
+                    return;
+                }
+
+                const confirmar = await mostrarModal({
+                    titulo: "Eliminar conversación",
+                    mensaje: "¿Estás seguro de que deseas eliminar esta conversación? Se borrarán también todos sus mensajes. Esta acción no se puede deshacer.",
+                    textoAceptar: "Sí, eliminar",
+                    textoCancelar: "Cancelar",
+                    icono: "bi-trash",
+                    peligro: true
+                });
+
+                if (!confirmar) {
+                    return;
+                }
+
+                const estabaActiva = Number(conversacionId) === id;
+
+                button.disabled = true;
+                button.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+                try {
+
+                    const response = await fetch(endpointEliminar, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                            "RequestVerificationToken": token
+                        },
+                        body: new URLSearchParams({
+                            conversacionId: id
+                        }).toString()
+                    });
+
+                    const resultado = await response.json().catch(() => null);
+
+                    if (!response.ok || !resultado || !resultado.exito) {
+                        throw new Error(
+                            (resultado && resultado.error) ||
+                            "No fue posible eliminar la conversación."
+                        );
+                    }
+
+                    // Si era el chat abierto, limpiar el estado actual.
+                    if (estabaActiva) {
+                        conversacionId = null;
+                        localStorage.removeItem(STORAGE_KEY);
+                        conversationStatus.textContent = "Nueva conversación";
+                        messageInput.value = "";
+                        mostrarBienvenida();
+                    }
+
+                    await cargarConversaciones();
+
+                } catch (error) {
+
+                    console.error("Error al eliminar conversación:", error);
+                    await mostrarModal({
+                        titulo: "No se pudo eliminar",
+                        mensaje: error.message || "Ocurrió un error al eliminar la conversación.",
+                        textoAceptar: "Entendido",
+                        icono: "bi-exclamation-circle",
+                        mostrarCancelar: false
+                    });
+
+                    button.disabled = false;
+                    button.innerHTML = '<i class="bi bi-trash"></i>';
+                }
+            }
+
+            // Abrir una conversación anterior
+            async function abrirConversacion(id) {
+
+                if (processing) {
+                    return;
+                }
+
+                conversacionId = Number(id);
+
+                if (!Number.isInteger(conversacionId) || conversacionId <= 0) {
+                    return;
+                }
+
+                localStorage.setItem(STORAGE_KEY, conversacionId);
+
+                conversationStatus.textContent = "Conversación activa";
+
+                chatMessages.innerHTML = "";
+
+                await cargarHistorial();
+
+                await cargarConversaciones();
+            }
+
+            // Enviar mensaje a Charlie
+            async function sendMessage() {
+
+                const mensaje = messageInput.value.trim();
+
+                if (!mensaje || processing) {
+                    return;
+                }
+
+                // Mostrar pregunta del usuario
+                addMessage(mensaje, "user");
+
+                messageInput.value = "";
+
+                // Mostrar indicador de respuesta
+                const loadingMessage = addMessage(
+                    "Charlie está pensando...",
                     "bot"
                 );
 
-            } finally {
+                setProcessing(true);
 
-                setProcessing(false);
-                messageInput.focus();
-            }
-        }
+                try {
 
-        // Botón enviar
-        sendButton.addEventListener("click", sendMessage);
+                    // Crear conversación si todavía no existe
+                    if (conversacionId === null) {
+                        await crearConversacion();
+                    }
 
-        // Enviar con Enter
-        messageInput.addEventListener("keydown", function (event) {
-
-            if (event.key === "Enter") {
-                event.preventDefault();
-                sendMessage();
-            }
-
-        });
-
-        // Nueva conversación
-        newConversationButton.addEventListener("click", async function () {
-
-            if (processing) {
-                return;
-            }
-
-            conversacionId = null;
-
-            // Eliminar conversación activa del navegador
-            localStorage.removeItem(STORAGE_KEY);
-
-            conversationStatus.textContent = "Nueva conversación";
-
-            mostrarBienvenida();
-
-            messageInput.value = "";
-            messageInput.focus();
-
-            await cargarConversaciones();
-        });
-
-        // Configurar botones de sugerencias
-        function configurarSugerencias() {
-
-            document.querySelectorAll(".suggestion-row button")
-                .forEach(button => {
-
-                    button.addEventListener("click", function () {
-
-                        if (processing) {
-                            return;
-                        }
-
-                        messageInput.value = this.textContent.trim();
-
-                        sendMessage();
+                    // Enviar pregunta al backend
+                    const response = await fetch(endpoint, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "RequestVerificationToken": token
+                        },
+                        body: JSON.stringify({
+                            conversacionId: conversacionId,
+                            mensaje: mensaje
+                        })
                     });
 
-                });
-        }
+                    const resultado = await response.json();
 
-        // Inicialización
-        async function inicializar() {
+                    loadingMessage.remove();
 
-            await cargarHistorial();
+                    if (!response.ok || !resultado.exito) {
+                        throw new Error(
+                            resultado.error ||
+                            "No fue posible obtener una respuesta."
+                        );
+                    }
 
-            await cargarConversaciones();
+                    // Mostrar respuesta
+                    addMessage(resultado.respuesta, "bot");
 
-            configurarSugerencias();
+                    // Actualizar listado
+                    await cargarConversaciones();
 
-        }
+                } catch (error) {
 
-        inicializar();
+                    loadingMessage.remove();
 
-    })();
-</script>
+                    addMessage(
+                        error.message ||
+                        "Ocurrió un error al comunicarse con Charlie.",
+                        "bot"
+                    );
+
+                } finally {
+
+                    setProcessing(false);
+                    messageInput.focus();
+                }
+            }
+
+            // Botón enviar
+            sendButton.addEventListener("click", sendMessage);
+
+            // Enviar con Enter
+            messageInput.addEventListener("keydown", function (event) {
+
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    sendMessage();
+                }
+
+            });
+
+            // Nueva conversación
+            newConversationButton.addEventListener("click", async function () {
+
+                if (processing) {
+                    return;
+                }
+
+                conversacionId = null;
+
+                // Eliminar conversación activa del navegador
+                localStorage.removeItem(STORAGE_KEY);
+
+                conversationStatus.textContent = "Nueva conversación";
+
+                mostrarBienvenida();
+
+                messageInput.value = "";
+                messageInput.focus();
+
+                await cargarConversaciones();
+            });
+
+            // Configurar botones de sugerencias
+            function configurarSugerencias() {
+
+                document.querySelectorAll(".suggestion-row button")
+                    .forEach(button => {
+
+                        button.addEventListener("click", function () {
+
+                            if (processing) {
+                                return;
+                            }
+
+                            messageInput.value = this.textContent.trim();
+
+                            sendMessage();
+                        });
+
+                    });
+            }
+
+            // Inicialización
+            async function inicializar() {
+
+                await cargarHistorial();
+
+                await cargarConversaciones();
+
+                configurarSugerencias();
+
+            }
+
+            inicializar();
+
+        })();
+    </script>
 
 }

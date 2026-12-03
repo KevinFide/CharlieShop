@@ -25,6 +25,7 @@ namespace CharlieShop.Services.Tools
             const string sql = """
                 SELECT
                     v.id_venta AS IdVenta,
+                    v.codigo_venta AS CodigoVenta,
                     v.fecha AS Fecha,
                     v.total AS Total,
                     v.descuento AS Descuento,
@@ -76,12 +77,30 @@ namespace CharlieShop.Services.Tools
                 FechaInicio = fechaInicio?.Date,
                 FechaFinExclusiva = fechaFin?.Date.AddDays(1),
 
-                Estado = string.IsNullOrWhiteSpace(estado)
-                    ? null
-                    : estado.Trim().ToUpperInvariant()
+                Estado = NormalizarEstadoVenta(estado)
             });
 
             return resultado.Select(x => (object)x);
+        }
+
+        // Convierte las expresiones habituales a los valores reales almacenados.
+        private static string? NormalizarEstadoVenta(string? estado)
+        {
+            if (string.IsNullOrWhiteSpace(estado))
+                return null;
+
+            string normalizado = estado.Trim()
+                .Replace(' ', '_')
+                .Replace('-', '_')
+                .ToUpperInvariant();
+
+            return normalizado switch
+            {
+                "EN_PROCESO" or "ENPROCESO" => "EN_PROCESO",
+                "FINALIZADA" or "FINALIZADO" => "FINALIZADA",
+                "CANCELADA" or "CANCELADO" => "CANCELADA",
+                _ => normalizado
+            };
         }
 
         // Consultar una venta específica por su ID.
@@ -92,6 +111,7 @@ namespace CharlieShop.Services.Tools
             const string sql = """
                 SELECT
                     v.id_venta AS IdVenta,
+                    v.codigo_venta AS CodigoVenta,
                     v.fecha AS Fecha,
                     v.total AS Total,
                     v.descuento AS Descuento,
@@ -161,6 +181,7 @@ namespace CharlieShop.Services.Tools
             const string sql = """
                 SELECT
                     v.id_venta AS IdVenta,
+                    v.codigo_venta AS CodigoVenta,
                     v.fecha AS Fecha,
                     COALESCE(
                         NULLIF(

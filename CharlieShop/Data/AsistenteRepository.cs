@@ -22,8 +22,6 @@ namespace CharlieShop.Data
             const string sql = """
                 INSERT INTO conversacion (usuario_id, titulo)
                 VALUES (@UsuarioId, @Titulo)
-                ON CONFLICT (usuario_id)
-                DO UPDATE SET usuario_id = EXCLUDED.usuario_id
                 RETURNING id_conversacion;
                 """;
 
@@ -170,6 +168,71 @@ namespace CharlieShop.Data
                 new { UsuarioId = usuarioId }
             );
         }
+
+        public async Task<bool> EliminarConversacionAsync(
+            int conversacionId,
+            int usuarioId)
+        {
+            using var connection = _dbConnection.CreateConnection();
+            connection.Open();
+
+            using var transaction = connection.BeginTransaction();
+
+            const string verificarSql = """
+                SELECT id_conversacion
+                FROM conversacion
+                WHERE id_conversacion = @ConversacionId
+                  AND usuario_id = @UsuarioId
+                FOR UPDATE;
+                """;
+
+            int? idEncontrado = await connection.QuerySingleOrDefaultAsync<int?>(
+                verificarSql,
+                new
+                {
+                    ConversacionId = conversacionId,
+                    UsuarioId = usuarioId
+                },
+                transaction
+            );
+
+            if (!idEncontrado.HasValue)
+            {
+                transaction.Rollback();
+                return false;
+            }
+
+            const string eliminarMensajesSql = """
+                DELETE FROM mensaje
+                WHERE conversacion_id = @ConversacionId;
+                """;
+
+            await connection.ExecuteAsync(
+                eliminarMensajesSql,
+                new { ConversacionId = conversacionId },
+                transaction
+            );
+
+            const string eliminarConversacionSql = """
+                DELETE FROM conversacion
+                WHERE id_conversacion = @ConversacionId
+                  AND usuario_id = @UsuarioId;
+                """;
+
+            int filasEliminadas = await connection.ExecuteAsync(
+                eliminarConversacionSql,
+                new
+                {
+                    ConversacionId = conversacionId,
+                    UsuarioId = usuarioId
+                },
+                transaction
+            );
+
+            transaction.Commit();
+            return filasEliminadas == 1;
+        }
+
         public async Task<int> ObtenerConversacionIdPorMensajeAsync(int mensajeId)
         {
             using var connection = _dbConnection.CreateConnection();

@@ -1,83 +1,541 @@
-﻿
-@if (User.Identity?.IsAuthenticated == true)
+﻿@if (User.Identity?.IsAuthenticated == true && ViewData["HideChatbotFab"] as bool? != true)
 {
+    <style>
+        /* Charlie Shop - tema negro minimalista */
+        #charlie-widget,
+        #charlie-widget * {
+            box-sizing: border-box;
+        }
+
+        #charlie-widget {
+            --charlie-black: #171717;
+            --charlie-black-soft: #242424;
+            --charlie-text: #202020;
+            --charlie-muted: #858585;
+            --charlie-line: #e9e9e9;
+            --charlie-bg: #fafafa;
+            font-family: inherit;
+        }
+
+            #charlie-widget .charlie-toggle {
+                position: fixed !important;
+                right: 28px !important;
+                bottom: 28px !important;
+                z-index: 1040 !important;
+                width: 56px !important;
+                height: 56px !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                border: 1px solid #303030 !important;
+                border-radius: 50% !important;
+                color: #fff !important;
+                background: var(--charlie-black) !important;
+                box-shadow: 0 8px 24px rgba(0,0,0,.19) !important;
+                cursor: pointer !important;
+                transition: transform .18s ease, background .18s ease, box-shadow .18s ease !important;
+            }
+
+                #charlie-widget .charlie-toggle:hover {
+                    background: #303030 !important;
+                    transform: translateY(-2px) !important;
+                    box-shadow: 0 11px 28px rgba(0,0,0,.23) !important;
+                }
+
+                #charlie-widget .charlie-toggle i {
+                    color: #fff !important;
+                    font-size: 23px !important;
+                }
+
+            #charlie-widget .charlie-toggle-pulse {
+                position: absolute !important;
+                top: 7px !important;
+                right: 7px !important;
+                width: 9px !important;
+                height: 9px !important;
+                border: 2px solid var(--charlie-black) !important;
+                border-radius: 50% !important;
+                background: #36b879 !important;
+            }
+
+            #charlie-widget .charlie-panel {
+                position: fixed !important;
+                right: 28px !important;
+                bottom: 98px !important;
+                z-index: 1045 !important;
+                width: 390px !important;
+                height: min(620px, calc(100vh - 125px)) !important;
+                min-height: 420px !important;
+                display: flex !important;
+                flex-direction: column !important;
+                overflow: hidden !important;
+                border: 1px solid #e5e5e5 !important;
+                border-radius: 16px !important;
+                background: #fff !important;
+                box-shadow: 0 18px 55px rgba(0,0,0,.16) !important;
+                opacity: 0 !important;
+                visibility: hidden !important;
+                transform: translateY(10px) !important;
+                transform-origin: bottom right !important;
+                transition: opacity .2s ease, transform .2s ease, visibility .2s ease !important;
+            }
+
+                #charlie-widget .charlie-panel.open {
+                    opacity: 1 !important;
+                    visibility: visible !important;
+                    transform: translateY(0) !important;
+                }
+
+            #charlie-widget .charlie-header {
+                min-height: 70px !important;
+                height: 70px !important;
+                flex: 0 0 70px !important;
+                display: flex !important;
+                flex-direction: row !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                gap: 12px !important;
+                padding: 0 17px !important;
+                color: #fff !important;
+                background: var(--charlie-black) !important;
+                border-bottom: 1px solid #303030 !important;
+            }
+
+            #charlie-widget .charlie-header-brand {
+                min-width: 0 !important;
+                display: flex !important;
+                flex-direction: row !important;
+                align-items: center !important;
+                justify-content: flex-start !important;
+                gap: 11px !important;
+            }
+
+            #charlie-widget .charlie-header-avatar {
+                width: 39px !important;
+                height: 39px !important;
+                flex: 0 0 39px !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                border: 1px solid #454545 !important;
+                border-radius: 11px !important;
+                color: #fff !important;
+                background: #303030 !important;
+            }
+
+                #charlie-widget .charlie-header-avatar i {
+                    color: #fff !important;
+                    font-size: 19px !important;
+                }
+
+            #charlie-widget .charlie-header-info {
+                min-width: 0 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                justify-content: center !important;
+                gap: 4px !important;
+            }
+
+                #charlie-widget .charlie-header-info strong {
+                    display: block !important;
+                    margin: 0 !important;
+                    color: #fff !important;
+                    font-size: 14px !important;
+                    font-weight: 650 !important;
+                    line-height: 1.2 !important;
+                }
+
+            #charlie-widget .charlie-header-subtitle {
+                display: flex !important;
+                flex-direction: row !important;
+                align-items: center !important;
+                gap: 6px !important;
+                color: #bdbdbd !important;
+                font-size: 10px !important;
+                line-height: 1.2 !important;
+                white-space: nowrap !important;
+            }
+
+            #charlie-widget .charlie-online-dot {
+                width: 7px !important;
+                height: 7px !important;
+                flex: 0 0 7px !important;
+                border-radius: 50% !important;
+                background: #39bd7b !important;
+            }
+
+            #charlie-widget .charlie-close {
+                width: 34px !important;
+                height: 34px !important;
+                flex: 0 0 34px !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 1px solid transparent !important;
+                border-radius: 9px !important;
+                color: #d6d6d6 !important;
+                background: transparent !important;
+                cursor: pointer !important;
+                transition: color .15s ease, background .15s ease !important;
+            }
+
+                #charlie-widget .charlie-close:hover {
+                    color: #fff !important;
+                    background: #303030 !important;
+                }
+
+                #charlie-widget .charlie-close i {
+                    color: inherit !important;
+                    font-size: 16px !important;
+                }
+
+            #charlie-widget .charlie-messages {
+                flex: 1 1 auto !important;
+                min-height: 0 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 13px !important;
+                overflow-y: auto !important;
+                padding: 19px 16px !important;
+                background: #fafafa !important;
+                scroll-behavior: smooth !important;
+            }
+
+                #charlie-widget .charlie-messages::-webkit-scrollbar {
+                    width: 5px !important;
+                }
+
+                #charlie-widget .charlie-messages::-webkit-scrollbar-thumb {
+                    border-radius: 10px !important;
+                    background: #d8d8d8 !important;
+                }
+
+            #charlie-widget .charlie-message {
+                width: 100% !important;
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 4px !important;
+                animation: charlieFadeIn .16s ease-out !important;
+            }
+
+                #charlie-widget .charlie-message.user {
+                    align-items: flex-end !important;
+                }
+
+                #charlie-widget .charlie-message.bot {
+                    align-items: flex-start !important;
+                }
+
+            #charlie-widget .charlie-message-bubble {
+                max-width: 88% !important;
+                padding: 10px 13px !important;
+                border: 1px solid #e7e7e7 !important;
+                border-radius: 13px 13px 13px 4px !important;
+                color: #292929 !important;
+                background: #fff !important;
+                font-size: 12.5px !important;
+                font-weight: 400 !important;
+                line-height: 1.55 !important;
+                overflow-wrap: anywhere !important;
+                white-space: pre-wrap !important;
+                box-shadow: none !important;
+            }
+
+            #charlie-widget .charlie-message.user .charlie-message-bubble {
+                border-color: var(--charlie-black) !important;
+                border-radius: 13px 13px 4px 13px !important;
+                color: #fff !important;
+                background: var(--charlie-black) !important;
+            }
+
+            #charlie-widget .charlie-message-time {
+                padding: 0 3px !important;
+                color: #a0a0a0 !important;
+                font-size: 9px !important;
+                line-height: 1.2 !important;
+            }
+
+            #charlie-widget .charlie-message.user .charlie-message-time {
+                text-align: right !important;
+            }
+
+            #charlie-widget .charlie-loading {
+                min-height: 42px !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 8px !important;
+                color: #888 !important;
+                font-size: 11px !important;
+            }
+
+            #charlie-widget .charlie-loading-spinner {
+                width: 15px !important;
+                height: 15px !important;
+                border: 2px solid #e5e5e5 !important;
+                border-top-color: #222 !important;
+                border-radius: 50% !important;
+                animation: charlieSpin .7s linear infinite !important;
+            }
+
+            #charlie-widget .charlie-typing {
+                min-width: 45px !important;
+                color: #777 !important;
+                letter-spacing: 3px !important;
+                font-weight: 700 !important;
+                animation: charliePulse 1s ease-in-out infinite !important;
+            }
+
+            #charlie-widget .charlie-composer {
+                flex: 0 0 auto !important;
+                padding: 12px 13px 10px !important;
+                border-top: 1px solid #ededed !important;
+                background: #fff !important;
+            }
+
+            #charlie-widget .charlie-input-area {
+                min-height: 44px !important;
+                display: flex !important;
+                flex-direction: row !important;
+                align-items: center !important;
+                gap: 8px !important;
+                padding: 3px 4px 3px 13px !important;
+                border: 1px solid #dedede !important;
+                border-radius: 11px !important;
+                background: #fff !important;
+                box-shadow: none !important;
+                transition: border-color .15s ease !important;
+            }
+
+                #charlie-widget .charlie-input-area:focus-within {
+                    border-color: #777 !important;
+                    box-shadow: 0 0 0 2px rgba(0,0,0,.045) !important;
+                }
+
+            #charlie-widget #charlie-input {
+                width: 100% !important;
+                min-width: 0 !important;
+                height: 36px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                outline: 0 !important;
+                color: #222 !important;
+                background: transparent !important;
+                font-family: inherit !important;
+                font-size: 12px !important;
+                box-shadow: none !important;
+            }
+
+                #charlie-widget #charlie-input::placeholder {
+                    color: #999 !important;
+                }
+
+            #charlie-widget #charlie-send {
+                width: 35px !important;
+                height: 35px !important;
+                flex: 0 0 35px !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                border-radius: 9px !important;
+                color: #fff !important;
+                background: var(--charlie-black) !important;
+                cursor: pointer !important;
+                transition: background .15s ease, transform .15s ease, opacity .15s ease !important;
+            }
+
+                #charlie-widget #charlie-send:hover:not(:disabled) {
+                    background: #353535 !important;
+                    transform: translateY(-1px) !important;
+                }
+
+                #charlie-widget #charlie-send:disabled {
+                    cursor: not-allowed !important;
+                    opacity: .5 !important;
+                }
+
+                #charlie-widget #charlie-send i {
+                    color: #fff !important;
+                    font-size: 13px !important;
+                }
+
+            #charlie-widget .charlie-composer-hint {
+                display: block !important;
+                padding: 7px 2px 0 !important;
+                color: #a0a0a0 !important;
+                font-size: 9px !important;
+                line-height: 1.2 !important;
+                text-align: center !important;
+                white-space: nowrap !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+            }
+
+                #charlie-widget .charlie-composer-hint i {
+                    display: none !important;
+                }
+
+            #charlie-widget .charlie-disclaimer {
+                margin-top: 5px !important;
+                color: #a3a3a3 !important;
+                font-size: 9px !important;
+                line-height: 1.35 !important;
+                text-align: center !important;
+                font-weight: 400 !important;
+            }
+
+            #charlie-widget .charlie-toggle:focus-visible,
+            #charlie-widget .charlie-close:focus-visible,
+            #charlie-widget #charlie-send:focus-visible {
+                outline: 2px solid #777 !important;
+                outline-offset: 3px !important;
+            }
+
+        @@keyframes charlieFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @@keyframes charlieSpin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @@keyframes charliePulse {
+            0%, 100% {
+                opacity: .55;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        @@media (max-width: 576px) {
+            #charlie-widget .charlie-toggle {
+                right: 17px !important;
+                bottom: 17px !important;
+                width: 52px !important;
+                height: 52px !important;
+            }
+
+            #charlie-widget .charlie-panel {
+                right: 10px !important;
+                bottom: 78px !important;
+                width: calc(100vw - 20px) !important;
+                height: calc(100vh - 92px) !important;
+                height: calc(100dvh - 92px) !important;
+                min-height: 340px !important;
+                border-radius: 14px !important;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            #charlie-widget *,
+            #charlie-widget *::before,
+            #charlie-widget *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
+        }
+    </style>
+
     <div id="charlie-widget"
+         class="charlie-widget"
+         data-create-url="@Url.Action("CrearConversacion", "Asistente")"
          data-history-url="@Url.Action("ObtenerHistorial", "Asistente")"
          data-send-url="@Url.Action("EnviarMensaje", "Asistente")">
 
-        <!-- Botón flotante -->
         <button type="button"
                 id="charlie-toggle"
                 class="charlie-toggle"
                 aria-label="Abrir asistente Charlie"
-                aria-expanded="false">
-            <i class="bi bi-robot"></i>
+                aria-expanded="false"
+                aria-controls="charlie-panel">
+            <i class="bi bi-robot" aria-hidden="true"></i>
+            <span class="charlie-toggle-pulse" aria-hidden="true"></span>
         </button>
 
-        <!-- Ventana del chatbot -->
         <section id="charlie-panel"
                  class="charlie-panel"
                  aria-label="Asistente virtual Charlie"
                  aria-hidden="true">
 
-            <!-- Encabezado -->
             <header class="charlie-header">
+                <div class="charlie-header-brand">
+                    <div class="charlie-header-avatar" aria-hidden="true">
+                        <i class="bi bi-robot"></i>
+                    </div>
 
-                <div class="charlie-header-avatar">
-                    <i class="bi bi-robot"></i>
-                </div>
-
-                <div class="charlie-header-info">
-                    <strong>Charlie</strong>
-
-                    <small>
-                        <span class="charlie-online-dot"></span>
-                        Asistente virtual
-                    </small>
+                    <div class="charlie-header-info">
+                        <strong>Charlie</strong>
+                        <span class="charlie-header-subtitle">
+                            <span class="charlie-online-dot"></span>
+                            Asistente virtual · Charlie Shop
+                        </span>
+                    </div>
                 </div>
 
                 <button type="button"
                         id="charlie-close"
                         class="charlie-close"
-                        aria-label="Cerrar asistente">
-                    <i class="bi bi-x-lg"></i>
+                        aria-label="Cerrar ventana de Charlie">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
-
             </header>
 
-            <!-- Historial de mensajes -->
             <div id="charlie-messages"
-                 class="charlie-messages">
-
+                 class="charlie-messages"
+                 role="log"
+                 aria-live="polite"
+                 aria-relevant="additions text"
+                 aria-label="Conversación con Charlie">
                 <div class="charlie-loading">
+                    <span class="charlie-loading-spinner" aria-hidden="true"></span>
                     Cargando conversación...
                 </div>
-
             </div>
 
-            <!-- Área para escribir mensajes -->
-            <footer class="charlie-input-area">
+            <footer class="charlie-composer">
+                <div class="charlie-input-area">
+                    <input type="text"
+                           id="charlie-input"
+                           placeholder="Escribe tu mensaje..."
+                           autocomplete="off"
+                           maxlength="4000"
+                           aria-label="Escribe un mensaje para Charlie" />
 
-                <input type="text"
-                       id="charlie-input"
-                       placeholder="Escribe un mensaje..."
-                       autocomplete="off"
-                       maxlength="4000" />
-
-                <button type="button"
-                        id="charlie-send"
-                        aria-label="Enviar mensaje">
-                    <i class="bi bi-send-fill"></i>
-                </button>
-
+                    <button type="button"
+                            id="charlie-send"
+                            aria-label="Enviar mensaje"
+                            title="Enviar mensaje">
+                        <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="charlie-disclaimer">
+                    Charlie puede cometer errores. Comprueba la información importante.
+                </div>
             </footer>
-
         </section>
 
-        <!-- Token antifalsificación -->
         <form id="charlie-antiforgery" class="d-none">
             @Html.AntiForgeryToken()
         </form>
-
     </div>
 }

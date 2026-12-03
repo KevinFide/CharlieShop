@@ -64,6 +64,11 @@ builder.Services.AddScoped<RespaldoTools>();
 // Reportes.
 builder.Services.AddScoped<ReportesTools>();
 
+// Consultas dinámicas de Charlie.
+builder.Services.AddScoped<DatabaseSchemaService>();
+builder.Services.AddScoped<SqlQueryValidator>();
+builder.Services.AddScoped<DynamicQueryService>();
+
 var app = builder.Build();
 
 // Configuración regional de Costa Rica.

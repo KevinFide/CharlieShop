@@ -160,6 +160,22 @@ namespace CharlieShop.Services.Tools
                 new { IdCliente = idCliente }
             );
         }
+        public async Task<int> ContarClientesAsync(bool? estado = null)
+        {
+            using var connection = _dbConnection.CreateConnection();
+
+            const string sql = """
+                SELECT COUNT(*)
+                FROM cliente
+                WHERE (@Estado IS NULL OR estado = @Estado);
+                """;
+
+            return await connection.ExecuteScalarAsync<int>(
+                sql,
+                new { Estado = estado }
+            );
+        }
+
         public async Task<object> ConsultarResumenClientesAsync()
         {
             using var connection = _dbConnection.CreateConnection();

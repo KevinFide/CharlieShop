@@ -19,9 +19,16 @@ namespace CharlieShop.Controllers
 
         private int ObtenerUsuarioId()
         {
-            return int.Parse(
-                User.FindFirstValue(ClaimTypes.NameIdentifier)!
-            );
+            string? usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(usuarioIdClaim, out int usuarioId))
+            {
+                throw new UnauthorizedAccessException(
+                    "No se pudo identificar al usuario autenticado."
+                );
+            }
+
+            return usuarioId;
         }
 
         public IActionResult Index()
@@ -51,7 +58,8 @@ namespace CharlieShop.Controllers
             [FromBody] AsistenteRequest request)
         {
             if (request == null ||
-                string.IsNullOrWhiteSpace(request.Mensaje))
+                string.IsNullOrWhiteSpace(request.Mensaje) ||
+                request.ConversacionId <= 0)
             {
                 return BadRequest(new
                 {
@@ -62,13 +70,10 @@ namespace CharlieShop.Controllers
 
             int usuarioId = ObtenerUsuarioId();
 
-            int conversacionId =
-                await _conversationService.CrearConversacionAsync(usuarioId);
-
             var resultado = await _conversationService.EnviarMensajeAsync(
-                conversacionId,
+                request.ConversacionId,
                 usuarioId,
-                request.Mensaje
+                request.Mensaje.Trim()
             );
 
             if (!resultado.Exito)
@@ -80,19 +85,69 @@ namespace CharlieShop.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ObtenerHistorial()
+        public async Task<IActionResult> ObtenerHistorial(int conversacionId)
         {
+            if (conversacionId <= 0)
+            {
+                return BadRequest(new
+                {
+                    exito = false,
+                    error = "Identificador de conversación inválido."
+                });
+            }
+
             int usuarioId = ObtenerUsuarioId();
 
-            int conversacionId =
-                await _conversationService.CrearConversacionAsync(usuarioId);
+            try
+            {
+                var historial = await _conversationService.ObtenerHistorialAsync(
+                    conversacionId,
+                    usuarioId
+                );
 
-            var historial = await _conversationService.ObtenerHistorialAsync(
+                return Ok(historial);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EliminarConversacion(int conversacionId)
+        {
+            if (conversacionId <= 0)
+            {
+                return BadRequest(new
+                {
+                    exito = false,
+                    error = "Identificador de conversación inválido."
+                });
+            }
+
+            int usuarioId = ObtenerUsuarioId();
+
+            bool eliminada = await _conversationService.EliminarConversacionAsync(
                 conversacionId,
                 usuarioId
             );
 
-            return Ok(historial);
+            if (!eliminada)
+            {
+                return NotFound(new
+                {
+                    exito = false,
+                    error = "La conversación no existe o no tienes permiso para eliminarla."
+                });
+            }
+
+            return Ok(new
+            {
+                exito = true,
+                conversacionId,
+                mensaje = "La conversación se eliminó correctamente."
+            });
         }
 
         [HttpGet]

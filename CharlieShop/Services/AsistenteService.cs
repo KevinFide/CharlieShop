@@ -167,13 +167,92 @@ namespace CharlieShop.Services
             );
         }
 
+        // Genera una consulta SQL de solo lectura a partir del esquema autorizado.
+        // La consulta nunca se ejecuta desde este servicio.
+        public async Task<AsistenteResponse> GenerarConsultaSqlAsync(
+            IEnumerable<Mensaje> historial,
+            string esquemaAutorizado)
+        {
+            if (string.IsNullOrWhiteSpace(esquemaAutorizado))
+            {
+                return new AsistenteResponse
+                {
+                    Exito = false,
+                    Error = "No se recibió el esquema autorizado de la base de datos."
+                };
+            }
+
+            var instrucciones = """
+
+                Eres el generador de consultas SQL de Charlie Shop.
+                Tu única tarea es convertir la pregunta del usuario en UNA consulta PostgreSQL de solo lectura.
+
+                REGLAS OBLIGATORIAS:
+                - Devuelve exclusivamente un objeto JSON con la propiedad "sql".
+                - Genera únicamente una instrucción SELECT.
+                - No generes INSERT, UPDATE, DELETE, DROP, ALTER, TRUNCATE, CREATE ni ninguna operación de escritura.
+                - No utilices WITH, UNION, INTERSECT, EXCEPT, funciones administrativas ni acceso a esquemas del sistema.
+                - Puedes utilizar JOIN, LEFT JOIN, GROUP BY, HAVING, CASE, ORDER BY y subconsultas simples cuando sean necesarias.
+                - Antes de generar SQL, identifica mentalmente qué métrica solicita el usuario, cuál es la tabla principal y qué relaciones son necesarias.
+                - Evita unir tablas de detalle que multipliquen importes o cantidades; agrega primero al nivel correcto o utiliza COUNT(DISTINCT ...) cuando corresponda.
+                - Para productos más vendidos, utiliza detalle_venta agrupado por producto_id y suma detalle_venta.cantidad.
+                - Para ingresos por producto, utiliza detalle_venta.subtotal agrupado por producto_id; no sumes venta.total_neto por cada línea de detalle.
+                - Para total vendido, utiliza venta.total_neto y filtra por el estado de venta solo si el usuario lo solicita o el esquema/pregunta lo exige.
+                - Para comparar períodos, utiliza los límites de fecha indicados por el usuario y no inventes fechas.
+                - Si se solicita una clasificación o ranking, ordena por la métrica calculada y devuelve solo los primeros resultados solicitados; si no se indica cantidad, utiliza 10.
+                - Si la pregunta requiere datos de varias áreas, realiza los JOIN necesarios usando exclusivamente las relaciones autorizadas.
+                - Si falta un dato necesario o la pregunta es ambigua, devuelve sql como cadena vacía en lugar de asumir.
+                - Utiliza exclusivamente las tablas y columnas indicadas en el esquema autorizado.
+                - Usa siempre nombres de tablas y columnas reales.
+                - No inventes columnas, relaciones, valores ni datos.
+                - No consultes las tablas conversacion ni mensaje.
+                - No consultes hashes, credenciales ni información excluida del esquema.
+                - Para relacionar tablas utiliza únicamente las relaciones proporcionadas.
+                - Si la pregunta no puede responderse con el esquema disponible, devuelve sql como cadena vacía.
+                - No agregues explicaciones, comentarios SQL, Markdown ni bloques de código.
+                - Para preguntas de conteo, utiliza COUNT(*) directamente en PostgreSQL.
+                - Para preguntas de promedio, utiliza AVG(campo) directamente en PostgreSQL.
+                - Para preguntas de sumas, utiliza SUM(campo) directamente en PostgreSQL.
+                - Para preguntas de máximo o mínimo, utiliza MAX(campo) o MIN(campo).
+                - NUNCA devuelvas una lista de registros para que otro modelo calcule un promedio, suma o conteo.
+                - Las operaciones matemáticas solicitadas deben ejecutarse dentro de PostgreSQL.
+                - No utilices LIMIT en consultas que devuelvan un único resultado agregado.
+                - Utiliza LIMIT 100 únicamente cuando la pregunta solicite una lista de registros.
+                - Si el usuario pregunta por el promedio del precio de productos activos, genera exactamente una consulta equivalente a:
+                  SELECT AVG(precio_venta) AS promedio FROM producto WHERE estado = TRUE;
+                - Si el usuario pregunta cuántos productos activos existen, genera:
+                  SELECT COUNT(*) AS cantidad FROM producto WHERE estado = TRUE;
+                - Para dinero utiliza los campos monetarios existentes. No sumes simultáneamente totales y subtotales de una misma venta.
+                - Recuerda que Charlie Shop utiliza colones costarricenses, pero no agregues símbolos de moneda a los valores SQL.
+                - Ejemplo de conteo: SELECT COUNT(*) AS cantidad FROM producto WHERE estado = TRUE;
+                - Ejemplo de promedio: SELECT AVG(precio_venta) AS promedio FROM producto WHERE estado = TRUE;
+                - Ejemplo de ranking: SELECT p.id_producto, p.nombre, SUM(dv.cantidad) AS unidades_vendidas FROM detalle_venta dv JOIN producto p ON p.id_producto = dv.producto_id GROUP BY p.id_producto, p.nombre ORDER BY unidades_vendidas DESC LIMIT 10;
+
+                ESQUEMA AUTORIZADO:
+                """ + "\n\n" + esquemaAutorizado;
+
+            var historialReciente = historial
+                .Where(m =>
+                    string.Equals(m.Rol, "user", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(m.Rol, "assistant", StringComparison.OrdinalIgnoreCase))
+                .TakeLast(8)
+                .ToList();
+
+            return await EnviarMensajeConInstruccionesAsync(
+                historialReciente,
+                instrucciones,
+                exigirJson: true,
+                formatoSql: true,
+                usarRazonamiento: true
+            );
+        }
+
         // Interpretación estructurada de la solicitud.
         public async Task<AsistenteResponse> InterpretarSolicitudAsync(
             IEnumerable<Mensaje> historial,
             string instrucciones)
         {
             var instruccionesInterpretacion = """
-                /no_think
 
                 Eres el componente de interpretación de Charlie Shop.
 
@@ -194,29 +273,26 @@ namespace CharlieShop.Services
                 - Utiliza únicamente las acciones permitidas.
                 """ + "\n\n" + instrucciones;
 
-            // La intención se determina a partir del mensaje más reciente.
-            // No se envía todo el historial porque preguntas anteriores
-            // pueden contaminar la selección de una herramienta distinta.
-            // El contexto de seguimiento se incorporará de forma controlada
-            // cuando el mensaje actual dependa explícitamente de una referencia.
-            var ultimoMensajeUsuario = historial
-                .LastOrDefault(m => string.Equals(
-                    m.Rol,
-                    "user",
-                    StringComparison.OrdinalIgnoreCase));
-
-            var historialInterpretacion = ultimoMensajeUsuario == null
-                ? Enumerable.Empty<Mensaje>()
-                : new[] { ultimoMensajeUsuario };
+            // Se utiliza una ventana limitada del historial reciente para
+            // resolver referencias de seguimiento sin arrastrar conversaciones
+            // antiguas que puedan desviar la selección de la herramienta.
+            var historialInterpretacion = historial
+                .Where(m =>
+                    string.Equals(m.Rol, "user", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(m.Rol, "assistant", StringComparison.OrdinalIgnoreCase))
+                .TakeLast(12)
+                .ToList();
 
             var instruccionesActuales = instruccionesInterpretacion + """
 
                 REGLA PRIORITARIA DEL MENSAJE ACTUAL:
                 - Selecciona la herramienta exclusivamente para responder
                   al último mensaje del usuario que recibiste.
-                - No reutilices la intención de preguntas anteriores.
-                - No continúes una consulta anterior salvo que el mensaje actual
-                  sea claramente una pregunta de seguimiento que dependa de ella.
+                - La última pregunta del usuario determina la intención principal.
+                - Utiliza mensajes anteriores únicamente para resolver referencias
+                  explícitas o preguntas de seguimiento del mensaje actual.
+                - No reutilices una intención anterior cuando el usuario haya
+                  iniciado claramente una consulta diferente.
                 - Si el mensaje actual solicita usuarios, no selecciones herramientas
                   de inventario, ventas, productos ni otras áreas.
                 - Si solicita ventas, selecciona una herramienta de ventas.
@@ -227,7 +303,8 @@ namespace CharlieShop.Services
             return await EnviarMensajeConInstruccionesAsync(
                 historialInterpretacion,
                 instruccionesActuales,
-                exigirJson: true
+                exigirJson: true,
+                usarRazonamiento: true
             );
         }
 
@@ -236,7 +313,9 @@ namespace CharlieShop.Services
             EnviarMensajeConInstruccionesAsync(
                 IEnumerable<Mensaje> historial,
                 string instrucciones,
-                bool exigirJson = false)
+                bool exigirJson = false,
+                bool formatoSql = false,
+                bool usarRazonamiento = false)
         {
             try
             {
@@ -261,7 +340,7 @@ namespace CharlieShop.Services
                 {
                     ["model"] = "qwen3:4b",
                     ["stream"] = false,
-                    ["think"] = false,
+                    ["think"] = usarRazonamiento,
                     ["messages"] = mensajes,
                     ["options"] = new
                     {
@@ -269,7 +348,20 @@ namespace CharlieShop.Services
                     }
                 };
 
-                if (exigirJson)
+                if (formatoSql)
+                {
+                    solicitud["format"] = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            sql = new { type = "string" }
+                        },
+                        required = new[] { "sql" },
+                        additionalProperties = false
+                    };
+                }
+                else if (exigirJson)
                 {
                     // JSON Schema: restringe la salida a las propiedades
                     // y tipos que AsistenteConversationService puede procesar.
@@ -298,7 +390,7 @@ namespace CharlieShop.Services
                                     "respaldos_buscar", "respaldo_detalle", "respaldos_recientes", "respaldos_resumen",
                                     "reporte_ventas", "reporte_clientes", "reporte_cuentas",
                                     "reporte_inventario", "reporte_productos_vendidos",
-                                    "aclarar", "general"
+                                    "consulta_dinamica", "aclarar", "general"
                                 }
                             },
                             criterio = new { type = new[] { "string", "null" } },
@@ -344,6 +436,25 @@ namespace CharlieShop.Services
                     .GetProperty("content")
                     .GetString();
 
+                if (formatoSql && !string.IsNullOrWhiteSpace(textoRespuesta))
+                {
+                    try
+                    {
+                        using var jsonSql = JsonDocument.Parse(textoRespuesta);
+                        textoRespuesta = jsonSql.RootElement
+                            .GetProperty("sql")
+                            .GetString();
+                    }
+                    catch (Exception)
+                    {
+                        return new AsistenteResponse
+                        {
+                            Exito = false,
+                            Error = "Ollama no devolvió el formato JSON esperado para la consulta SQL."
+                        };
+                    }
+                }
+
                 if (!string.IsNullOrWhiteSpace(textoRespuesta))
                 {
                     // Eliminar bloques de razonamiento.
@@ -387,13 +498,12 @@ namespace CharlieShop.Services
                         : textoRespuesta
                 };
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
                 return new AsistenteResponse
                 {
                     Exito = false,
-                    Error = "No fue posible conectar con Ollama: " +
-                            ex.Message
+                    Error = "No fue posible conectar con Ollama. Verifica que el servicio esté activo y que la dirección configurada sea correcta."
                 };
             }
             catch (TaskCanceledException)
@@ -404,13 +514,12 @@ namespace CharlieShop.Services
                     Error = "La solicitud tardó demasiado tiempo."
                 };
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return new AsistenteResponse
                 {
                     Exito = false,
-                    Error = "Error al procesar la respuesta de Ollama: " +
-                            ex.Message
+                    Error = "Ocurrió un error al procesar la respuesta de Ollama."
                 };
             }
         }
