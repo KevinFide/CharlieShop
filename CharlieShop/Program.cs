@@ -1,34 +1,68 @@
-
-using System.Globalization;
 using CharlieShop.Data;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Localization;
 using CharlieShop.Models;
 using CharlieShop.Services;
+using CharlieShop.Services.Tools;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Localization;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Base de datos y repositorios.
 builder.Services.AddScoped<DbConnection>();
+builder.Services.AddScoped<AsistenteRepository>();
 
+// Correo electrónico.
 builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings"));
 
 builder.Services.AddScoped<EmailService>();
 
+// Autenticación y autorización.
 builder.Services.AddAuthentication(
     CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/AccessDenied";
-
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
     });
 
 builder.Services.AddAuthorization();
 
+// MVC.
 builder.Services.AddControllersWithViews();
+
+// Ollama y asistente.
+builder.Services.AddHttpClient<AsistenteService>(client =>
+{
+    client.BaseAddress = new Uri("http://localhost:11434/");
+    client.Timeout = TimeSpan.FromMinutes(3);
+});
+
+builder.Services.AddScoped<AsistenteConversationService>();
+
+// Herramientas de productos e inventario.
+builder.Services.AddScoped<ProductoTools>();
+builder.Services.AddScoped<InventarioTools>();
+builder.Services.AddScoped<MovimientoInventarioTools>();
+
+// Herramientas de ventas y clientes.
+builder.Services.AddScoped<VentaTools>();
+builder.Services.AddScoped<ClienteTools>();
+
+// Herramientas de cuentas por cobrar y pagos.
+builder.Services.AddScoped<CuentaPorCobrarTools>();
+builder.Services.AddScoped<PagoTools>();
+
+// Herramientas administrativas.
+builder.Services.AddScoped<NotificacionTools>();
+builder.Services.AddScoped<UsuarioTools>();
+builder.Services.AddScoped<RespaldoTools>();
+
+// Reportes.
+builder.Services.AddScoped<ReportesTools>();
 
 var app = builder.Build();
 
@@ -49,7 +83,6 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseStaticFiles();
 
 app.UseRouting();

@@ -50,6 +50,8 @@
           href="~/css/homepage.css"
           asp-append-version="true" />
 
+    <link rel="stylesheet" href="~/css/charlie-chat.css" asp-append-version="true" />
+
 
     <!-- =====================================================
          ESTILOS DEL MENÚ DE USUARIO
@@ -1192,11 +1194,14 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
+    <partial name="_CharlieChat" />
+    <script src="~/js/charlie-chat.js" asp-append-version="true"></script>
 
     <!-- =========================================================
          SCRIPTS ESPECÍFICOS DE CADA VISTA
          ========================================================= -->
     @await RenderSectionAsync("Scripts", required: false)
+
 
 </body>
 

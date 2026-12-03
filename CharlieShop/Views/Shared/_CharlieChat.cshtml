@@ -1,0 +1,83 @@
+﻿
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div id="charlie-widget"
+         data-history-url="@Url.Action("ObtenerHistorial", "Asistente")"
+         data-send-url="@Url.Action("EnviarMensaje", "Asistente")">
+
+        <!-- Botón flotante -->
+        <button type="button"
+                id="charlie-toggle"
+                class="charlie-toggle"
+                aria-label="Abrir asistente Charlie"
+                aria-expanded="false">
+            <i class="bi bi-robot"></i>
+        </button>
+
+        <!-- Ventana del chatbot -->
+        <section id="charlie-panel"
+                 class="charlie-panel"
+                 aria-label="Asistente virtual Charlie"
+                 aria-hidden="true">
+
+            <!-- Encabezado -->
+            <header class="charlie-header">
+
+                <div class="charlie-header-avatar">
+                    <i class="bi bi-robot"></i>
+                </div>
+
+                <div class="charlie-header-info">
+                    <strong>Charlie</strong>
+
+                    <small>
+                        <span class="charlie-online-dot"></span>
+                        Asistente virtual
+                    </small>
+                </div>
+
+                <button type="button"
+                        id="charlie-close"
+                        class="charlie-close"
+                        aria-label="Cerrar asistente">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+
+            </header>
+
+            <!-- Historial de mensajes -->
+            <div id="charlie-messages"
+                 class="charlie-messages">
+
+                <div class="charlie-loading">
+                    Cargando conversación...
+                </div>
+
+            </div>
+
+            <!-- Área para escribir mensajes -->
+            <footer class="charlie-input-area">
+
+                <input type="text"
+                       id="charlie-input"
+                       placeholder="Escribe un mensaje..."
+                       autocomplete="off"
+                       maxlength="4000" />
+
+                <button type="button"
+                        id="charlie-send"
+                        aria-label="Enviar mensaje">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+
+            </footer>
+
+        </section>
+
+        <!-- Token antifalsificación -->
+        <form id="charlie-antiforgery" class="d-none">
+            @Html.AntiForgeryToken()
+        </form>
+
+    </div>
+}
