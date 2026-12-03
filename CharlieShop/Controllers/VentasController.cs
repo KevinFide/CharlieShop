@@ -1,4 +1,5 @@
-﻿using System.Data;
+﻿
+using System.Data;
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -96,6 +97,7 @@ namespace CharlieShop.Controllers
         }
 
         // GET: /Ventas/Detalle/1
+        // La ruta sigue utilizando el ID interno de la venta.
         [HttpGet]
         public IActionResult Detalle(int id)
         {
@@ -115,6 +117,7 @@ namespace CharlieShop.Controllers
                     @"
                     SELECT
                         v.id_venta AS IdVenta,
+                        v.codigo_venta AS CodigoVenta,
                         v.fecha AS Fecha,
                         NULLIF(
                             BTRIM(
@@ -631,10 +634,28 @@ namespace CharlieShop.Controllers
                     return RedirectToAction(nameof(Crear));
                 }
 
+                // Obtener el código comercial usando el ID interno devuelto
+                // por el procedimiento almacenado.
+                string codigoVenta = connection.ExecuteScalar<string>(
+                    @"
+                    SELECT codigo_venta
+                    FROM venta
+                    WHERE id_venta = @IdVenta;
+                    ",
+                    new { IdVenta = idVenta.Value }
+                ) ?? string.Empty;
+
+                if (string.IsNullOrWhiteSpace(codigoVenta))
+                {
+                    throw new InvalidOperationException(
+                        "La venta se registró, pero no fue posible obtener su código comercial."
+                    );
+                }
+
                 TempData["VentaExitosa"] =
                     model.FormaPago == "CREDITO"
-                        ? $"La venta a crédito #{idVenta.Value} se registró correctamente y se creó su cuenta por cobrar."
-                        : $"La venta #{idVenta.Value} se registró correctamente.";
+                        ? $"La venta a crédito #{codigoVenta} se registró correctamente y se creó su cuenta por cobrar."
+                        : $"La venta #{codigoVenta} se registró correctamente.";
 
                 TempData["IdVenta"] = idVenta.Value;
 
@@ -670,7 +691,6 @@ namespace CharlieShop.Controllers
 
                 return RedirectToAction(nameof(Crear));
             }
-
         }
 
         // =====================================================
@@ -708,10 +728,21 @@ namespace CharlieShop.Controllers
                     "El cliente no tiene un correo electrónico registrado."
                 );
 
-            int numeroVenta = ObtenerEntero(venta, "IdVenta");
+            // IdVenta sigue siendo el identificador interno.
+            // CodigoVenta es el número comercial que verá el cliente.
+            string codigoVenta = ObtenerTexto(venta, "CodigoVenta");
+
+            if (string.IsNullOrWhiteSpace(codigoVenta))
+            {
+                throw new InvalidOperationException(
+                    "No se encontró el código comercial de la venta."
+                );
+            }
+
             string nombreCliente = WebUtility.HtmlEncode(
                 ObtenerTexto(venta, "NombreCliente")
             );
+
             string formaPago = ObtenerTexto(venta, "FormaPago").ToUpperInvariant();
 
             decimal subtotal = ObtenerDecimal(venta, "Subtotal");
@@ -742,9 +773,11 @@ namespace CharlieShop.Controllers
                     string codigo = WebUtility.HtmlEncode(
                         ObtenerTexto(producto, "CodigoProducto")
                     );
+
                     string nombre = WebUtility.HtmlEncode(
                         ObtenerTexto(producto, "NombreProducto")
                     );
+
                     decimal cantidad = ObtenerDecimal(producto, "Cantidad");
                     decimal precio = ObtenerDecimal(producto, "PrecioUnitario");
                     decimal descuentoProducto = ObtenerDecimal(producto, "Descuento");
@@ -805,7 +838,7 @@ namespace CharlieShop.Controllers
                             <p>Gracias por tu compra. A continuación encontrarás el comprobante con el detalle de tu pedido.</p>
 
                             <div style="padding:14px;background:#f5f5f5;border-radius:8px;margin:20px 0;">
-                                <p style="margin:6px 0;">Número de venta: <strong>#{numeroVenta}</strong></p>
+                                <p style="margin:6px 0;">Número de venta: <strong>#{codigoVenta}</strong></p>
                                 <p style="margin:6px 0;">Fecha: <strong>{fecha:dd/MM/yyyy HH:mm}</strong></p>
                                 <p style="margin:6px 0;">Forma de pago: <strong>{(esCredito ? "Crédito" : "Contado")}</strong></p>
                             </div>
@@ -851,8 +884,8 @@ namespace CharlieShop.Controllers
                 """;
 
             string asunto = esCredito
-                ? $"Charlie Shop - Compra a crédito #{numeroVenta}"
-                : $"Charlie Shop - Comprobante de compra #{numeroVenta}";
+                ? $"Charlie Shop - Compra a crédito #{codigoVenta}"
+                : $"Charlie Shop - Comprobante de compra #{codigoVenta}";
 
             await _emailService.SendAsync(email, asunto, cuerpoCorreo);
         }

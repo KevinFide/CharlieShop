@@ -7,6 +7,8 @@ namespace CharlieShop.Models
     {
         public int IdVenta { get; set; }
 
+        public string CodigoVenta { get; set; } = string.Empty;
+
         public DateTime Fecha { get; set; }
 
         public string? NombreCliente { get; set; }
