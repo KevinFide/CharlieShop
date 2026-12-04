@@ -1146,6 +1146,98 @@
                 padding: 12px
             }
         }
+
+        /* Paginación del directorio de clientes */
+        .clients-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 14px 16px;
+            border: 1px solid #e9edf3;
+            border-top: 0;
+            border-radius: 0 0 11px 11px;
+            color: #7b8490;
+            font-size: 12px;
+        }
+
+        .clients-pagination-info {
+            white-space: nowrap;
+        }
+
+        .clients-pagination-controls {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .clients-page-size {
+            height: 34px;
+            min-width: 66px;
+            padding: 0 9px;
+            border: 1px solid #dfe3e8;
+            border-radius: 7px;
+            background: #fff;
+            color: #343a40;
+            font-size: 12px;
+        }
+
+        .clients-page-buttons {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            margin-left: 4px;
+        }
+
+        .clients-page-btn {
+            min-width: 32px;
+            height: 32px;
+            padding: 0 9px;
+            border: 1px solid #dfe3e8;
+            background: #fff;
+            color: #444;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+            .clients-page-btn:first-child {
+                border-radius: 7px 0 0 7px;
+            }
+
+            .clients-page-btn:last-child {
+                border-radius: 0 7px 7px 0;
+            }
+
+            .clients-page-btn.active {
+                border-color: #171717;
+                background: #171717;
+                color: #fff;
+            }
+
+            .clients-page-btn:disabled {
+                background: #f1f2f4;
+                color: #b7bdc5;
+                cursor: not-allowed;
+            }
+
+            .clients-page-btn:hover:not(:disabled):not(.active) {
+                background: #f5f6f8;
+            }
+
+        @@media (max-width: 640px) {
+            .clients-pagination {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .clients-pagination-controls {
+                justify-content: flex-start;
+                width: 100%;
+            }
+        }
+
     </style>
 }
 
@@ -1690,7 +1782,7 @@
 @if (Model.Clientes.Any())
 {
     <div class="report-table-wrap">
-        <table class="report-table">
+        <table class="report-table" id="directorioClientesTable">
             <thead><tr><th>Cliente</th><th>Identificación</th><th>Contacto</th><th>Compras</th><th>Total comprado</th><th>Saldo pendiente</th></tr></thead>
             <tbody>
                 @foreach (var item in Model.Clientes)
@@ -1699,6 +1791,22 @@
                 }
             </tbody>
         </table>
+    </div>
+
+    <div class="clients-pagination" id="directorioClientesPagination">
+        <div class="clients-pagination-info" id="clientesPaginationInfo">
+            Mostrando 0–0 de 0 clientes
+        </div>
+        <div class="clients-pagination-controls">
+            <label for="clientesPageSize">Mostrar</label>
+            <select id="clientesPageSize" class="clients-page-size" aria-label="Clientes por página">
+                <option value="10" selected>10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+            </select>
+            <span>por página</span>
+            <div class="clients-page-buttons" id="clientesPageButtons"></div>
+        </div>
     </div>
 }
 else
@@ -1713,6 +1821,72 @@ else
 </div>
 
 @section Scripts {
+    <script>
+        (function () {
+            const table = document.getElementById('directorioClientesTable');
+            const info = document.getElementById('clientesPaginationInfo');
+            const buttons = document.getElementById('clientesPageButtons');
+            const pageSizeSelect = document.getElementById('clientesPageSize');
+
+            if (!table || !info || !buttons || !pageSizeSelect) return;
+
+            const rows = Array.from(table.querySelectorAll('tbody tr'));
+            let currentPage = 1;
+            let pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+
+            function addPageButton(label, page, active, disabled) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'clients-page-btn' + (active ? ' active' : '');
+                button.textContent = label;
+                button.disabled = disabled;
+
+                if (active) button.setAttribute('aria-current', 'page');
+
+                if (!disabled && !active) {
+                    button.addEventListener('click', function () {
+                        currentPage = page;
+                        renderPagination();
+                    });
+                }
+
+                buttons.appendChild(button);
+            }
+
+            function renderPagination() {
+                const total = rows.length;
+                const totalPages = Math.max(1, Math.ceil(total / pageSize));
+                currentPage = Math.min(currentPage, totalPages);
+
+                const start = total === 0 ? 0 : (currentPage - 1) * pageSize;
+                const end = Math.min(start + pageSize, total);
+
+                rows.forEach(row => row.style.display = 'none');
+                rows.slice(start, end).forEach(row => row.style.display = '');
+
+                info.textContent =
+                    `Mostrando ${total === 0 ? 0 : start + 1}–${end} de ${total} clientes`;
+
+                buttons.innerHTML = '';
+                addPageButton('«', currentPage - 1, false, currentPage === 1);
+
+                for (let page = 1; page <= totalPages; page++) {
+                    addPageButton(String(page), page, page === currentPage, false);
+                }
+
+                addPageButton('»', currentPage + 1, false, currentPage === totalPages);
+            }
+
+            pageSizeSelect.addEventListener('change', function () {
+                pageSize = parseInt(this.value, 10) || 10;
+                currentPage = 1;
+                renderPagination();
+            });
+
+            renderPagination();
+        })();
+    </script>
+
     <script>
         (function () {
             const form = document.getElementById('analysisFilter');
@@ -1776,13 +1950,13 @@ else
                 const pager = document.createElement('div');
                 pager.className = 'report-pagination';
                 pager.innerHTML = `
-                                            <div class="pagination-info" aria-live="polite"></div>
-                                            <div class="page-size"><label for="reportPageSize${tableIndex}">Filas:</label>
-                                                <select id="reportPageSize${tableIndex}" aria-label="Filas por página">
-                                                    <option value="10" selected>10</option><option value="25">25</option><option value="50">50</option>
-                                                </select>
-                                            </div>
-                                            <div class="pagination-controls" aria-label="Paginación"></div>`;
+                                                    <div class="pagination-info" aria-live="polite"></div>
+                                                    <div class="page-size"><label for="reportPageSize${tableIndex}">Filas:</label>
+                                                        <select id="reportPageSize${tableIndex}" aria-label="Filas por página">
+                                                            <option value="10" selected>10</option><option value="25">25</option><option value="50">50</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="pagination-controls" aria-label="Paginación"></div>`;
                 wrapper.insertAdjacentElement('afterend', pager);
 
                 const info = pager.querySelector('.pagination-info');
