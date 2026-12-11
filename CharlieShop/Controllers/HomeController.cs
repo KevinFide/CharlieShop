@@ -86,7 +86,7 @@ namespace CharlieShop.Controllers
                     .Take(5)
                     .Select(v => new
                     {
-                        Titulo = $"Venta #{v.IdVenta}",
+                        Titulo = $"Venta #VEN{v.IdVenta:D6}",
                         Descripcion = $"{v.Cliente} · {v.TotalNeto.ToString("C", new System.Globalization.CultureInfo("es-CR"))}",
                         Fecha = v.Fecha.ToString("dd/MM/yyyy HH:mm")
                     })

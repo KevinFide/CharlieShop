@@ -513,7 +513,7 @@
                             {
                                 var estadoClass = venta.Estado == "FINALIZADA" ? "status-finalizada" : venta.Estado == "EN_PROCESO" ? "status-proceso" : "";
                                 <tr>
-                                    <td class="sale-id">#@venta.IdVenta</td>
+                                    <td class="sale-id">#VEN@(venta.IdVenta.ToString("D6"))</td>
                                     <td>@venta.Cliente</td>
                                     <td>@venta.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
                                     <td class="fw-semibold">@venta.TotalNeto.ToString("C2", new System.Globalization.CultureInfo("es-CR"))</td>

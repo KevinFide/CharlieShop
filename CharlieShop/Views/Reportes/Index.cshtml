@@ -1585,7 +1585,7 @@
                             <tbody>
                                 @foreach (var item in Model.Ventas)
                                 {
-                                    <tr><td class="report-primary">#@item.IdVenta</td><td>@item.Fecha.ToString("dd/MM/yyyy HH:mm")</td><td>@item.Cliente</td><td>@item.FormaPago</td><td class="fw-semibold">@item.TotalNeto.ToString("C2", cr)</td><td><span class="report-badge @(item.Estado == "FINALIZADA" ? "badge-good" : "badge-warning")">@item.Estado.Replace("_", " ")</span></td></tr>
+                                    <tr><td class="report-primary">#VEN@(item.IdVenta.ToString("D6"))</td><td>@item.Fecha.ToString("dd/MM/yyyy HH:mm")</td><td>@item.Cliente</td><td>@item.FormaPago</td><td class="fw-semibold">@item.TotalNeto.ToString("C2", cr)</td><td><span class="report-badge @(item.Estado == "FINALIZADA" ? "badge-good" : "badge-warning")">@item.Estado.Replace("_", " ")</span></td></tr>
                                 }
                             </tbody>
                         </table>
@@ -1733,7 +1733,7 @@
                             <tr>
                                 <td class="report-primary">#@item.IdCuenta</td>
                                 <td>@item.Cliente</td>
-                                <td>#@item.IdVenta</td>
+                                <td>#VEN@(item.IdVenta.ToString("D6"))</td>
                                 <td>
                                     @item.FechaVencimiento.ToString("dd/MM/yyyy") @if(item.DiasVencida>0){
                                     <div class="report-muted">@item.DiasVencida día(s) vencida</div>
@@ -1950,13 +1950,13 @@ else
                 const pager = document.createElement('div');
                 pager.className = 'report-pagination';
                 pager.innerHTML = `
-                                                    <div class="pagination-info" aria-live="polite"></div>
-                                                    <div class="page-size"><label for="reportPageSize${tableIndex}">Filas:</label>
-                                                        <select id="reportPageSize${tableIndex}" aria-label="Filas por página">
-                                                            <option value="10" selected>10</option><option value="25">25</option><option value="50">50</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="pagination-controls" aria-label="Paginación"></div>`;
+                                                            <div class="pagination-info" aria-live="polite"></div>
+                                                            <div class="page-size"><label for="reportPageSize${tableIndex}">Filas:</label>
+                                                                <select id="reportPageSize${tableIndex}" aria-label="Filas por página">
+                                                                    <option value="10" selected>10</option><option value="25">25</option><option value="50">50</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="pagination-controls" aria-label="Paginación"></div>`;
                 wrapper.insertAdjacentElement('afterend', pager);
 
                 const info = pager.querySelector('.pagination-info');

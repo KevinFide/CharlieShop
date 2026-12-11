@@ -1,4 +1,4 @@
-﻿@if (User.Identity?.IsAuthenticated == true && ViewData["HideChatbotFab"] as bool? != true)
+﻿@if (User.Identity?.IsAuthenticated == true && User.IsInRole("ADMINISTRADOR") && ViewData["HideChatbotFab"] as bool? != true)
 {
     <style>
         /* Charlie Shop - tema negro minimalista */
