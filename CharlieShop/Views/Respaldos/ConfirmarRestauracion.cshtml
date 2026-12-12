@@ -1,0 +1,403 @@
+﻿@model CharlieShop.Models.BackupRecord
+
+@{
+    ViewData["Title"] = "Confirmar restauración";
+}
+
+<style>
+    .restore-page {
+        width: 100%;
+        min-height: calc(100vh - 62px);
+        padding: 22px clamp(18px, 2.2vw, 38px) 28px;
+        background: #f5f6f8;
+        color: #202124;
+        box-sizing: border-box;
+    }
+
+    .restore-shell {
+        width: 100%;
+        max-width: 1480px;
+        margin: 0 auto;
+    }
+
+    .restore-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin: 0 0 18px;
+    }
+
+    .restore-icon {
+        width: 48px;
+        height: 48px;
+        flex: 0 0 48px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        background: #17191c;
+        color: #fff;
+        font-size: 20px;
+        box-shadow: 0 4px 12px rgba(20, 25, 35, .12);
+    }
+
+    .restore-header h1 {
+        margin: 0;
+        font-size: clamp(22px, 2vw, 27px);
+        font-weight: 750;
+        letter-spacing: -.45px;
+    }
+
+    .restore-header p {
+        margin: 4px 0 0;
+        color: #737983;
+        font-size: 13px;
+    }
+
+    .restore-card {
+        width: 100%;
+        background: #fff;
+        border: 1px solid #e7e9ed;
+        border-radius: 15px;
+        box-shadow: 0 9px 28px rgba(25, 32, 45, .055);
+        overflow: hidden;
+    }
+
+    .restore-card-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 15px 22px;
+        border-bottom: 1px solid #edf0f2;
+        background: #fff;
+    }
+
+        .restore-card-head h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+    .restore-card-body {
+        padding: 20px 22px 21px;
+    }
+
+    .restore-warning {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 13px 17px;
+        border: 1px solid #f0d9a9;
+        background: #fff9ed;
+        border-radius: 11px;
+        color: #765719;
+        font-size: 12px;
+        line-height: 1.5;
+        margin-bottom: 17px;
+    }
+
+        .restore-warning i {
+            font-size: 19px;
+            flex: 0 0 auto;
+        }
+
+    .restore-detail {
+        height: 100%;
+        min-height: 72px;
+        padding: 12px 15px;
+        border: 1px solid #e9ecf0;
+        border-radius: 10px;
+        background: #fff;
+        box-sizing: border-box;
+    }
+
+    .restore-detail-label {
+        color: #858c96;
+        font-size: 9px;
+        font-weight: 750;
+        letter-spacing: .6px;
+        margin-bottom: 6px;
+    }
+
+    .restore-detail-value {
+        color: #252a30;
+        font-size: 12px;
+        font-weight: 650;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+        .restore-detail-value.text-success {
+            color: #198754 !important;
+        }
+
+    .restore-confirm {
+        padding: 13px 16px;
+        margin-top: 17px;
+        border: 1px solid #e5e8ec;
+        border-radius: 10px;
+        background: #f8f9fb;
+    }
+
+        .restore-confirm .form-check {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 0;
+            padding-left: 0;
+        }
+
+        .restore-confirm .form-check-input {
+            float: none;
+            flex: 0 0 auto;
+            margin: 3px 0 0;
+            cursor: pointer;
+        }
+
+        .restore-confirm .form-check-label {
+            color: #414750;
+            font-size: 12px;
+            line-height: 1.5;
+            cursor: pointer;
+        }
+
+    .restore-validation-message {
+        display: none;
+        margin-top: 9px;
+        color: #b4232c;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+        .restore-validation-message.is-visible {
+            display: block;
+        }
+
+    .restore-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 11px;
+        margin-top: 17px;
+    }
+
+    .restore-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 9px 17px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 650;
+        transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+
+        .restore-btn:active {
+            transform: translateY(1px);
+        }
+
+    .restore-btn-danger {
+        color: #fff;
+        background: #b9383e;
+        border: 1px solid #b9383e;
+        box-shadow: 0 4px 10px rgba(185, 56, 62, .13);
+    }
+
+        .restore-btn-danger:hover {
+            color: #fff;
+            background: #a12f35;
+            border-color: #a12f35;
+        }
+
+    .restore-btn-outline {
+        color: #343a40;
+        background: #fff;
+        border: 1px solid #d9dde2;
+    }
+
+        .restore-btn-outline:hover {
+            color: #20252b;
+            background: #f7f8fa;
+            border-color: #cbd1d8;
+        }
+
+    @@media (min-width: 1200px) {
+        .restore-details-grid > div:nth-child(-n+4) {
+            width: 25%;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .restore-page {
+            padding: 20px 14px 28px;
+        }
+
+        .restore-header {
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .restore-icon {
+            width: 44px;
+            height: 44px;
+            flex-basis: 44px;
+            border-radius: 12px;
+            font-size: 18px;
+        }
+
+        .restore-card-head {
+            padding: 14px 16px;
+        }
+
+        .restore-card-body {
+            padding: 16px;
+        }
+
+        .restore-warning {
+            align-items: flex-start;
+            padding: 12px;
+        }
+
+        .restore-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+
+            .restore-actions .btn {
+                width: 100%;
+            }
+    }
+</style>
+
+<div class="restore-page">
+    <div class="restore-shell">
+        <div class="restore-header">
+            <div class="restore-icon"><i class="bi bi-arrow-counterclockwise"></i></div>
+            <div>
+                <h1>Confirmar restauración</h1>
+                <p>Revisa la copia de seguridad antes de iniciar el proceso de recuperación.</p>
+            </div>
+        </div>
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i>@TempData["Error"]</div>
+        }
+
+        <div class="restore-card">
+            <div class="restore-card-head">
+                <h2><i class="bi bi-shield-exclamation me-2"></i>Verificación del respaldo seleccionado</h2>
+            </div>
+            <div class="restore-card-body">
+                <div class="restore-warning">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <div>
+                        <strong>Atención: esta operación reemplazará información actual.</strong><br />
+                        Al restaurar, los datos de negocio contenidos en la copia seleccionada reemplazarán los datos actuales de la base de datos. Antes de iniciar, el sistema debe generar un respaldo de seguridad del estado actual.
+                    </div>
+                </div>
+
+                <div class="row g-2 restore-details-grid">
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <div class="restore-detail">
+                            <div class="restore-detail-label">IDENTIFICADOR</div>
+                            <div class="restore-detail-value">#@Model.IdRespaldo</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <div class="restore-detail">
+                            <div class="restore-detail-label">FECHA DE GENERACIÓN</div>
+                            <div class="restore-detail-value">@Model.FechaHora.ToString("dd/MM/yyyy HH:mm")</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <div class="restore-detail">
+                            <div class="restore-detail-label">TIPO DE RESPALDO</div>
+                            <div class="restore-detail-value">@Model.Tipo</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <div class="restore-detail">
+                            <div class="restore-detail-label">ESTADO</div>
+                            <div class="restore-detail-value text-success"><i class="bi bi-check-circle-fill me-1"></i>@Model.Estado</div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="restore-detail">
+                            <div class="restore-detail-label">ARCHIVO</div>
+                            <div class="restore-detail-value">@Model.RutaArchivo</div>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.Observaciones))
+                    {
+                        <div class="col-12">
+                            <div class="restore-detail">
+                                <div class="restore-detail-label">OBSERVACIONES</div>
+                                <div class="restore-detail-value">@Model.Observaciones</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <form id="formRestaurar" asp-controller="Respaldos" asp-action="Restaurar" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.IdRespaldo" />
+
+                    <div class="restore-confirm">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="confirmarRestauracion" aria-describedby="mensajeConfirmacion" />
+                            <label class="form-check-label small" for="confirmarRestauracion">
+                                Confirmo que deseo restaurar esta copia de seguridad y entiendo que los datos actuales serán reemplazados.
+                            </label>
+                        </div>
+                        <div id="mensajeConfirmacion" class="restore-validation-message" role="alert" aria-live="polite">
+                            Debes marcar esta casilla para confirmar que entiendes las consecuencias de la restauración.
+                        </div>
+                    </div>
+
+                    <div class="restore-actions">
+                        <a asp-controller="Respaldos" asp-action="Index" class="btn restore-btn restore-btn-outline">
+                            <i class="bi bi-x-lg me-1"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn restore-btn restore-btn-danger" @(Model.Estado == "VALIDO" ? "" : "disabled")>
+                            <i class="bi bi-arrow-counterclockwise me-1"></i> Confirmar y restaurar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const form = document.getElementById("formRestaurar");
+        const checkbox = document.getElementById("confirmarRestauracion");
+        const mensaje = document.getElementById("mensajeConfirmacion");
+
+        if (!form || !checkbox || !mensaje) return;
+
+        function actualizarValidacion() {
+            const invalido = !checkbox.checked;
+            mensaje.classList.toggle("is-visible", invalido);
+            checkbox.setAttribute("aria-invalid", invalido ? "true" : "false");
+        }
+
+        checkbox.addEventListener("change", function() {
+            if (checkbox.checked) {
+                mensaje.classList.remove("is-visible");
+                checkbox.setAttribute("aria-invalid", "false");
+            }
+        });
+
+        form.addEventListener("submit", function(event) {
+            if (!checkbox.checked) {
+                event.preventDefault();
+                actualizarValidacion();
+                checkbox.focus();
+            }
+        });
+    });
+</script>

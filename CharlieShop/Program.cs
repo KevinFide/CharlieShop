@@ -18,6 +18,14 @@ builder.Services.Configure<EmailSettings>(
 
 builder.Services.AddScoped<EmailService>();
 
+// Servicios de respaldos
+builder.Services.AddScoped<BackupService>();
+
+builder.Services.AddHostedService<BackupSchedulerService>();
+
+// Limpieza automática de respaldos vencidos.
+builder.Services.AddHostedService<BackupRetentionService>();
+
 // Autenticación y autorización.
 builder.Services.AddAuthentication(
     CookieAuthenticationDefaults.AuthenticationScheme)

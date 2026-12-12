@@ -1,0 +1,680 @@
+﻿@model CharlieShop.Models.BackupIndexViewModel
+
+@{
+    ViewData["Title"] = "Respaldos";
+    var configuracion = Model?.Configuracion ?? new CharlieShop.Models.BackupSchedule();
+    var respaldos = Model?.Respaldos ?? new List<CharlieShop.Models.BackupRecord>();
+    var restauraciones = Model?.Restauraciones ?? new List<CharlieShop.Models.RestoreHistoryRecord>();
+}
+
+<style>
+    .backup-page {
+        padding: 28px 30px;
+        background: #f5f6f8;
+        min-height: calc(100vh - 70px);
+        color: #202124;
+    }
+
+    .backup-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 18px;
+        margin-bottom: 24px;
+    }
+
+    .backup-heading {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .backup-heading-icon {
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        border-radius: 13px;
+        background: #111;
+        color: #fff;
+        font-size: 21px;
+    }
+
+    .backup-heading h1 {
+        margin: 0;
+        font-size: 25px;
+        font-weight: 750;
+    }
+
+    .backup-heading p {
+        margin: 4px 0 0;
+        color: #7b8088;
+        font-size: 13px;
+    }
+
+    .backup-card {
+        background: #fff;
+        border: 1px solid #e6e8eb;
+        border-radius: 13px;
+        box-shadow: 0 2px 8px rgba(20,25,35,.025);
+        margin-bottom: 20px;
+        overflow: hidden;
+    }
+
+    .backup-card-head {
+        padding: 19px 22px;
+        border-bottom: 1px solid #eceef0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+        .backup-card-head h2 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .backup-card-head p {
+            margin: 4px 0 0;
+            color: #858b93;
+            font-size: 12px;
+        }
+
+    .backup-card-body {
+        padding: 22px;
+    }
+
+    .backup-stat {
+        border: 1px solid #e7e9ec;
+        border-radius: 12px;
+        padding: 17px 19px;
+        background: #fff;
+        height: 100%;
+    }
+
+    .backup-stat-label {
+        color: #737982;
+        font-size: 12px;
+        margin-bottom: 8px;
+    }
+
+    .backup-stat-value {
+        font-size: 25px;
+        font-weight: 750;
+        line-height: 1.1;
+    }
+
+    .backup-stat-note {
+        color: #92979e;
+        font-size: 11px;
+        margin-top: 7px;
+    }
+
+    .backup-stat-icon {
+        width: 39px;
+        height: 39px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        background: #f1f2f4;
+        font-size: 18px;
+    }
+
+    .backup-form-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 650;
+        color: #555c65;
+        margin-bottom: 7px;
+    }
+
+    .backup-form-control {
+        min-height: 42px;
+        border: 1px solid #dfe2e6;
+        border-radius: 8px;
+        font-size: 13px;
+    }
+
+        .backup-form-control:focus {
+            border-color: #8b929b;
+            box-shadow: 0 0 0 .18rem rgba(30,35,40,.08);
+        }
+
+    .backup-btn {
+        border-radius: 8px;
+        min-height: 39px;
+        padding: 8px 14px;
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+    .backup-btn-dark {
+        background: #17191c;
+        border: 1px solid #17191c;
+        color: #fff;
+    }
+
+        .backup-btn-dark:hover {
+            background: #30343a;
+            color: #fff;
+        }
+
+    .backup-btn-outline {
+        background: #fff;
+        border: 1px solid #d7dbe0;
+        color: #343a40;
+    }
+
+        .backup-btn-outline:hover {
+            background: #f6f7f8;
+        }
+
+    .backup-table {
+        margin: 0;
+        font-size: 12px;
+        vertical-align: middle;
+    }
+
+        .backup-table thead th {
+            background: #f8f9fa;
+            color: #737982;
+            font-size: 10px;
+            letter-spacing: .035em;
+            font-weight: 750;
+            padding: 13px 15px;
+            border-bottom: 1px solid #e8eaed;
+            white-space: nowrap;
+        }
+
+        .backup-table tbody td {
+            padding: 14px 15px;
+            border-color: #eff0f2;
+            color: #4b5159;
+        }
+
+        .backup-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+    .backup-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 6px;
+        padding: 5px 9px;
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+        .backup-pill::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+    .backup-valid {
+        color: #20764b;
+        background: #eaf7ef;
+    }
+
+    .backup-failed {
+        color: #b83d42;
+        background: #fff0f0;
+    }
+
+    .backup-invalid {
+        color: #9a6b13;
+        background: #fff6df;
+    }
+
+    .backup-manual {
+        color: #4e5967;
+        background: #eef1f4;
+    }
+
+    .backup-scheduled {
+        color: #365e9d;
+        background: #edf3ff;
+    }
+
+    .backup-empty {
+        padding: 32px 15px !important;
+        text-align: center;
+        color: #92979e !important;
+    }
+
+    .backup-retention {
+        min-width: 125px;
+        line-height: 1.45;
+    }
+
+        .backup-retention strong {
+            display: block;
+            color: #343a40;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .backup-retention small {
+            color: #92979e;
+            font-size: 10px;
+        }
+
+    .backup-retention-expired strong {
+        color: #b83d42;
+    }
+
+    .backup-btn-delete {
+        color: #b83d42;
+        background: #fff;
+        border: 1px solid #f0d5d6;
+    }
+
+        .backup-btn-delete:hover {
+            color: #fff;
+            background: #b83d42;
+            border-color: #b83d42;
+        }
+
+    .backup-muted {
+        color: #92979e;
+        font-size: 11px;
+    }
+
+    .backup-switch {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 42px;
+    }
+
+        .backup-switch .form-check-input {
+            width: 2.3em;
+            height: 1.2em;
+            cursor: pointer;
+        }
+
+    .backup-section-gap {
+        margin-top: 22px;
+    }
+
+    @@media (max-width: 768px) {
+        .backup-page {
+            padding: 20px 14px;
+        }
+
+        .backup-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .backup-card-body {
+            padding: 16px;
+        }
+
+        .backup-table-wrap {
+            overflow-x: auto;
+        }
+    }
+</style>
+
+<div class="backup-page">
+    <div class="backup-header">
+        <div class="backup-heading">
+            <div class="backup-heading-icon"><i class="bi bi-database-check"></i></div>
+            <div>
+                <h1>Respaldos</h1>
+                <p>Administra las copias de seguridad y la programación automática de Charlie Shop.</p>
+            </div>
+        </div>
+        <form asp-controller="Respaldos" asp-action="CrearManual" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn backup-btn backup-btn-dark">
+                <i class="bi bi-cloud-arrow-down me-1"></i> Generar respaldo manual
+            </button>
+        </form>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Mensaje"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="backup-stat">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="backup-stat-label">Respaldos registrados</div>
+                        <div class="backup-stat-value">@respaldos.Count</div>
+                        <div class="backup-stat-note">Copias almacenadas en el historial</div>
+                    </div>
+                    <div class="backup-stat-icon"><i class="bi bi-database"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="backup-stat">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="backup-stat-label">Respaldos válidos</div>
+                        <div class="backup-stat-value text-success">@respaldos.Count(x => x.Estado == "VALIDO")</div>
+                        <div class="backup-stat-note">Disponibles para restauración</div>
+                    </div>
+                    <div class="backup-stat-icon" style="background:#eaf7ef;color:#20764b"><i class="bi bi-shield-check"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="backup-stat">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="backup-stat-label">Última ejecución</div>
+                        <div class="backup-stat-value" style="font-size:18px">
+                            @(configuracion.UltimaEjecucion?.ToString("dd/MM/yyyy HH:mm") ?? "Sin ejecuciones")
+                        </div>
+                        <div class="backup-stat-note">Último respaldo automático registrado</div>
+                    </div>
+                    <div class="backup-stat-icon"><i class="bi bi-clock-history"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="backup-card">
+        <div class="backup-card-head">
+            <div>
+                <h2><i class="bi bi-calendar2-week me-2"></i>Programación automática</h2>
+                <p>Define cuándo debe ejecutarse el respaldo de la base de datos.</p>
+            </div>
+            <span class="backup-pill @(configuracion.Habilitado ? "backup-valid" : "backup-invalid")">
+                @(configuracion.Habilitado ? "ACTIVADA" : "DESACTIVADA")
+            </span>
+        </div>
+        <div class="backup-card-body">
+            <form asp-controller="Respaldos" asp-action="GuardarConfiguracion" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-md-3">
+                        <label class="backup-form-label">Estado de la programación</label>
+                        <div class="backup-switch">
+                            <input type="hidden" name="Habilitado" value="false" />
+                            <input type="checkbox" id="Habilitado" name="Habilitado" value="true"
+                                   class="form-check-input" @(configuracion.Habilitado ? "checked" : "") />
+                            <label for="Habilitado" class="form-check-label small">Habilitar respaldos automáticos</label>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label asp-for="Configuracion.Frecuencia" class="backup-form-label">Frecuencia</label>
+                        <select name="Frecuencia" id="Frecuencia" class="form-select backup-form-control">
+                            <option value="DIARIA" selected="@(configuracion.Frecuencia == "DIARIA")">Diaria</option>
+                            <option value="SEMANAL" selected="@(configuracion.Frecuencia == "SEMANAL")">Semanal</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label for="horaProgramada" class="backup-form-label">Hora programada</label>
+                        <input id="horaProgramada" name="HoraProgramada" type="time"
+                               value="@configuracion.HoraProgramada.ToString(@"hh\:mm")"
+                               class="form-control backup-form-control" required />
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label asp-for="Configuracion.DiaSemana" class="backup-form-label">Día de la semana</label>
+                        <select name="DiaSemana" id="DiaSemana" class="form-select backup-form-control">
+                            <option value="1" selected="@(configuracion.DiaSemana == 1)">Lunes</option>
+                            <option value="2" selected="@(configuracion.DiaSemana == 2)">Martes</option>
+                            <option value="3" selected="@(configuracion.DiaSemana == 3)">Miércoles</option>
+                            <option value="4" selected="@(configuracion.DiaSemana == 4)">Jueves</option>
+                            <option value="5" selected="@(configuracion.DiaSemana == 5)">Viernes</option>
+                            <option value="6" selected="@(configuracion.DiaSemana == 6)">Sábado</option>
+                            <option value="0" selected="@(configuracion.DiaSemana == 0)">Domingo</option>
+                        </select>
+                    </div>
+                    <div class="col-12 d-flex justify-content-end">
+                        <button type="submit" class="btn backup-btn backup-btn-dark">
+                            <i class="bi bi-save me-1"></i> Guardar configuración
+                        </button>
+                    </div>
+                </div>
+            </form>
+            <div class="backup-muted mt-3">
+                <i class="bi bi-info-circle me-1"></i>
+                La hora se interpreta según la zona horaria configurada para Costa Rica.
+                El día seleccionado aplica cuando la frecuencia es semanal.
+            </div>
+        </div>
+    </section>
+
+    <section class="backup-card">
+        <div class="backup-card-head">
+            <div>
+                <h2><i class="bi bi-hdd-stack me-2"></i>Historial de respaldos</h2>
+                <p>Consulta las copias generadas y su estado de validación.</p>
+            </div>
+            <span class="backup-muted">@respaldos.Count registro(s) · Retención para todos los respaldos: 30 días</span>
+        </div>
+        <div class="backup-table-wrap">
+            <table class="table backup-table">
+                <thead>
+                    <tr>
+                        <th>FECHA Y HORA</th>
+                        <th>TIPO</th>
+                        <th>ARCHIVO</th>
+                        <th>ESTADO</th>
+                        <th>RETENCIÓN</th>
+                        <th>OBSERVACIONES</th>
+                        <th class="text-end">ACCIONES</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (respaldos.Any())
+                    {
+                        foreach (var item in respaldos)
+                        {
+                            var estadoCss = item.Estado == "VALIDO" ? "backup-valid" : item.Estado == "INVALIDO" ? "backup-invalid" : "backup-failed";
+                            // Todos los respaldos (manuales, programados y preventivos)
+                            // tienen una retención de 30 días desde su generación.
+                            var fechaVencimiento = item.FechaHora.AddDays(30);
+                            var diasRestantes = (int)Math.Ceiling((fechaVencimiento - DateTime.Now).TotalDays);
+                            <tr>
+                                <td class="text-nowrap">@item.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    <span class="backup-pill @(item.Tipo == "PROGRAMADO" ? "backup-scheduled" : "backup-manual")">
+                                        @(item.Tipo == "PROGRAMADO" ? "PROGRAMADO" : "MANUAL")
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">@(System.IO.Path.GetFileName(item.RutaArchivo) ?? "Archivo")</div>
+                                    <div class="backup-muted" title="@item.RutaArchivo">Archivo de respaldo</div>
+                                </td>
+                                <td><span class="backup-pill @estadoCss">@item.Estado</span></td>
+                                <td>
+                                    @if (string.Equals(item.Estado, "INVALIDO", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <div class="backup-retention">
+                                            <strong>Registro invalidado</strong>
+                                            <small>Política: 30 días</small>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="backup-retention @(diasRestantes <= 0 ? "backup-retention-expired" : "")">
+                                            @if (diasRestantes > 0)
+                                            {
+                                                <strong>@diasRestantes día(s) restante(s)</strong>
+                                            }
+                                            else
+                                            {
+                                                <strong>Retención vencida</strong>
+                                            }
+                                            <small>Hasta @fechaVencimiento.ToString("dd/MM/yyyy")</small>
+                                        </div>
+                                    }
+                                </td>
+                                <td style="max-width:260px">@(string.IsNullOrWhiteSpace(item.Observaciones) ? "—" : item.Observaciones)</td>
+                                <td class="text-end text-nowrap">
+                                    @if (item.Estado == "VALIDO")
+                                    {
+                                        <a asp-controller="Respaldos" asp-action="Descargar" asp-route-id="@item.IdRespaldo"
+                                           class="btn btn-sm backup-btn backup-btn-outline" title="Descargar archivo de respaldo">
+                                            <i class="bi bi-download"></i>
+                                        </a>
+                                        <a asp-controller="Respaldos" asp-action="ConfirmarRestauracion" asp-route-id="@item.IdRespaldo"
+                                           class="btn btn-sm backup-btn backup-btn-outline" title="Restaurar respaldo">
+                                            <i class="bi bi-arrow-counterclockwise"></i>
+                                        </a>
+                                    }
+                                    @if (!string.Equals(item.Estado, "INVALIDO", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm backup-btn backup-btn-delete"
+                                                title="Eliminar archivo de respaldo"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#confirmarEliminarModal"
+                                                data-backup-id="@item.IdRespaldo"
+                                                data-backup-name="@System.IO.Path.GetFileName(item.RutaArchivo)">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="backup-muted">Sin acciones</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="7" class="backup-empty"><i class="bi bi-inbox fs-4 d-block mb-2"></i>Aún no hay respaldos registrados.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="backup-card">
+        <div class="backup-card-head">
+            <div>
+                <h2><i class="bi bi-arrow-repeat me-2"></i>Historial de restauraciones</h2>
+                <p>Registro de los procesos de recuperación ejecutados.</p>
+            </div>
+            <span class="backup-muted">@restauraciones.Count registro(s)</span>
+        </div>
+        <div class="backup-table-wrap">
+            <table class="table backup-table">
+                <thead>
+                    <tr>
+                        <th>FECHA Y HORA</th>
+                        <th>ARCHIVO</th>
+                        <th>ESTADO</th>
+                        <th>OBSERVACIONES</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (restauraciones.Any())
+                    {
+                        foreach (var item in restauraciones)
+                        {
+                            var restoreCss = item.Estado == "EXITOSA" ? "backup-valid" : "backup-failed";
+                            <tr>
+                                <td class="text-nowrap">@item.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@(System.IO.Path.GetFileName(item.Archivo) ?? "—")</td>
+                                <td><span class="backup-pill @restoreCss">@item.Estado</span></td>
+                                <td>@(string.IsNullOrWhiteSpace(item.Observaciones) ? "—" : item.Observaciones)</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="4" class="backup-empty"><i class="bi bi-clock-history fs-4 d-block mb-2"></i>Aún no hay restauraciones registradas.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+
+<!-- Confirmación de eliminación integrada al diseño de Charlie Shop -->
+<div class="modal fade" id="confirmarEliminarModal" tabindex="-1"
+     aria-labelledby="confirmarEliminarTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius:16px; overflow:hidden;">
+            <div class="modal-header border-0 pb-0 px-4 pt-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center justify-content-center rounded-3"
+                         style="width:46px;height:46px;background:#fff0f0;color:#b83d42;font-size:20px;">
+                        <i class="bi bi-trash3"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-1" id="confirmarEliminarTitulo">Eliminar respaldo</h5>
+                        <p class="text-muted small mb-0">Confirma esta acción antes de continuar.</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body px-4 pt-3 pb-2">
+                <p class="text-secondary mb-3" style="font-size:13px;line-height:1.6;">
+                    Se eliminará permanentemente el archivo seleccionado. El registro se conservará
+                    en el historial para mantener la trazabilidad.
+                </p>
+                <div class="rounded-3 p-3 mb-3" style="background:#f7f8fa;border:1px solid #e9ecef;">
+                    <div class="text-muted mb-1" style="font-size:10px;font-weight:700;letter-spacing:.05em;">ARCHIVO SELECCIONADO</div>
+                    <div id="nombreRespaldoEliminar" class="fw-semibold text-break" style="font-size:12px;"></div>
+                </div>
+                <div class="d-flex align-items-start gap-2 rounded-3 p-3"
+                     style="background:#fff9ed;border:1px solid #f0d9a9;color:#765719;">
+                    <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+                    <span style="font-size:12px;line-height:1.5;">Esta acción no se puede deshacer. Asegúrate de que ya no necesitas este archivo.</span>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pt-3 pb-4">
+                <button type="button" class="btn backup-btn backup-btn-outline" data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+                <form asp-controller="Respaldos" asp-action="Eliminar" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="idRespaldoEliminar" />
+                    <button type="submit" class="btn backup-btn"
+                            style="background:#b83d42;border:1px solid #b83d42;color:white;">
+                        <i class="bi bi-trash3 me-1"></i> Sí, eliminar respaldo
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const modal = document.getElementById("confirmarEliminarModal");
+        if (!modal) return;
+
+        modal.addEventListener("show.bs.modal", function(event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+
+            document.getElementById("idRespaldoEliminar").value =
+                button.getAttribute("data-backup-id") || "";
+
+            document.getElementById("nombreRespaldoEliminar").textContent =
+                button.getAttribute("data-backup-name") || "Archivo de respaldo";
+        });
+    });
+</script>
+
