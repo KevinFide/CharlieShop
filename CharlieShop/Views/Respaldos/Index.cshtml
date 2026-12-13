@@ -413,9 +413,10 @@
                     <div class="col-12 col-md-3">
                         <label class="backup-form-label">Estado de la programación</label>
                         <div class="backup-switch">
-                            <input type="hidden" name="Habilitado" value="false" />
                             <input type="checkbox" id="Habilitado" name="Habilitado" value="true"
                                    class="form-check-input" @(configuracion.Habilitado ? "checked" : "") />
+
+                            <input type="hidden" name="Habilitado" value="false" />
                             <label for="Habilitado" class="form-check-label small">Habilitar respaldos automáticos</label>
                         </div>
                     </div>
