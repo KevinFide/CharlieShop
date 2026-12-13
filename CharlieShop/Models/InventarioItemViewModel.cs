@@ -1,4 +1,3 @@
-
 using System;
 
 namespace CharlieShop.Models
@@ -9,6 +8,7 @@ namespace CharlieShop.Models
         public int? IdInventario { get; set; }
 
         public string Codigo { get; set; } = string.Empty;
+        public bool Estado { get; set; } = true;
         public string Nombre { get; set; } = string.Empty;
         public string? Categoria { get; set; }
 

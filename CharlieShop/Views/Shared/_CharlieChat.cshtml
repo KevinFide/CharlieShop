@@ -17,6 +17,42 @@
             font-family: inherit;
         }
 
+            /* Burbuja de ayuda: ubicada encima del botón flotante */
+            #charlie-widget .charlie-toggle-label {
+                position: fixed !important;
+                right: 28px !important;
+                bottom: 98px !important;
+                z-index: 1039 !important;
+                display: block !important;
+                width: max-content !important;
+                max-width: min(270px, calc(100vw - 40px)) !important;
+                padding: 11px 15px !important;
+                border: 1px solid #e8e8e8 !important;
+                border-radius: 14px !important;
+                color: #252525 !important;
+                background: #fff !important;
+                box-shadow: 0 5px 18px rgba(0,0,0,.11) !important;
+                font-size: 12px !important;
+                font-weight: 600 !important;
+                line-height: 1.35 !important;
+                white-space: normal !important;
+                text-align: center !important;
+                pointer-events: none !important;
+            }
+
+                #charlie-widget .charlie-toggle-label::after {
+                    content: "";
+                    position: absolute;
+                    right: 19px;
+                    bottom: -6px;
+                    width: 11px;
+                    height: 11px;
+                    border-right: 1px solid #e8e8e8;
+                    border-bottom: 1px solid #e8e8e8;
+                    background: #fff;
+                    transform: rotate(45deg);
+                }
+
             #charlie-widget .charlie-toggle {
                 position: fixed !important;
                 right: 28px !important;
@@ -427,6 +463,14 @@
         }
 
         @@media (max-width: 576px) {
+            #charlie-widget .charlie-toggle-label {
+                right: 17px !important;
+                bottom: 82px !important;
+                max-width: min(250px, calc(100vw - 34px)) !important;
+                padding: 10px 13px !important;
+                font-size: 11px !important;
+            }
+
             #charlie-widget .charlie-toggle {
                 right: 17px !important;
                 bottom: 17px !important;
@@ -461,6 +505,8 @@
          data-create-url="@Url.Action("CrearConversacion", "Asistente")"
          data-history-url="@Url.Action("ObtenerHistorial", "Asistente")"
          data-send-url="@Url.Action("EnviarMensaje", "Asistente")">
+
+        <span class="charlie-toggle-label" aria-hidden="true">¿Necesitas ayuda? Habla con Charlie</span>
 
         <button type="button"
                 id="charlie-toggle"

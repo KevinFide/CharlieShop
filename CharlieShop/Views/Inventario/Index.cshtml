@@ -56,7 +56,7 @@
                     <span class="metric-label">Productos registrados</span>
                     <h2 class="metric-value">@Model.TotalProductos</h2>
                     <span class="metric-description">
-                        Productos activos en el catálogo
+                        Productos registrados en el catálogo
                     </span>
                 </div>
                 <div class="metric-icon metric-icon-dark">
@@ -149,6 +149,10 @@
                                     selected="@(estadoActual == "AGOTADO")">
                                 Sin existencias
                             </option>
+                            <option value="INACTIVO"
+                                    selected="@(estadoActual == "INACTIVO")">
+                                Inactivos
+                            </option>
                         </select>
                     </div>
 
@@ -189,17 +193,23 @@
                             var bajo = !agotado &&
                                 producto.StockActual <= producto.StockMinimo;
 
-                            var claseStock = agotado
-                                ? "stock-number-danger"
-                                : bajo ? "stock-number-warning" : "stock-number-normal";
+                            var claseStock = !producto.Estado
+                                ? "stock-number-normal"
+                                : agotado
+                                    ? "stock-number-danger"
+                                    : bajo ? "stock-number-warning" : "stock-number-normal";
 
-                            var claseEstado = agotado
-                                ? "status-out"
-                                : bajo ? "status-low" : "status-available";
+                            var claseEstado = !producto.Estado
+                                ? "status-inactive"
+                                : agotado
+                                    ? "status-out"
+                                    : bajo ? "status-low" : "status-available";
 
-                            var textoEstado = agotado
-                                ? "Sin existencias"
-                                : bajo ? "Stock bajo" : "Disponible";
+                            var textoEstado = !producto.Estado
+                                ? "Inactivo"
+                                : agotado
+                                    ? "Sin existencias"
+                                    : bajo ? "Stock bajo" : "Disponible";
 
                             <tr class="inventory-data-row">
                                 <td>
@@ -244,9 +254,16 @@
                                 </td>
 
                                 <td>
-                                    <span class="stock-number @claseStock">
-                                        @producto.StockActual.ToString("0.##")
-                                    </span>
+                                    @if (producto.Estado)
+                                    {
+                                        <span class="stock-number @claseStock">
+                                            @producto.StockActual.ToString("0.##")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
                                 </td>
 
                                 <td>
@@ -575,6 +592,15 @@
 }
 
 <style>
+    .inventory-status.status-inactive {
+        background: #eef0f3;
+        color: #626b78;
+    }
+
+        .inventory-status.status-inactive .status-dot {
+            background: #8a929e;
+        }
+
     .inventory-price {
         color: #222;
         font-size: 13px;
@@ -1673,7 +1699,7 @@
 
     <!-- Paginación del listado -->
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
+        document.addEventListener("DOMContentLoaded", function() {
             const table = document.querySelector(".inventory-table");
             if (!table) return;
 
@@ -1700,7 +1726,7 @@
                 if (ariaLabel) button.setAttribute("aria-label", ariaLabel);
                 if (active) button.setAttribute("aria-current", "page");
                 button.disabled = disabled;
-                button.addEventListener("click", function () {
+                button.addEventListener("click", function() {
                     currentPage = page;
                     renderPagination();
                 });
@@ -1717,7 +1743,7 @@
                 const startIndex = total === 0 ? 0 : (currentPage - 1) * pageSize;
                 const endIndex = Math.min(startIndex + pageSize, total);
 
-                rows.forEach(function (row, index) {
+                rows.forEach(function(row, index) {
                     row.style.display = index >= startIndex && index < endIndex ? "" : "none";
                 });
 
@@ -1744,7 +1770,7 @@
                 createPageButton("»", Math.min(totalPages, currentPage + 1), currentPage === totalPages || total === 0, false, "Página siguiente");
             }
 
-            pageSizeSelect.addEventListener("change", function () {
+            pageSizeSelect.addEventListener("change", function() {
                 pageSize = parseInt(this.value, 10) || 10;
                 currentPage = 1;
                 renderPagination();

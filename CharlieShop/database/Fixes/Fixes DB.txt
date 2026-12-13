@@ -1,0 +1,113 @@
+
+CREATE OR REPLACE PROCEDURE public.sp_listar_inventario(
+    IN p_busqueda character varying,
+    IN p_estado character varying,
+    OUT o_productos json)
+LANGUAGE plpgsql
+AS $BODY$
+BEGIN
+    SELECT COALESCE(
+        json_agg(
+            json_build_object(
+                'IdProducto', p.id_producto,
+                'IdInventario', i.id_inventario,
+                'Codigo', p.codigo,
+                'Nombre', p.nombre,
+                'ImagenUrl', p.imagen_url,
+                'Categoria', p.categoria,
+                'PrecioVenta', p.precio_venta,
+                'StockActual', COALESCE(i.stock_actual, 0),
+                'StockMinimo', COALESCE(i.stock_minimo, 0),
+                'StockMaximo', i.stock_maximo,
+                'Ubicacion', i.ubicacion,
+                'FechaActualizacion', i.fecha_actualizacion,
+                'Estado', p.estado
+            )
+            ORDER BY p.nombre
+        ),
+        '[]'::JSON
+    )
+    INTO o_productos
+    FROM public.producto p
+    LEFT JOIN public.inventario i
+        ON i.producto_id = p.id_producto
+    WHERE
+        (
+            NULLIF(TRIM(p_busqueda), '') IS NULL
+            OR p.codigo ILIKE '%' || TRIM(p_busqueda) || '%'
+            OR p.nombre ILIKE '%' || TRIM(p_busqueda) || '%'
+        )
+        AND
+        (
+            UPPER(TRIM(COALESCE(p_estado, 'TODOS'))) = 'TODOS'
+
+            OR (
+                UPPER(TRIM(p_estado)) = 'INACTIVO'
+                AND p.estado = FALSE
+            )
+
+            OR (
+                p.estado = TRUE
+                AND (
+                    (UPPER(TRIM(p_estado)) = 'BAJO'
+                     AND COALESCE(i.stock_actual, 0)
+                         <= COALESCE(i.stock_minimo, 0)
+                     AND COALESCE(i.stock_actual, 0) > 0)
+
+                    OR (UPPER(TRIM(p_estado)) = 'AGOTADO'
+                        AND COALESCE(i.stock_actual, 0) = 0)
+
+                    OR (UPPER(TRIM(p_estado)) = 'NORMAL'
+                        AND COALESCE(i.stock_actual, 0)
+                            > COALESCE(i.stock_minimo, 0))
+                )
+            )
+        );
+END;
+$BODY$;
+
+ALTER PROCEDURE public.sp_listar_inventario(
+    character varying,
+    character varying
+) OWNER TO postgres;
+
+----------------------------------------------------------
+
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_resumen_inventario(
+    OUT o_total_productos integer,
+    OUT o_stock_bajo integer,
+    OUT o_agotados integer
+)
+LANGUAGE plpgsql
+AS $BODY$
+BEGIN
+    SELECT
+        COUNT(*)::INTEGER,
+
+        COUNT(*) FILTER (
+            WHERE p.estado = TRUE
+              AND COALESCE(i.stock_actual, 0)
+                  <= COALESCE(i.stock_minimo, 0)
+              AND COALESCE(i.stock_actual, 0) > 0
+        )::INTEGER,
+
+        COUNT(*) FILTER (
+            WHERE p.estado = TRUE
+              AND COALESCE(i.stock_actual, 0) = 0
+        )::INTEGER
+
+    INTO
+        o_total_productos,
+        o_stock_bajo,
+        o_agotados
+
+    FROM public.producto p
+    LEFT JOIN public.inventario i
+        ON i.producto_id = p.id_producto;
+
+END;
+$BODY$;
+
+ALTER PROCEDURE public.sp_obtener_resumen_inventario()
+OWNER TO postgres;
