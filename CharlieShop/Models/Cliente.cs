@@ -30,5 +30,7 @@ namespace CharlieShop.Models
         public DateTime FechaRegistro { get; set; }
 
         public bool Estado { get; set; } = true;
+
+        public decimal SaldoPendiente { get; set; }
     }
 }

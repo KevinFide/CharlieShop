@@ -1,4 +1,3 @@
-
 @model IEnumerable<CharlieShop.Models.HistorialPagoCuentaViewModel>
 
 @{
@@ -14,6 +13,7 @@
 
     int? idCliente = ViewBag.IdCliente as int?;
     int? idCxc = ViewBag.IdCxc as int?;
+    string? codigoCxc = ViewBag.CodigoCxc as string;
 
     bool filtrado = idCliente.HasValue || idCxc.HasValue;
 }
@@ -61,7 +61,7 @@
 
                 @if (idCxc.HasValue)
                 {
-                    <span class="ms-1">Cuenta #@idCxc</span>
+                    <span class="ms-1">Cuenta @(string.IsNullOrWhiteSpace(codigoCxc) ? "seleccionada" : codigoCxc)</span>
                 }
             </div>
 
@@ -168,7 +168,7 @@
                         {
                             <tr>
                                 <td class="fw-semibold">
-                                    #@pago.IdPago
+                                    @pago.CodigoPago
                                 </td>
 
                                 <td class="text-nowrap">
@@ -187,11 +187,11 @@
                                 </td>
 
                                 <td>
-                                    #@pago.IdCxc
+                                    @pago.CodigoCxc
                                 </td>
 
                                 <td>
-                                    #@pago.IdVenta
+                                    @pago.CodigoVenta
                                 </td>
 
                                 <td>
@@ -272,10 +272,10 @@
         padding-bottom: 35px;
     }
 
-    .cxc-historial .card {
-        border-radius: 12px;
-        overflow: hidden;
-    }
+        .cxc-historial .card {
+            border-radius: 12px;
+            overflow: hidden;
+        }
 
     .metric-card {
         padding: 20px;
@@ -294,20 +294,20 @@
         margin-bottom: 14px;
     }
 
-    .metric-icon.blue {
-        background: #edf4ff;
-        color: #3478c8;
-    }
+        .metric-icon.blue {
+            background: #edf4ff;
+            color: #3478c8;
+        }
 
-    .metric-icon.green {
-        background: #e9f8ef;
-        color: #259653;
-    }
+        .metric-icon.green {
+            background: #e9f8ef;
+            color: #259653;
+        }
 
-    .metric-icon.purple {
-        background: #f1edff;
-        color: #7556c9;
-    }
+        .metric-icon.purple {
+            background: #f1edff;
+            color: #7556c9;
+        }
 
     .metric-label {
         color: #8190a2;
@@ -358,9 +358,9 @@
         padding: 15px;
     }
 
-    .empty-state > i {
-        font-size: 2rem;
-    }
+        .empty-state > i {
+            font-size: 2rem;
+        }
 
     @@media (max-width: 768px) {
         .cxc-historial {

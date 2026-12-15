@@ -34,235 +34,114 @@
     <style>
 
         /* =====================================================
-           LOGIN - VALIDATION
-           ===================================================== */
+                   LOGIN - VALIDATION
+                   ===================================================== */
 
         .validation-summary {
             margin-bottom: 20px;
             padding: 13px 16px;
-
             border: 1px solid #efb5b5;
             border-radius: 9px;
-
             background-color: #fff7f7;
-
             color: #c62828 !important;
-
             font-size: 13px;
             font-weight: 500;
             line-height: 1.4;
-
             animation: validationAppear 0.2s ease-out;
         }
 
 
-        .validation-summary:empty {
-            display: none;
-        }
+            .validation-summary:empty {
+                display: none;
+            }
 
 
-        .validation-summary ul {
-            margin: 0;
-            padding-left: 0;
-
-            list-style: none;
-        }
-
-
-        .validation-summary li {
-            display: flex;
-            align-items: center;
-
-            color: #c62828 !important;
-        }
+            .validation-summary ul {
+                margin: 0;
+                padding-left: 0;
+                list-style: none;
+            }
 
 
-        .validation-summary li::before {
-            content: "!";
+            .validation-summary li {
+                display: flex;
+                align-items: center;
+                color: #c62828 !important;
+            }
 
-            width: 18px;
-            height: 18px;
 
-            flex-shrink: 0;
-
-            display: inline-flex;
-
-            align-items: center;
-            justify-content: center;
-
-            margin-right: 8px;
-
-            border-radius: 50%;
-
-            background-color: #c62828;
-
-            color: white;
-
-            font-size: 11px;
-            font-weight: 700;
-        }
+                .validation-summary li::before {
+                    content: "!";
+                    width: 18px;
+                    height: 18px;
+                    flex-shrink: 0;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-right: 8px;
+                    border-radius: 50%;
+                    background-color: #c62828;
+                    color: white;
+                    font-size: 11px;
+                    font-weight: 700;
+                }
 
 
         /* =====================================================
-           ERRORES INDIVIDUALES DE LOS CAMPOS
-           ===================================================== */
+                   ERRORES INDIVIDUALES DE LOS CAMPOS
+                   ===================================================== */
 
         .charlie-validation {
             display: block !important;
-
             margin-top: 7px;
             padding-left: 2px;
-
             color: #c62828 !important;
-
             font-size: 13px;
             font-weight: 500;
             line-height: 1.4;
-
             animation: validationAppear 0.2s ease-out;
         }
 
 
-        .charlie-validation.field-validation-error::before {
-            content: "!";
-
-            display: inline-flex;
-
-            align-items: center;
-            justify-content: center;
-
-            width: 15px;
-            height: 15px;
-
-            margin-right: 6px;
-
-            border-radius: 50%;
-
-            background-color: #c62828;
-
-            color: white;
-
-            font-size: 10px;
-            font-weight: 700;
-
-            vertical-align: -1px;
-        }
+            .charlie-validation.field-validation-error::before {
+                content: "!";
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 15px;
+                height: 15px;
+                margin-right: 6px;
+                border-radius: 50%;
+                background-color: #c62828;
+                color: white;
+                font-size: 10px;
+                font-weight: 700;
+                vertical-align: -1px;
+            }
 
 
-        .charlie-validation.field-validation-valid {
-            display: none !important;
-        }
+            .charlie-validation.field-validation-valid {
+                display: none !important;
+            }
 
 
         /* =====================================================
-           CAMPOS CON ERROR
-           ===================================================== */
+                   CAMPOS CON ERROR
+                   ===================================================== */
 
         .input-validation-error {
             border-color: #c62828 !important;
-
-            box-shadow:
-                0 0 0 3px rgba(198, 40, 40, 0.08) !important;
+            box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.08) !important;
         }
 
 
-        .input-validation-error:focus {
-            border-color: #c62828 !important;
-
-            box-shadow:
-                0 0 0 3px rgba(198, 40, 40, 0.13) !important;
-        }
-
-
+            .input-validation-error:focus {
+                border-color: #c62828 !important;
+                box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.13) !important;
+            }
         /* =====================================================
-           MENSAJE DE ÉXITO
-           ===================================================== */
-
-        .success-message {
-            width: 100%;
-
-            display: flex;
-            align-items: center;
-
-            gap: 11px;
-
-            margin: 22px 0 24px 0;
-
-            padding: 12px 14px;
-
-            border: 1px solid #b9e7c8;
-
-            border-radius: 9px;
-
-            background: #f1fbf4;
-
-            color: #176b3a;
-
-            font-size: 12.5px;
-
-            font-weight: 500;
-
-            line-height: 1.45;
-
-            box-sizing: border-box;
-
-            animation: successAppear 0.25s ease-out;
-        }
-
-
-        .success-message-icon {
-            width: 28px;
-            height: 28px;
-
-            flex-shrink: 0;
-
-            display: flex;
-
-            align-items: center;
-            justify-content: center;
-
-            border-radius: 50%;
-
-            background: #20a464;
-
-            color: #ffffff;
-
-            font-size: 14px;
-        }
-
-
-        .success-message-content {
-            flex: 1;
-        }
-
-
-        .success-message-content strong {
-            display: block;
-
-            margin-bottom: 1px;
-
-            color: #176b3a;
-
-            font-size: 12.5px;
-
-            font-weight: 600;
-        }
-
-
-        .success-message-content span {
-            display: block;
-
-            color: #397653;
-
-            font-size: 12px;
-
-            font-weight: 400;
-        }
-
-
-        /* =====================================================
-           ANIMACIÓN
-           ===================================================== */
+                   ANIMACIÓN
+                   ===================================================== */
 
         @@keyframes validationAppear {
 
@@ -275,24 +154,14 @@
                 opacity: 1;
                 transform: translateY(0);
             }
-
         }
 
-
-        @@keyframes successAppear {
-
-            from {
-                opacity: 0;
-                transform: translateY(-5px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-
+        to {
+            opacity: 1;
+            transform: translateY(0);
         }
 
+        }
     </style>
 
 </head>
@@ -365,39 +234,6 @@
                         </p>
 
                     </div>
-
-
-                    <!-- ================================================= -->
-                    <!-- MENSAJE DE ÉXITO -->
-                    <!-- ================================================= -->
-
-                    @if (TempData["Mensaje"] != null)
-                    {
-                        <div class="success-message">
-
-                            <div class="success-message-icon">
-
-                                <i class="bi bi-check-lg"></i>
-
-                            </div>
-
-
-                            <div class="success-message-content">
-
-                                <strong>
-                                    Cuenta creada correctamente
-                                </strong>
-
-                                <span>
-                                    @TempData["Mensaje"]
-                                </span>
-
-                            </div>
-
-                        </div>
-                    }
-
-
                     <!-- ================================================= -->
                     <!-- LOGIN FORM -->
                     <!-- ================================================= -->
@@ -529,25 +365,6 @@
 
                     </form>
 
-
-                    <!-- ================================================= -->
-                    <!-- REGISTRO -->
-                    <!-- ================================================= -->
-
-                    <div class="register-section">
-
-                        <span>
-                            ¿Es un usuario nuevo?
-                        </span>
-
-                        <a asp-controller="Usuarios"
-                           asp-action="Crear">
-
-                            Crear una cuenta
-
-                        </a>
-
-                    </div>
 
                 </div>
 

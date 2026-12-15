@@ -124,7 +124,22 @@
                                 </td>
                                 <td class="clients-secondary">@(cliente.Telefono ?? "—")</td>
                                 <td class="clients-secondary">@(cliente.Email ?? "—")</td>
-                                <td><span class="clients-balance-placeholder">No disponible</span></td>
+                                <td>
+                                    @if (cliente.SaldoPendiente > 0)
+                                    {
+                                        <span class="clients-balance-pending">
+                                            @cliente.SaldoPendiente.ToString(
+                                                "C2",
+                                                System.Globalization.CultureInfo.GetCultureInfo("es-CR"))
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="clients-balance-zero">
+                                            ₡0,00
+                                        </span>
+                                    }
+                                </td>
                                 <td>
                                     @if (cliente.Estado)
                                     {
@@ -535,8 +550,16 @@
         color: #68707a !important;
     }
 
-    .clients-balance-placeholder {
-        color: #a0a4ab;
+    .clients-balance-pending {
+        color: #b7791f;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .clients-balance-zero {
+        color: #858b94;
+        font-weight: 500;
+        white-space: nowrap;
     }
 
     .clients-status {
@@ -950,60 +973,60 @@
 </style>
 
 <script>
-    (function () {
-        const modalElement = document.getElementById("clientStatusModal");
-        if (!modalElement || typeof bootstrap === "undefined") return;
+            (function () {
+            const modalElement = document.getElementById("clientStatusModal");
+            if (!modalElement || typeof bootstrap === "undefined") return;
 
-        const modal = new bootstrap.Modal(modalElement);
-        const confirmButton = document.getElementById("confirmClientStatus");
-        const title = document.getElementById("clientStatusModalLabel");
-        const question = document.getElementById("clientStatusModalQuestion");
+            const modal = new bootstrap.Modal(modalElement);
+            const confirmButton = document.getElementById("confirmClientStatus");
+    const title = document.getElementById("clientStatusModalLabel");
+            const question = document.getElementById("clientStatusModalQuestion");
         const clientName = document.getElementById("clientStatusModalName");
-        const icon = document.getElementById("clientStatusModalIcon");
-        let pendingForm = null;
+          const icon = document.getElementById("clientStatusModalIcon");
+            let pendingForm = null;
 
         document.querySelectorAll(".client-status-form").forEach(form => {
-            form.addEventListener("submit", function (event) {
-                if (form.dataset.confirmed === "true") {
-                    form.dataset.confirmed = "false";
-                    return;
-                }
+                form.addEventListener("submit", function (event) {
+                    if (form.dataset.confirmed === "true") {
+                form.dataset.confirmed = "false";
+                        return;
+            }
 
-                event.preventDefault();
-                pendingForm = form;
+            event.preventDefault();
+                    pendingForm = form;
 
-                const isActive = form.dataset.currentState === "activo";
-                const name = form.dataset.clientName || "este cliente";
+                    const isActive = form.dataset.currentState === "activo";
+            const name = form.dataset.clientName || "este cliente";
 
-                title.textContent = isActive ? "Desactivar usuario" : "Activar usuario";
-                question.textContent = isActive
-                    ? `¿Está seguro de que desea desactivar a ${name}?`
-                    : `¿Está seguro de que desea activar a ${name}?`;
+                    title.textContent = isActive ? "Desactivar usuario" : "Activar usuario";
+            question.textContent = isActive
+                        ? `¿Está seguro de que desea desactivar a ${name}?`
+                : `¿Está seguro de que desea activar a ${name}?`;
 
-                clientName.textContent = "";
-                confirmButton.textContent = isActive ? "Desactivar usuario" : "Activar usuario";
-                confirmButton.classList.toggle("is-danger", isActive);
-                icon.className = isActive ? "bi bi-person-x" : "bi bi-person-check";
-                icon.parentElement.classList.toggle("is-activate", !isActive);
+            clientName.textContent = "";
+                    confirmButton.textContent = isActive ? "Desactivar usuario" : "Activar usuario";
+            confirmButton.classList.toggle("is-danger", isActive);
+                    icon.className = isActive ? "bi bi-person-x" : "bi bi-person-check";
+            icon.parentElement.classList.toggle("is-activate", !isActive);
 
                 modal.show();
+                });
             });
-        });
 
-        confirmButton.addEventListener("click", function () {
-            if (!pendingForm) return;
+            confirmButton.addEventListener("click", function () {
+                if (!pendingForm) return;
 
-            const form = pendingForm;
-            pendingForm = null;
-            form.dataset.confirmed = "true";
-            modal.hide();
-            form.requestSubmit();
-        });
+                const form = pendingForm;
+                pendingForm = null;
+                form.dataset.confirmed = "true";
+                modal.hide();
+                form.requestSubmit();
+            });
 
-        modalElement.addEventListener("hidden.bs.modal", function () {
-            pendingForm = null;
-        });
-    })();
+            modalElement.addEventListener("hidden.bs.modal", function () {
+                pendingForm = null;
+            });
+        })();
 </script>
 
 <script>

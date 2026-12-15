@@ -477,7 +477,10 @@ namespace CharlieShop.Controllers
                             reader.GetOrdinal("fecha_registro")),
 
                         Estado = reader.GetBoolean(
-                            reader.GetOrdinal("estado"))
+                            reader.GetOrdinal("estado")),
+
+                        SaldoPendiente = reader.GetDecimal(
+                            reader.GetOrdinal("saldo_pendiente"))
                     });
                 }
             }

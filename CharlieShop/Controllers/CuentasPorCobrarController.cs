@@ -530,7 +530,7 @@ namespace CharlieShop.Controllers
                                                 <p style="margin:8px 0;">Monto recibido: <strong>{montoPagado}</strong></p>
                                                 <p style="margin:8px 0;">Saldo pendiente: <strong>{saldoTexto}</strong></p>
                                                 <p style="margin:8px 0;">Estado: <strong>{estado}</strong></p>
-                                                <p style="margin:8px 0;">Cuenta por cobrar: <strong>#{detalle.IdCxc}</strong></p>
+                                                <p style="margin:8px 0;">Cuenta por cobrar: <strong>{detalle.CodigoCxc}</strong></p>
                                             </div>
                                             <p>Gracias por tu compra y por confiar en Charlie Shop.</p>
                                             <p style="margin-top:28px;">Saludos,<br><strong>Charlie Shop</strong></p>
@@ -545,7 +545,7 @@ namespace CharlieShop.Controllers
 
                             await _emailService.SendAsync(
                                 detalle.Email,
-                                $"Charlie Shop - Confirmación de pago #{detalle.IdCxc}",
+                                $"Charlie Shop - Confirmación de pago {detalle.CodigoCxc}",
                                 cuerpoCorreo
                             );
                         }
@@ -665,6 +665,7 @@ namespace CharlieShop.Controllers
 
                 ViewBag.IdCliente = idCliente;
                 ViewBag.IdCxc = idCxc;
+                ViewBag.CodigoCxc = pagos.FirstOrDefault()?.CodigoCxc;
 
                 return View(pagos);
             }

@@ -35,6 +35,24 @@
 
 <div class="sale-detail-page">
 
+    @if (TempData["MensajeCancelacion"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>
+            @TempData["MensajeCancelacion"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorCancelacion"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            @TempData["ErrorCancelacion"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+
     <!-- Encabezado -->
     <div class="sale-detail-header">
         <div class="sale-detail-heading">
@@ -77,6 +95,24 @@
                 <i class="bi bi-arrow-left me-2"></i>
                 Volver al historial
             </a>
+
+            @if (User.IsInRole("ADMINISTRADOR") && estado != "CANCELADA")
+            {
+                <form asp-action="Cancelar"
+                      asp-controller="Ventas"
+                      method="post"
+                      id="cancelSaleForm"
+                      class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.IdVenta" />
+                    <button type="button"
+                            class="btn sale-cancel-button"
+                            id="openCancelModal">
+                        <i class="bi bi-x-circle me-1"></i>
+                        Anular venta
+                    </button>
+                </form>
+            }
 
             <button type="button"
                     class="btn sale-primary-button"
@@ -162,7 +198,7 @@
                     <span class="sale-count-badge">
 @cantidadProductos @(cantidadProductos == 1
                             ? "producto"
-                                                : "productos")
+                                                                    : "productos")
                     </span>
                 </div>
 
@@ -263,7 +299,7 @@
                     <span>
 @cantidadProductos @(cantidadProductos == 1
                             ? "línea de detalle"
-                                                : "líneas de detalle")
+                                                                    : "líneas de detalle")
                     </span>
                 </div>
             </section>
@@ -435,6 +471,43 @@
 
         </aside>
     </div>
+
+    @if (User.IsInRole("ADMINISTRADOR") && estado != "CANCELADA")
+    {
+        <div class="cancel-modal-backdrop"
+             id="cancelSaleModal"
+             aria-hidden="true"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="cancelModalTitle">
+            <div class="cancel-modal">
+                <div class="cancel-modal-icon">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+
+                <h2 id="cancelModalTitle">¿Anular esta venta?</h2>
+                <p class="cancel-modal-description">
+                    Estás a punto de cancelar la venta <strong>#@Model.CodigoVenta</strong>.
+                    Esta acción devolverá las existencias al inventario y actualizará el estado de la venta.
+                </p>
+
+                <div class="cancel-modal-warning">
+                    <i class="bi bi-info-circle"></i>
+                    <span>Esta operación no se puede deshacer. Si la venta a crédito tiene abonos registrados, la anulación será rechazada.</span>
+                </div>
+
+                <div class="cancel-modal-actions">
+                    <button type="button" class="cancel-modal-keep" id="closeCancelModal">
+                        No, volver
+                    </button>
+                    <button type="button" class="cancel-modal-confirm" id="confirmCancelSale">
+                        <i class="bi bi-x-circle me-1"></i>
+                        Sí, anular venta
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
 
 </div>
 
@@ -1245,4 +1318,238 @@
             background: #fff !important;
         }
     }
+
+    .sale-cancel-button {
+        min-height: 40px;
+        padding: 10px 14px;
+        border: 1px solid #dedede;
+        border-radius: 9px;
+        background: #fff;
+        color: #333;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 18px;
+        white-space: nowrap;
+        transition: all .2s ease;
+    }
+
+    .sale-cancel-button:hover {
+        background: #fff5f4;
+        border-color: #d9a09b;
+        color: #a1261c;
+    }
+
+    .cancel-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(15, 18, 22, .58);
+        backdrop-filter: blur(4px);
+    }
+
+    .cancel-modal-backdrop.is-visible {
+        display: flex;
+        animation: cancelBackdropIn .18s ease-out;
+    }
+
+    .cancel-modal {
+        width: 100%;
+        max-width: 440px;
+        padding: 30px;
+        border: 1px solid rgba(255,255,255,.7);
+        border-radius: 18px;
+        background: #fff;
+        text-align: center;
+        box-shadow: 0 24px 70px rgba(0,0,0,.22);
+        animation: cancelModalIn .22s ease-out;
+    }
+
+    .cancel-modal-icon {
+        width: 58px;
+        height: 58px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 18px;
+        border-radius: 16px;
+        background: #fff1f0;
+        color: #b42318;
+        font-size: 25px;
+    }
+
+    .cancel-modal h2 {
+        margin: 0 0 10px;
+        color: #171717;
+        font-size: 21px;
+        font-weight: 700;
+    }
+
+    .cancel-modal-description {
+        margin: 0 auto 18px;
+        max-width: 355px;
+        color: #666;
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .cancel-modal-description strong {
+        color: #222;
+    }
+
+    .cancel-modal-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 14px;
+        border: 1px solid #f1e3c7;
+        border-radius: 10px;
+        background: #fffaf0;
+        color: #785b26;
+        text-align: left;
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+    .cancel-modal-warning i {
+        margin-top: 1px;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    .cancel-modal-actions {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 24px;
+    }
+
+    .cancel-modal-actions button {
+        min-height: 40px;
+        padding: 10px 16px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 600;
+        transition: background .2s, border-color .2s, transform .2s;
+    }
+
+    .cancel-modal-keep {
+        border: 1px solid #dedede;
+        background: #fff;
+        color: #333;
+    }
+
+    .cancel-modal-keep:hover {
+        background: #f5f5f5;
+    }
+
+    .cancel-modal-confirm {
+        border: 1px solid #b42318;
+        background: #b42318;
+        color: #fff;
+    }
+
+    .cancel-modal-confirm:hover {
+        border-color: #912018;
+        background: #912018;
+        transform: translateY(-1px);
+    }
+
+    @@keyframes cancelBackdropIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @@keyframes cancelModalIn {
+        from {
+            opacity: 0;
+            transform: translateY(8px) scale(.98);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @@media (max-width: 520px) {
+        .cancel-modal {
+            padding: 24px 18px;
+        }
+
+        .cancel-modal-actions {
+            flex-direction: column-reverse;
+        }
+
+        .cancel-modal-actions button {
+            width: 100%;
+        }
+    }
+
+    @@media print {
+        .sale-cancel-button,
+        .sale-header-actions,
+        .cancel-modal-backdrop {
+            display: none !important;
+        }
+    }
+
 </style>
+
+<script>
+    (() => {
+        const modal = document.getElementById("cancelSaleModal");
+        const openButton = document.getElementById("openCancelModal");
+        const closeButton = document.getElementById("closeCancelModal");
+        const confirmButton = document.getElementById("confirmCancelSale");
+        const form = document.getElementById("cancelSaleForm");
+
+        if (!modal || !openButton || !closeButton || !confirmButton || !form) {
+            return;
+        }
+
+        const openModal = () => {
+            modal.classList.add("is-visible");
+            modal.setAttribute("aria-hidden", "false");
+            document.body.style.overflow = "hidden";
+            closeButton.focus();
+        };
+
+        const closeModal = () => {
+            modal.classList.remove("is-visible");
+            modal.setAttribute("aria-hidden", "true");
+            document.body.style.overflow = "";
+            openButton.focus();
+        };
+
+        openButton.addEventListener("click", openModal);
+        closeButton.addEventListener("click", closeModal);
+
+        modal.addEventListener("click", (event) => {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && modal.classList.contains("is-visible")) {
+                closeModal();
+            }
+        });
+
+        confirmButton.addEventListener("click", () => {
+            confirmButton.disabled = true;
+            confirmButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Procesando...';
+            form.submit();
+        });
+    })();
+</script>
+

@@ -1,0 +1,92 @@
+﻿@{
+    ViewData["Title"] = "Acceso denegado";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .access-denied-container {
+        min-height: 70vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 30px 15px;
+    }
+
+    .access-denied-content {
+        max-width: 540px;
+        width: 100%;
+        text-align: center;
+    }
+
+    .access-denied-icon {
+        width: 90px;
+        height: 90px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 25px;
+        border-radius: 50%;
+        background: #fce8e8;
+        color: #dc3545;
+        font-size: 48px;
+        font-weight: 700;
+    }
+
+    .access-denied-content h1 {
+        font-size: 30px;
+        font-weight: 700;
+        color: #212529;
+        margin-bottom: 16px;
+    }
+
+    .access-denied-content p {
+        color: #6c757d;
+        font-size: 15px;
+        line-height: 1.7;
+        margin-bottom: 28px;
+    }
+
+    .btn-home {
+        display: inline-block;
+        background: #171717;
+        color: #fff;
+        padding: 12px 30px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid #171717;
+        transition: all 0.25s ease;
+    }
+
+        .btn-home:hover {
+            background: #333;
+            border-color: #333;
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+        }
+</style>
+
+<div class="access-denied-container">
+    <div class="access-denied-content">
+
+        <div class="access-denied-icon">
+            !
+        </div>
+
+        <h1>Acceso denegado</h1>
+
+        <p>
+            No tienes los permisos necesarios para acceder a esta página.
+            Si consideras que esto es un error, comunícate con el administrador del sistema.
+        </p>
+
+        <a asp-controller="Home"
+           asp-action="HomePage"
+           class="btn-home">
+            Volver al inicio
+        </a>
+
+    </div>
+</div>

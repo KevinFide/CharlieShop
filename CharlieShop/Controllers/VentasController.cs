@@ -195,6 +195,90 @@ namespace CharlieShop.Controllers
             }
         }
 
+        // POST: /Ventas/Cancelar
+        // Solo administradores pueden anular ventas.
+        [HttpPost]
+        [Authorize(Roles = "ADMINISTRADOR")]
+        [ValidateAntiForgeryToken]
+        public IActionResult Cancelar(int id)
+        {
+            if (id <= 0)
+            {
+                TempData["ErrorCancelacion"] = "El identificador de la venta no es válido.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var claimId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(claimId, out int usuarioId))
+                return Unauthorized();
+
+            try
+            {
+                using var connection = _dbConnection.CreateConnection();
+
+                var fila = connection.QuerySingle(
+                    @"CALL public.sp_cancelar_venta(
+                        @p_id_venta,
+                        @p_usuario_id,
+                        NULL::VARCHAR
+                    )",
+                    new
+                    {
+                        p_id_venta = id,
+                        p_usuario_id = usuarioId
+                    },
+                    commandType: CommandType.Text
+                );
+
+                string resultado = Convert.ToString(fila.o_resultado) ?? string.Empty;
+
+                switch (resultado)
+                {
+                    case "OK":
+                        TempData["MensajeCancelacion"] =
+                            "La venta fue cancelada y las existencias fueron restituidas.";
+                        break;
+
+                    case "CON_ABONOS":
+                        TempData["ErrorCancelacion"] =
+                            "No se puede anular esta venta porque su cuenta por cobrar ya tiene abonos registrados. Gestione primero el reembolso.";
+                        break;
+
+                    case "YA_CANCELADA":
+                        TempData["ErrorCancelacion"] = "Esta venta ya se encuentra cancelada.";
+                        break;
+
+                    case "NO_ENCONTRADA":
+                        TempData["ErrorCancelacion"] = "No se encontró la venta que intenta cancelar.";
+                        break;
+
+                    case "ESTADO_NO_PERMITIDO":
+                        TempData["ErrorCancelacion"] =
+                            "El estado actual de la venta no permite su anulación.";
+                        break;
+
+                    default:
+                        TempData["ErrorCancelacion"] =
+                            "No fue posible cancelar la venta. Resultado: " + resultado;
+                        break;
+                }
+
+                return RedirectToAction(nameof(Detalle), new { id });
+            }
+            catch (PostgresException)
+            {
+                TempData["ErrorCancelacion"] =
+                    "Ocurrió un error en la base de datos al intentar cancelar la venta. No se confirmó ningún cambio.";
+                return RedirectToAction(nameof(Detalle), new { id });
+            }
+            catch (Exception)
+            {
+                TempData["ErrorCancelacion"] =
+                    "Ocurrió un error al intentar cancelar la venta.";
+                return RedirectToAction(nameof(Detalle), new { id });
+            }
+        }
+
         // GET: /Ventas/Crear
         [HttpGet]
         public IActionResult Crear()

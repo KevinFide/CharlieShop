@@ -1,7 +1,7 @@
 @model CharlieShop.Models.CrearUsuarioViewModel
 
 @{
-    ViewData["Title"] = "Crear cuenta";
+    ViewData["Title"] = "Registrar usuario";
     Layout = null;
 }
 
@@ -16,7 +16,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0" />
 
-    <title>Charlie Shop - Crear cuenta</title>
+    <title>Charlie Shop - Registrar usuario</title>
 
 
     <!-- Bootstrap -->
@@ -45,141 +45,117 @@
     <style>
 
         /* -----------------------------------------
-           MENSAJES DE VALIDACIÓN
-           ----------------------------------------- */
+                   MENSAJES DE VALIDACIÓN
+                   ----------------------------------------- */
 
         .charlie-validation {
             display: block;
             margin-top: 7px;
             padding-left: 2px;
-
             color: #c62828 !important;
-
             font-size: 13px;
             font-weight: 500;
-
             line-height: 1.4;
-
             animation: validationAppear 0.2s ease-out;
         }
 
 
-        /* Icono antes del mensaje */
+            /* Icono antes del mensaje */
 
-        .charlie-validation.field-validation-error::before {
-            content: "!";
-            
-            display: inline-flex;
-
-            align-items: center;
-            justify-content: center;
-
-            width: 15px;
-            height: 15px;
-
-            margin-right: 6px;
-
-            border-radius: 50%;
-
-            background-color: #c62828;
-            color: white;
-
-            font-size: 10px;
-            font-weight: 700;
-
-            vertical-align: -1px;
-        }
+            .charlie-validation.field-validation-error::before {
+                content: "!";
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 15px;
+                height: 15px;
+                margin-right: 6px;
+                border-radius: 50%;
+                background-color: #c62828;
+                color: white;
+                font-size: 10px;
+                font-weight: 700;
+                vertical-align: -1px;
+            }
 
 
-        /* No mostrar el span cuando no existe error */
+            /* No mostrar el span cuando no existe error */
 
-        .charlie-validation.field-validation-valid {
-            display: none !important;
-        }
+            .charlie-validation.field-validation-valid {
+                display: none !important;
+            }
 
 
         /* -----------------------------------------
-           CAMPOS CON ERROR
-           ----------------------------------------- */
+                   CAMPOS CON ERROR
+                   ----------------------------------------- */
 
         .input-validation-error {
             border-color: #c62828 !important;
-
-            box-shadow:
-                0 0 0 3px rgba(198, 40, 40, 0.08) !important;
+            box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.08) !important;
         }
 
 
-        .input-validation-error:focus {
-            border-color: #c62828 !important;
-
-            box-shadow:
-                0 0 0 3px rgba(198, 40, 40, 0.13) !important;
-        }
+            .input-validation-error:focus {
+                border-color: #c62828 !important;
+                box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.13) !important;
+            }
 
 
         /* -----------------------------------------
-           RESUMEN DE ERRORES
-           ----------------------------------------- */
+                   RESUMEN DE ERRORES
+                   ----------------------------------------- */
 
         .validation-summary {
             margin-bottom: 20px;
-
             padding: 13px 16px;
-
             border: 1px solid #efb5b5;
-
             border-radius: 9px;
-
             background-color: #fff7f7;
-
             color: #c62828 !important;
-
             font-size: 13px;
             font-weight: 500;
         }
 
 
-        .validation-summary:empty {
-            display: none;
-        }
+            .validation-summary:empty {
+                display: none;
+            }
 
 
-        .validation-summary ul {
-            margin: 0;
-
-            padding-left: 20px;
-        }
-
-
-        .validation-summary li {
-            color: #c62828 !important;
-
-            margin-bottom: 3px;
-        }
+            .validation-summary ul {
+                margin: 0;
+                padding-left: 20px;
+            }
 
 
-        .validation-summary li:last-child {
-            margin-bottom: 0;
-        }
+            .validation-summary li {
+                color: #c62828 !important;
+                margin-bottom: 3px;
+            }
+
+
+                .validation-summary li:last-child {
+                    margin-bottom: 0;
+                }
 
 
         /* -----------------------------------------
-           ANIMACIÓN
-           ----------------------------------------- */
+                   ANIMACIÓN
+                   ----------------------------------------- */
 
-            @@keyframes validationAppear {
+        @@keyframes validationAppear {
 
-                from {
-                    opacity: 0;
-                    transform: translateY(-3px);
-                }
-
-                to {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
+            from {
+                opacity: 0;
+                transform: translateY(-3px);
             }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
 
     </style>
 
@@ -252,12 +228,12 @@
 
 
                         <h2>
-                            Crear cuenta
+                            Registrar usuario
                         </h2>
 
 
                         <p>
-                            Complete la información para registrarse
+                            Complete la información para dar de alta un usuario en el sistema
                         </p>
 
                     </div>
@@ -307,7 +283,7 @@
                                 <input asp-for="Nombre"
                                        type="text"
                                        class="form-control"
-                                       placeholder="Ingrese su nombre"
+                                       placeholder="Ingrese el nombre completo"
                                        autocomplete="name" />
 
                             </div>
@@ -340,7 +316,7 @@
                                 <input asp-for="Usuario"
                                        type="text"
                                        class="form-control"
-                                       placeholder="Ingrese un nombre de usuario"
+                                       placeholder="Ingrese el nombre de usuario"
                                        autocomplete="username" />
 
                             </div>
@@ -414,9 +390,9 @@
                                 <button type="button"
                                         class="password-toggle"
                                         onclick="togglePassword(
-                                            'Contrasena',
-                                            'passwordIcon'
-                                        )">
+                                    'Contrasena',
+                                    'passwordIcon'
+                                    )">
 
                                     <i class="bi bi-eye"
                                        id="passwordIcon">
@@ -462,9 +438,9 @@
                                 <button type="button"
                                         class="password-toggle"
                                         onclick="togglePassword(
-                                            'ConfirmarContrasena',
-                                            'confirmPasswordIcon'
-                                        )">
+                                    'ConfirmarContrasena',
+                                    'confirmPasswordIcon'
+                                    )">
 
                                     <i class="bi bi-eye"
                                        id="confirmPasswordIcon">
@@ -484,14 +460,14 @@
 
 
                         <!-- =================================
-                             BOTÓN CREAR CUENTA
+                             BOTÓN REGISTRAR USUARIO
                              ================================= -->
 
                         <button type="submit"
                                 class="login-button">
 
                             <span>
-                                Crear cuenta
+                                Registrar usuario
                             </span>
 
 
@@ -501,84 +477,60 @@
 
                     </form>
 
-
-
-                    <!-- =================================
-                         VOLVER AL LOGIN
-                         ================================= -->
-
-                    <div class="register-section">
-
-                        <span>
-                            ¿Ya tiene una cuenta?
-                        </span>
-
-
-                        <a asp-controller="Home"
-                           asp-action="Index">
-
-                            Iniciar sesión
-
-                        </a>
-
-                    </div>
-
                 </div>
 
-            </div>
+            </section>
 
-        </section>
-
-    </main>
+        </main>
 
 
 
-    <!-- =========================================
+        <!-- =========================================
          MOSTRAR / OCULTAR CONTRASEÑA
          ========================================= -->
 
-    <script>
+        <script>
 
-        function togglePassword(inputId, iconId) {
+            function togglePassword(inputId, iconId) {
 
-            const password =
-                document.getElementById(inputId);
+                const password =
+                    document.getElementById(inputId);
 
-            const icon =
-                document.getElementById(iconId);
+                const icon =
+                    document.getElementById(iconId);
 
 
-            if (password.type === "password") {
+                if (password.type === "password") {
 
-                password.type = "text";
+                    password.type = "text";
 
-                icon.classList.remove("bi-eye");
+                    icon.classList.remove("bi-eye");
 
-                icon.classList.add("bi-eye-slash");
+                    icon.classList.add("bi-eye-slash");
+
+                }
+                else {
+
+                    password.type = "password";
+
+                    icon.classList.remove("bi-eye-slash");
+
+                    icon.classList.add("bi-eye");
+
+                }
 
             }
-            else {
 
-                password.type = "password";
-
-                icon.classList.remove("bi-eye-slash");
-
-                icon.classList.add("bi-eye");
-
-            }
-
-        }
-
-    </script>
+        </script>
 
 
 
-    <!-- =========================================
+        <!-- =========================================
          VALIDACIÓN ASP.NET CORE
          ========================================= -->
 
-    <partial name="_ValidationScriptsPartial" />
+        <partial name="_ValidationScriptsPartial" />
 
-</body>
+    </body>
 
 </html>

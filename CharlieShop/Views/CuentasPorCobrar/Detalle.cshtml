@@ -56,7 +56,7 @@
                 <div class="heading-icon"><i class="bi bi-receipt"></i></div>
                 <div>
                     <span class="section-kicker">Información principal</span>
-                    <h2>Cuenta #@Model.IdCxc</h2>
+                    <h2>Cuenta @Model.CodigoCxc</h2>
                 </div>
                 <span class="status-pill @(pagada ? "status-paid" : vencida ? "status-overdue" : Model.Estado == "PARCIAL" ? "status-partial" : "status-pending")">
                     <span class="status-dot"></span>
@@ -83,7 +83,7 @@
                 </div>
                 <div class="detail-field">
                     <span class="field-label">Venta asociada</span>
-                    <strong><span class="field-reference">#@Model.IdVenta</span></strong>
+                    <strong><span class="field-reference">@Model.CodigoVenta</span></strong>
                 </div>
                 <div class="detail-field">
                     <span class="field-label">Forma de pago</span>
@@ -246,7 +246,7 @@
                         @foreach (var pago in pagos)
                         {
                             <tr>
-                                <td><span class="payment-id">#@pago.IdPago</span></td>
+                                <td><span class="payment-id">@pago.CodigoPago</span></td>
                                 <td>@pago.FechaPago.ToString("dd/MM/yyyy HH:mm")</td>
                                 <td><span class="method-label"><i class="bi bi-credit-card"></i>@pago.MetodoPago</span></td>
                                 <td>@(string.IsNullOrWhiteSpace(pago.Referencia) ? "—" : pago.Referencia)</td>
@@ -268,7 +268,7 @@
         }
 
         <div class="history-footer">
-            <span>Cuenta #@Model.IdCxc</span>
+            <span>Cuenta @Model.CodigoCxc</span>
             <span>@pagos.Count pago(s) registrado(s)</span>
         </div>
     </section>
@@ -1012,12 +1012,12 @@
 
 @section Scripts {
     <script>
-        (function () {
+        (function() {
             const form = document.getElementById('paymentForm');
             const amount = document.getElementById('Monto');
 
             if (form && amount) {
-                form.addEventListener('submit', function (event) {
+                form.addEventListener('submit', function(event) {
                     const value = Number(amount.value);
                     const max = Number(amount.max);
 
@@ -1031,7 +1031,7 @@
                     amount.setCustomValidity('');
                 });
 
-                amount.addEventListener('input', function () {
+                amount.addEventListener('input', function() {
                     amount.setCustomValidity('');
                 });
             }

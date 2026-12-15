@@ -1,0 +1,811 @@
+Fixes :
+
+1-
+
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_clientes(
+    INOUT p_clientes refcursor
+)
+LANGUAGE plpgsql
+AS $BODY$
+BEGIN
+    OPEN p_clientes FOR
+        SELECT
+            c.id_cliente,
+            c.nombre,
+            c.apellido,
+            c.identificacion,
+            c.telefono,
+            c.email,
+            c.direccion,
+            c.fecha_registro,
+            c.estado,
+            COALESCE(cxc.saldo_pendiente, 0)::numeric(12,2)
+                AS saldo_pendiente
+        FROM public.cliente c
+        LEFT JOIN (
+            SELECT
+                cliente_id,
+                SUM(saldo_pendiente) AS saldo_pendiente
+            FROM public.cuenta_por_cobrar
+            WHERE saldo_pendiente > 0
+            GROUP BY cliente_id
+        ) cxc ON cxc.cliente_id = c.id_cliente
+        ORDER BY c.id_cliente DESC;
+END;
+$BODY$;
+
+ALTER PROCEDURE public.sp_obtener_clientes(refcursor)
+    OWNER TO postgres;
+
+-------------------------------------------------------
+
+2-
+
+-- PROCEDURE: public.sp_cancelar_venta(integer, integer)
+-- Anula una venta sin borrar su historial.
+-- Si existe algún abono asociado a la cuenta por cobrar, no realiza cambios.
+
+CREATE OR REPLACE PROCEDURE public.sp_cancelar_venta(
+    IN p_id_venta integer,
+    IN p_usuario_id integer,
+    OUT o_resultado character varying
+)
+LANGUAGE plpgsql
+AS $BODY$
+DECLARE
+    v_estado_venta varchar(20);
+    v_forma_pago varchar(20);
+    v_id_cxc integer;
+    v_producto record;
+    v_id_inventario integer;
+BEGIN
+    o_resultado := NULL;
+
+    IF p_id_venta IS NULL OR p_id_venta <= 0 THEN
+        o_resultado := 'NO_ENCONTRADA';
+        RETURN;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.usuario
+        WHERE id_usuario = p_usuario_id
+          AND estado = TRUE
+    ) THEN
+        RAISE EXCEPTION 'El usuario no existe o está inactivo.';
+    END IF;
+
+    -- Bloquear la venta para evitar anulaciones simultáneas.
+    SELECT v.estado, v.forma_pago
+    INTO v_estado_venta, v_forma_pago
+    FROM public.venta v
+    WHERE v.id_venta = p_id_venta
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        o_resultado := 'NO_ENCONTRADA';
+        RETURN;
+    END IF;
+
+    IF UPPER(BTRIM(COALESCE(v_estado_venta, ''))) = 'CANCELADA' THEN
+        o_resultado := 'YA_CANCELADA';
+        RETURN;
+    END IF;
+
+    IF UPPER(BTRIM(COALESCE(v_estado_venta, ''))) NOT IN ('FINALIZADA', 'EN_PROCESO') THEN
+        o_resultado := 'ESTADO_NO_PERMITIDO';
+        RETURN;
+    END IF;
+
+    -- Si es crédito, bloquear la cuenta por cobrar y verificar abonos.
+    IF UPPER(BTRIM(COALESCE(v_forma_pago, ''))) = 'CREDITO' THEN
+        SELECT c.id_cxc
+        INTO v_id_cxc
+        FROM public.cuenta_por_cobrar c
+        WHERE c.venta_id = p_id_venta
+        FOR UPDATE;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION
+                'La venta a crédito no tiene una cuenta por cobrar asociada.';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1
+            FROM public.pago p
+            WHERE p.cxc_id = v_id_cxc
+        ) THEN
+            o_resultado := 'CON_ABONOS';
+            RETURN;
+        END IF;
+    END IF;
+
+    -- Devolver al inventario las cantidades detalladas en la venta.
+    -- Se agrupan por producto y se bloquean en orden para reducir deadlocks.
+    FOR v_producto IN
+        SELECT
+            dv.producto_id,
+            SUM(dv.cantidad)::numeric(12,2) AS cantidad_total
+        FROM public.detalle_venta dv
+        WHERE dv.venta_id = p_id_venta
+        GROUP BY dv.producto_id
+        ORDER BY dv.producto_id
+    LOOP
+        SELECT i.id_inventario
+        INTO v_id_inventario
+        FROM public.inventario i
+        WHERE i.producto_id = v_producto.producto_id
+        FOR UPDATE;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION
+                'No existe inventario para el producto ID %.',
+                v_producto.producto_id;
+        END IF;
+
+        UPDATE public.inventario
+        SET stock_actual = stock_actual + v_producto.cantidad_total,
+            fecha_actualizacion = CURRENT_TIMESTAMP
+        WHERE id_inventario = v_id_inventario;
+
+        INSERT INTO public.movimiento_inventario (
+            inventario_id,
+            tipo_movimiento,
+            cantidad,
+            referencia,
+            observaciones,
+            usuario_id
+        )
+        VALUES (
+            v_id_inventario,
+            'ENTRADA',
+            v_producto.cantidad_total,
+            'Anulación venta #' || p_id_venta::varchar,
+            'Devolución de existencias por anulación de venta.',
+            p_usuario_id
+        );
+    END LOOP;
+
+    -- Cancelar la cuenta por cobrar. Solo llega aquí si no tiene abonos.
+    IF UPPER(BTRIM(COALESCE(v_forma_pago, ''))) = 'CREDITO' THEN
+        UPDATE public.cuenta_por_cobrar
+        SET saldo_pendiente = 0,
+            estado = 'CANCELADA'
+        WHERE id_cxc = v_id_cxc;
+    END IF;
+
+    UPDATE public.venta
+    SET estado = 'CANCELADA'
+    WHERE id_venta = p_id_venta;
+
+    o_resultado := 'OK';
+END;
+$BODY$;
+
+ALTER PROCEDURE public.sp_cancelar_venta(integer, integer)
+    OWNER TO postgres;
+
+-------------------------------------
+
+3-
+
+DO $$
+DECLARE
+    v_nombre_restriccion TEXT;
+BEGIN
+    -- Obtener la restricción que valida el estado.
+    SELECT conname
+    INTO v_nombre_restriccion
+    FROM pg_constraint
+    WHERE conrelid = 'public.cuenta_por_cobrar'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%estado%'
+    LIMIT 1;
+
+    IF v_nombre_restriccion IS NULL THEN
+        RAISE EXCEPTION 'No se encontró la restricción del estado.';
+    END IF;
+
+    -- Eliminar la restricción anterior.
+    EXECUTE FORMAT(
+        'ALTER TABLE public.cuenta_por_cobrar DROP CONSTRAINT %I',
+        v_nombre_restriccion
+    );
+
+    -- Crear la nueva restricción incluyendo CANCELADA.
+    ALTER TABLE public.cuenta_por_cobrar
+    ADD CONSTRAINT chk_cxc_estado
+    CHECK (
+        estado IN (
+            'PENDIENTE',
+            'PARCIAL',
+            'PAGADA',
+            'VENCIDA',
+            'CANCELADA'
+        )
+    );
+END $$;
+
+-----------
+
+
+CREATE OR REPLACE PROCEDURE public.sp_listar_cuentas_por_cobrar(
+    IN p_busqueda character varying,
+    IN p_estado character varying,
+    INOUT o_cuentas text
+)
+LANGUAGE plpgsql
+AS $BODY$
+BEGIN
+    SELECT COALESCE(
+        JSON_AGG(
+            JSON_BUILD_OBJECT(
+                'IdCxc', cxc.id_cxc,
+                'IdCliente', c.id_cliente,
+                'NombreCliente', CONCAT_WS(' ', c.nombre, c.apellido),
+                'Identificacion', c.identificacion,
+                'IdVenta', v.id_venta,
+                'Fecha', cxc.fecha,
+                'FechaVencimiento', cxc.fecha_vencimiento,
+                'Total', cxc.total,
+                'SaldoPendiente', cxc.saldo_pendiente,
+                'Estado', CASE
+                    WHEN UPPER(BTRIM(cxc.estado)) = 'CANCELADA'
+                        THEN 'CANCELADA'
+                    WHEN cxc.saldo_pendiente <= 0
+                        THEN 'PAGADA'
+                    WHEN CURRENT_DATE > cxc.fecha_vencimiento
+                        THEN 'VENCIDA'
+                    ELSE cxc.estado
+                END,
+                'DiasVencida', CASE
+                    WHEN UPPER(BTRIM(cxc.estado)) <> 'CANCELADA'
+                         AND cxc.saldo_pendiente > 0
+                         AND CURRENT_DATE > cxc.fecha_vencimiento
+                    THEN CURRENT_DATE - cxc.fecha_vencimiento
+                    ELSE 0
+                END
+            )
+            ORDER BY cxc.fecha DESC, cxc.id_cxc DESC
+        ),
+        '[]'
+    )::TEXT
+    INTO o_cuentas
+    FROM public.cuenta_por_cobrar cxc
+    INNER JOIN public.cliente c
+        ON c.id_cliente = cxc.cliente_id
+    INNER JOIN public.venta v
+        ON v.id_venta = cxc.venta_id
+    WHERE (
+        NULLIF(BTRIM(p_busqueda), '') IS NULL
+        OR c.nombre ILIKE '%' || BTRIM(p_busqueda) || '%'
+        OR c.apellido ILIKE '%' || BTRIM(p_busqueda) || '%'
+        OR CONCAT_WS(' ', c.nombre, c.apellido)
+            ILIKE '%' || BTRIM(p_busqueda) || '%'
+        OR c.identificacion ILIKE '%' || BTRIM(p_busqueda) || '%'
+        OR CAST(v.id_venta AS VARCHAR)
+            ILIKE '%' || BTRIM(p_busqueda) || '%'
+    )
+    AND (
+        UPPER(COALESCE(NULLIF(BTRIM(p_estado), ''), 'TODOS')) = 'TODOS'
+
+        OR (
+            UPPER(BTRIM(p_estado)) = 'CANCELADA'
+            AND UPPER(BTRIM(cxc.estado)) = 'CANCELADA'
+        )
+
+        OR (
+            UPPER(BTRIM(p_estado)) = 'VENCIDA'
+            AND UPPER(BTRIM(cxc.estado)) <> 'CANCELADA'
+            AND cxc.saldo_pendiente > 0
+            AND CURRENT_DATE > cxc.fecha_vencimiento
+        )
+
+        OR (
+            UPPER(BTRIM(p_estado)) = 'PENDIENTE'
+            AND cxc.estado = 'PENDIENTE'
+            AND cxc.saldo_pendiente > 0
+            AND CURRENT_DATE <= cxc.fecha_vencimiento
+        )
+
+        OR (
+            UPPER(BTRIM(p_estado)) = 'PARCIAL'
+            AND cxc.estado = 'PARCIAL'
+            AND cxc.saldo_pendiente > 0
+            AND CURRENT_DATE <= cxc.fecha_vencimiento
+        )
+
+        OR (
+            UPPER(BTRIM(p_estado)) = 'PAGADA'
+            AND UPPER(BTRIM(cxc.estado)) = 'PAGADA'
+            AND cxc.saldo_pendiente <= 0
+        )
+    );
+END;
+$BODY$;
+
+ALTER PROCEDURE public.sp_listar_cuentas_por_cobrar(
+    character varying,
+    character varying,
+    text
+)
+OWNER TO postgres;
+
+---------------------
+
+
+CREATE OR REPLACE PROCEDURE public.sp_reporte_clientes(
+    OUT o_resultado json
+)
+LANGUAGE plpgsql
+AS $BODY$
+BEGIN
+    SELECT COALESCE(
+        JSON_AGG(
+            JSON_BUILD_OBJECT(
+                'IdCliente', datos.id_cliente,
+                'NombreCompleto', datos.nombre_completo,
+                'Identificacion', datos.identificacion,
+                'Telefono', datos.telefono,
+                'Email', datos.email,
+                'FechaRegistro', datos.fecha_registro,
+                'CantidadCompras', datos.cantidad_compras,
+                'TotalCompras', datos.total_compras,
+                'SaldoPendiente', datos.saldo_pendiente
+            )
+            ORDER BY datos.nombre_completo
+        ),
+        '[]'::JSON
+    )
+    INTO o_resultado
+    FROM (
+        SELECT
+            c.id_cliente,
+            BTRIM(CONCAT_WS(' ', c.nombre, c.apellido))
+                AS nombre_completo,
+            c.identificacion,
+            c.telefono,
+            c.email,
+            c.fecha_registro,
+
+            COUNT(DISTINCT v.id_venta) FILTER (
+                WHERE UPPER(BTRIM(COALESCE(v.estado, '')))
+                    <> 'CANCELADA'
+            )::INTEGER AS cantidad_compras,
+
+            COALESCE(
+                SUM(v.total_neto) FILTER (
+                    WHERE UPPER(BTRIM(COALESCE(v.estado, '')))
+                        <> 'CANCELADA'
+                ),
+                0
+            ) AS total_compras,
+
+            COALESCE((
+                SELECT SUM(cx.saldo_pendiente)
+                FROM public.cuenta_por_cobrar cx
+                INNER JOIN public.venta vx
+                    ON vx.id_venta = cx.venta_id
+                WHERE cx.cliente_id = c.id_cliente
+                  AND cx.saldo_pendiente > 0
+                  AND UPPER(BTRIM(COALESCE(cx.estado, '')))
+                      <> 'CANCELADA'
+                  AND UPPER(BTRIM(COALESCE(vx.estado, '')))
+                      <> 'CANCELADA'
+            ), 0) AS saldo_pendiente
+
+        FROM public.cliente c
+        LEFT JOIN public.venta v
+            ON v.cliente_id = c.id_cliente
+
+        WHERE c.estado = TRUE
+
+        GROUP BY
+            c.id_cliente,
+            c.nombre,
+            c.apellido,
+            c.identificacion,
+            c.telefono,
+            c.email,
+            c.fecha_registro
+
+        ORDER BY nombre_completo
+    ) datos;
+END;
+$BODY$;
+
+ALTER PROCEDURE public.sp_reporte_clientes()
+OWNER TO postgres;
+
+-------------
+
+-- =============================================================
+-- CHARLIE SHOP - CODIGOS COMERCIALES PARA CXC Y PAGOS
+-- Mantiene los ID internos y las relaciones existentes.
+-- VEN ya existe como columna generada en public.venta.
+-- =============================================================
+
+BEGIN;
+
+-- 1. Columnas comerciales.
+ALTER TABLE public.cuenta_por_cobrar
+    ADD COLUMN IF NOT EXISTS codigo_cxc VARCHAR(30);
+
+ALTER TABLE public.pago
+    ADD COLUMN IF NOT EXISTS codigo_pago VARCHAR(30);
+
+-- 2. Tabla de consecutivos independientes por tipo y año.
+CREATE TABLE IF NOT EXISTS public.consecutivo_documento (
+    tipo VARCHAR(10) NOT NULL,
+    anio INTEGER NOT NULL,
+    ultimo INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT consecutivo_documento_pkey PRIMARY KEY (tipo, anio),
+    CONSTRAINT chk_consecutivo_tipo CHECK (tipo IN ('CXC', 'PAG')),
+    CONSTRAINT chk_consecutivo_ultimo CHECK (ultimo >= 0)
+);
+
+-- 3. Asignar códigos a los registros existentes, por año y orden de ID.
+WITH numerados AS (
+    SELECT id_cxc,
+           EXTRACT(YEAR FROM fecha)::INTEGER AS anio,
+           ROW_NUMBER() OVER (
+               PARTITION BY EXTRACT(YEAR FROM fecha)
+               ORDER BY id_cxc
+           ) AS consecutivo
+    FROM public.cuenta_por_cobrar
+    WHERE codigo_cxc IS NULL
+)
+UPDATE public.cuenta_por_cobrar c
+SET codigo_cxc = 'CXC-' || n.anio::TEXT || '-' || LPAD(n.consecutivo::TEXT, 6, '0')
+FROM numerados n
+WHERE c.id_cxc = n.id_cxc;
+
+WITH numerados AS (
+    SELECT id_pago,
+           EXTRACT(YEAR FROM fecha_pago)::INTEGER AS anio,
+           ROW_NUMBER() OVER (
+               PARTITION BY EXTRACT(YEAR FROM fecha_pago)
+               ORDER BY id_pago
+           ) AS consecutivo
+    FROM public.pago
+    WHERE codigo_pago IS NULL
+)
+UPDATE public.pago p
+SET codigo_pago = 'PAG-' || n.anio::TEXT || '-' || LPAD(n.consecutivo::TEXT, 6, '0')
+FROM numerados n
+WHERE p.id_pago = n.id_pago;
+
+-- 4. Inicializar los consecutivos con el máximo ya asignado por año.
+INSERT INTO public.consecutivo_documento (tipo, anio, ultimo)
+SELECT 'CXC', EXTRACT(YEAR FROM fecha)::INTEGER,
+       MAX(SPLIT_PART(codigo_cxc, '-', 3)::INTEGER)
+FROM public.cuenta_por_cobrar
+WHERE codigo_cxc IS NOT NULL
+GROUP BY EXTRACT(YEAR FROM fecha)::INTEGER
+ON CONFLICT (tipo, anio) DO UPDATE
+SET ultimo = GREATEST(public.consecutivo_documento.ultimo, EXCLUDED.ultimo);
+
+INSERT INTO public.consecutivo_documento (tipo, anio, ultimo)
+SELECT 'PAG', EXTRACT(YEAR FROM fecha_pago)::INTEGER,
+       MAX(SPLIT_PART(codigo_pago, '-', 3)::INTEGER)
+FROM public.pago
+WHERE codigo_pago IS NOT NULL
+GROUP BY EXTRACT(YEAR FROM fecha_pago)::INTEGER
+ON CONFLICT (tipo, anio) DO UPDATE
+SET ultimo = GREATEST(public.consecutivo_documento.ultimo, EXCLUDED.ultimo);
+
+-- 5. Generador seguro ante inserciones concurrentes.
+CREATE OR REPLACE FUNCTION public.generar_codigo_comercial(p_tipo VARCHAR, p_fecha DATE)
+RETURNS VARCHAR
+LANGUAGE plpgsql
+AS $func$
+DECLARE
+    v_anio INTEGER := EXTRACT(YEAR FROM COALESCE(p_fecha, CURRENT_DATE))::INTEGER;
+    v_numero INTEGER;
+BEGIN
+    IF p_tipo NOT IN ('CXC', 'PAG') THEN
+        RAISE EXCEPTION 'Tipo de código comercial no válido: %', p_tipo;
+    END IF;
+
+    INSERT INTO public.consecutivo_documento (tipo, anio, ultimo)
+    VALUES (p_tipo, v_anio, 1)
+    ON CONFLICT (tipo, anio) DO UPDATE
+       SET ultimo = public.consecutivo_documento.ultimo + 1
+    RETURNING ultimo INTO v_numero;
+
+    RETURN p_tipo || '-' || v_anio::TEXT || '-' || LPAD(v_numero::TEXT, 6, '0');
+END;
+$func$;
+
+-- 6. Triggers: el código se asigna automáticamente al insertar.
+CREATE OR REPLACE FUNCTION public.trg_asignar_codigo_cxc()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $func$
+BEGIN
+    IF NEW.codigo_cxc IS NULL OR BTRIM(NEW.codigo_cxc) = '' THEN
+        NEW.codigo_cxc := public.generar_codigo_comercial('CXC', NEW.fecha);
+    END IF;
+    RETURN NEW;
+END;
+$func$;
+
+CREATE OR REPLACE FUNCTION public.trg_asignar_codigo_pago()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $func$
+BEGIN
+    IF NEW.codigo_pago IS NULL OR BTRIM(NEW.codigo_pago) = '' THEN
+        NEW.codigo_pago := public.generar_codigo_comercial('PAG', NEW.fecha_pago);
+    END IF;
+    RETURN NEW;
+END;
+$func$;
+
+DROP TRIGGER IF EXISTS asignar_codigo_cxc ON public.cuenta_por_cobrar;
+CREATE TRIGGER asignar_codigo_cxc
+BEFORE INSERT ON public.cuenta_por_cobrar
+FOR EACH ROW EXECUTE FUNCTION public.trg_asignar_codigo_cxc();
+
+DROP TRIGGER IF EXISTS asignar_codigo_pago ON public.pago;
+CREATE TRIGGER asignar_codigo_pago
+BEFORE INSERT ON public.pago
+FOR EACH ROW EXECUTE FUNCTION public.trg_asignar_codigo_pago();
+
+-- 7. Restricciones únicas y obligatoriedad para registros futuros.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_cuenta_por_cobrar_codigo_cxc
+    ON public.cuenta_por_cobrar (codigo_cxc);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pago_codigo_pago
+    ON public.pago (codigo_pago);
+
+ALTER TABLE public.cuenta_por_cobrar
+    ALTER COLUMN codigo_cxc SET NOT NULL;
+ALTER TABLE public.pago
+    ALTER COLUMN codigo_pago SET NOT NULL;
+
+COMMIT;
+
+-- =============================================================
+-- 8. PROCEDIMIENTOS: devolver códigos en sus JSON.
+-- Ejecutar estas definiciones después del bloque anterior.
+-- =============================================================
+
+CREATE OR REPLACE PROCEDURE public.sp_listar_cuentas_por_cobrar(
+    IN p_busqueda VARCHAR,
+    IN p_estado VARCHAR,
+    INOUT o_cuentas TEXT
+)
+LANGUAGE plpgsql
+AS $proc$
+BEGIN
+    SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT(
+        'IdCxc', cxc.id_cxc,
+        'CodigoCxc', cxc.codigo_cxc,
+        'IdCliente', c.id_cliente,
+        'NombreCliente', CONCAT_WS(' ', c.nombre, c.apellido),
+        'Identificacion', c.identificacion,
+        'IdVenta', v.id_venta,
+        'CodigoVenta', v.codigo_venta,
+        'Fecha', cxc.fecha,
+        'FechaVencimiento', cxc.fecha_vencimiento,
+        'Total', cxc.total,
+        'SaldoPendiente', cxc.saldo_pendiente,
+        'Estado', CASE
+            WHEN UPPER(BTRIM(cxc.estado)) = 'CANCELADA' THEN 'CANCELADA'
+            WHEN cxc.saldo_pendiente <= 0 THEN 'PAGADA'
+            WHEN CURRENT_DATE > cxc.fecha_vencimiento THEN 'VENCIDA'
+            ELSE cxc.estado
+        END,
+        'DiasVencida', CASE
+            WHEN UPPER(BTRIM(cxc.estado)) <> 'CANCELADA'
+                 AND cxc.saldo_pendiente > 0
+                 AND CURRENT_DATE > cxc.fecha_vencimiento
+            THEN CURRENT_DATE - cxc.fecha_vencimiento
+            ELSE 0
+        END
+    ) ORDER BY cxc.fecha DESC, cxc.id_cxc DESC), '[]')::TEXT
+    INTO o_cuentas
+    FROM public.cuenta_por_cobrar cxc
+    INNER JOIN public.cliente c ON c.id_cliente = cxc.cliente_id
+    INNER JOIN public.venta v ON v.id_venta = cxc.venta_id
+    WHERE (
+        NULLIF(BTRIM(p_busqueda), '') IS NULL
+        OR c.nombre ILIKE '%' || BTRIM(p_busqueda) || '%'
+        OR c.apellido ILIKE '%' || BTRIM(p_busqueda) || '%'
+        OR CONCAT_WS(' ', c.nombre, c.apellido) ILIKE '%' || BTRIM(p_busqueda) || '%'
+        OR c.identificacion ILIKE '%' || BTRIM(p_busqueda) || '%'
+        OR v.codigo_venta ILIKE '%' || BTRIM(p_busqueda) || '%'
+        OR cxc.codigo_cxc ILIKE '%' || BTRIM(p_busqueda) || '%'
+    )
+    AND (
+        UPPER(COALESCE(NULLIF(BTRIM(p_estado), ''), 'TODOS')) = 'TODOS'
+        OR (UPPER(BTRIM(p_estado)) = 'CANCELADA' AND UPPER(BTRIM(cxc.estado)) = 'CANCELADA')
+        OR (UPPER(BTRIM(p_estado)) = 'VENCIDA' AND UPPER(BTRIM(cxc.estado)) <> 'CANCELADA'
+            AND cxc.saldo_pendiente > 0 AND CURRENT_DATE > cxc.fecha_vencimiento)
+        OR (UPPER(BTRIM(p_estado)) = 'PENDIENTE' AND cxc.estado = 'PENDIENTE'
+            AND cxc.saldo_pendiente > 0 AND CURRENT_DATE <= cxc.fecha_vencimiento)
+        OR (UPPER(BTRIM(p_estado)) = 'PARCIAL' AND cxc.estado = 'PARCIAL'
+            AND cxc.saldo_pendiente > 0 AND CURRENT_DATE <= cxc.fecha_vencimiento)
+        OR (UPPER(BTRIM(p_estado)) = 'PAGADA' AND UPPER(BTRIM(cxc.estado)) = 'PAGADA'
+            AND cxc.saldo_pendiente <= 0)
+    );
+END;
+$proc$;
+
+CREATE OR REPLACE PROCEDURE public.sp_buscar_cuentas_por_cobrar(
+    IN p_busqueda VARCHAR,
+    INOUT o_cuentas TEXT
+)
+LANGUAGE plpgsql
+AS $proc$
+BEGIN
+    SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT(
+        'IdCxc', cxc.id_cxc,
+        'CodigoCxc', cxc.codigo_cxc,
+        'IdCliente', c.id_cliente,
+        'NombreCliente', CONCAT_WS(' ', c.nombre, c.apellido),
+        'Identificacion', c.identificacion,
+        'Telefono', c.telefono,
+        'IdVenta', v.id_venta,
+        'CodigoVenta', v.codigo_venta,
+        'Fecha', cxc.fecha,
+        'FechaVencimiento', cxc.fecha_vencimiento,
+        'Total', cxc.total,
+        'SaldoPendiente', cxc.saldo_pendiente,
+        'Estado', CASE
+            WHEN cxc.saldo_pendiente <= 0 THEN 'PAGADA'
+            WHEN CURRENT_DATE > cxc.fecha_vencimiento THEN 'VENCIDA'
+            ELSE cxc.estado
+        END
+    ) ORDER BY cxc.fecha DESC), '[]')::TEXT
+    INTO o_cuentas
+    FROM public.cuenta_por_cobrar cxc
+    INNER JOIN public.cliente c ON c.id_cliente = cxc.cliente_id
+    INNER JOIN public.venta v ON v.id_venta = cxc.venta_id
+    WHERE NULLIF(BTRIM(p_busqueda), '') IS NULL
+       OR c.nombre ILIKE '%' || BTRIM(p_busqueda) || '%'
+       OR c.apellido ILIKE '%' || BTRIM(p_busqueda) || '%'
+       OR CONCAT_WS(' ', c.nombre, c.apellido) ILIKE '%' || BTRIM(p_busqueda) || '%'
+       OR c.identificacion ILIKE '%' || BTRIM(p_busqueda) || '%'
+       OR c.telefono ILIKE '%' || BTRIM(p_busqueda) || '%'
+       OR cxc.codigo_cxc ILIKE '%' || BTRIM(p_busqueda) || '%'
+       OR v.codigo_venta ILIKE '%' || BTRIM(p_busqueda) || '%';
+END;
+$proc$;
+
+CREATE OR REPLACE PROCEDURE public.sp_listar_cuentas_vencidas(
+    IN p_busqueda VARCHAR,
+    INOUT o_cuentas TEXT
+)
+LANGUAGE plpgsql
+AS $proc$
+BEGIN
+    SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT(
+        'IdCxc', cxc.id_cxc,
+        'CodigoCxc', cxc.codigo_cxc,
+        'IdCliente', c.id_cliente,
+        'NombreCliente', CONCAT_WS(' ', c.nombre, c.apellido),
+        'Identificacion', c.identificacion,
+        'Telefono', c.telefono,
+        'Email', c.email,
+        'IdVenta', v.id_venta,
+        'CodigoVenta', v.codigo_venta,
+        'Fecha', cxc.fecha,
+        'FechaVencimiento', cxc.fecha_vencimiento,
+        'Total', cxc.total,
+        'SaldoPendiente', cxc.saldo_pendiente,
+        'Estado', 'VENCIDA',
+        'DiasVencida', CURRENT_DATE - cxc.fecha_vencimiento
+    ) ORDER BY cxc.fecha_vencimiento ASC), '[]')::TEXT
+    INTO o_cuentas
+    FROM public.cuenta_por_cobrar cxc
+    INNER JOIN public.cliente c ON c.id_cliente = cxc.cliente_id
+    INNER JOIN public.venta v ON v.id_venta = cxc.venta_id
+    WHERE cxc.saldo_pendiente > 0
+      AND CURRENT_DATE > cxc.fecha_vencimiento
+      AND (
+          NULLIF(BTRIM(p_busqueda), '') IS NULL
+          OR c.nombre ILIKE '%' || BTRIM(p_busqueda) || '%'
+          OR c.apellido ILIKE '%' || BTRIM(p_busqueda) || '%'
+          OR CONCAT_WS(' ', c.nombre, c.apellido) ILIKE '%' || BTRIM(p_busqueda) || '%'
+          OR c.identificacion ILIKE '%' || BTRIM(p_busqueda) || '%'
+          OR cxc.codigo_cxc ILIKE '%' || BTRIM(p_busqueda) || '%'
+          OR v.codigo_venta ILIKE '%' || BTRIM(p_busqueda) || '%'
+      );
+END;
+$proc$;
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_detalle_cuenta(
+    IN p_id_cxc INTEGER,
+    INOUT o_detalle TEXT
+)
+LANGUAGE plpgsql
+AS $proc$
+BEGIN
+    SELECT CASE WHEN cxc.id_cxc IS NULL THEN NULL ELSE JSON_BUILD_OBJECT(
+        'IdCxc', cxc.id_cxc,
+        'CodigoCxc', cxc.codigo_cxc,
+        'IdCliente', c.id_cliente,
+        'NombreCliente', CONCAT_WS(' ', c.nombre, c.apellido),
+        'Identificacion', c.identificacion,
+        'Telefono', c.telefono,
+        'Email', c.email,
+        'IdVenta', v.id_venta,
+        'CodigoVenta', v.codigo_venta,
+        'Fecha', cxc.fecha,
+        'FechaVencimiento', cxc.fecha_vencimiento,
+        'Total', cxc.total,
+        'SaldoPendiente', cxc.saldo_pendiente,
+        'Estado', CASE
+            WHEN cxc.saldo_pendiente > 0 AND CURRENT_DATE > cxc.fecha_vencimiento THEN 'VENCIDA'
+            ELSE cxc.estado
+        END,
+        'FormaPago', v.forma_pago,
+        'Pagos', COALESCE((
+            SELECT JSON_AGG(JSON_BUILD_OBJECT(
+                'IdPago', pg.id_pago,
+                'CodigoPago', pg.codigo_pago,
+                'IdCxc', cxc.id_cxc,
+                'CodigoCxc', cxc.codigo_cxc,
+                'IdVenta', v.id_venta,
+                'CodigoVenta', v.codigo_venta,
+                'FechaPago', pg.fecha_pago,
+                'Monto', pg.monto,
+                'MetodoPago', pg.metodo_pago,
+                'Referencia', pg.referencia,
+                'Observaciones', pg.observaciones,
+                'Usuario', u.nombre
+            ) ORDER BY pg.fecha_pago DESC, pg.id_pago DESC)
+            FROM public.pago pg
+            INNER JOIN public.usuario u ON u.id_usuario = pg.usuario_id
+            WHERE pg.cxc_id = cxc.id_cxc
+        ), '[]'::JSON)
+    )::TEXT END
+    INTO o_detalle
+    FROM public.cuenta_por_cobrar cxc
+    INNER JOIN public.cliente c ON c.id_cliente = cxc.cliente_id
+    INNER JOIN public.venta v ON v.id_venta = cxc.venta_id
+    WHERE cxc.id_cxc = p_id_cxc;
+END;
+$proc$;
+
+CREATE OR REPLACE PROCEDURE public.sp_consultar_historial_pagos(
+    IN p_id_cliente INTEGER,
+    IN p_id_cxc INTEGER,
+    INOUT o_pagos TEXT
+)
+LANGUAGE plpgsql
+AS $proc$
+BEGIN
+    SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT(
+        'IdPago', pg.id_pago,
+        'CodigoPago', pg.codigo_pago,
+        'IdCxc', cxc.id_cxc,
+        'CodigoCxc', cxc.codigo_cxc,
+        'IdCliente', c.id_cliente,
+        'NombreCliente', CONCAT_WS(' ', c.nombre, c.apellido),
+        'Identificacion', c.identificacion,
+        'IdVenta', v.id_venta,
+        'CodigoVenta', v.codigo_venta,
+        'FechaPago', pg.fecha_pago,
+        'Monto', pg.monto,
+        'MetodoPago', pg.metodo_pago,
+        'Referencia', pg.referencia,
+        'Observaciones', pg.observaciones,
+        'Usuario', u.nombre
+    ) ORDER BY pg.fecha_pago DESC, pg.id_pago DESC), '[]')::TEXT
+    INTO o_pagos
+    FROM public.pago pg
+    INNER JOIN public.cuenta_por_cobrar cxc ON cxc.id_cxc = pg.cxc_id
+    INNER JOIN public.cliente c ON c.id_cliente = cxc.cliente_id
+    INNER JOIN public.venta v ON v.id_venta = cxc.venta_id
+    INNER JOIN public.usuario u ON u.id_usuario = pg.usuario_id
+    WHERE (p_id_cliente IS NULL OR cxc.cliente_id = p_id_cliente)
+      AND (p_id_cxc IS NULL OR cxc.id_cxc = p_id_cxc);
+END;
+$proc$;
+
+
+-------------------
+

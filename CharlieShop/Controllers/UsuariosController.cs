@@ -464,7 +464,7 @@ namespace CharlieShop.Controllers
         // =========================================
 
         [HttpGet]
-        [AllowAnonymous]
+        [Authorize(Roles = "Administrador")]
         public IActionResult Crear()
         {
             return View();
@@ -486,7 +486,7 @@ namespace CharlieShop.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [AllowAnonymous]
+        [Authorize(Roles = "Administrador")]
         public IActionResult Crear(CrearUsuarioViewModel modelo)
         {
             // -----------------------------------------
@@ -685,7 +685,7 @@ namespace CharlieShop.Controllers
                 // -----------------------------------------
 
                 TempData["Mensaje"] =
-                    "La cuenta fue creada correctamente.";
+                    "El usuario fue registrado correctamente.";
 
                 return RedirectToAction(
                     "Index",
