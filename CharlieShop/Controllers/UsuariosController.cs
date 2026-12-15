@@ -464,7 +464,7 @@ namespace CharlieShop.Controllers
         // =========================================
 
         [HttpGet]
-        [Authorize(Roles = "Administrador")]
+        [Authorize(Roles = "ADMINISTRADOR")]
         public IActionResult Crear()
         {
             return View();
@@ -486,7 +486,7 @@ namespace CharlieShop.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Administrador")]
+        [Authorize(Roles = "ADMINISTRADOR")]
         public IActionResult Crear(CrearUsuarioViewModel modelo)
         {
             // -----------------------------------------
@@ -687,9 +687,7 @@ namespace CharlieShop.Controllers
                 TempData["Mensaje"] =
                     "El usuario fue registrado correctamente.";
 
-                return RedirectToAction(
-                    "Index",
-                    "Home");
+                return RedirectToAction(nameof(Index));
             }
             catch (PostgresException)
             {

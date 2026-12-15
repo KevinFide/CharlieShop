@@ -476,7 +476,7 @@ namespace CharlieShop.Controllers
 
                     new Claim(
                         ClaimTypes.Role,
-                        usuario.NombreRol)
+                        usuario.NombreRol.Trim().ToUpperInvariant())
                 };
 
                 if (!string.IsNullOrWhiteSpace(usuario.Email))
