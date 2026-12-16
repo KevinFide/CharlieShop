@@ -12,9 +12,12 @@
 
     var vencida = Model.Estado == "VENCIDA";
     var pagada = Model.Estado == "PAGADA";
-    var tieneSaldo = Model.SaldoPendiente > 0;
+    var cancelada = Model.Estado == "CANCELADA";
+    var tieneSaldo = Model.SaldoPendiente > 0
+        && !cancelada
+        && !pagada;
     var cultura = new CultureInfo("es-CR");
-    var totalAbonado = Math.Max(0, Model.Total - Model.SaldoPendiente);
+    var totalAbonado = Model.TotalAbonado;
     var porcentajePagado = Model.Total > 0 ? (totalAbonado / Model.Total) * 100 : 0;
     porcentajePagado = Math.Clamp(porcentajePagado, 0, 100);
     var pagos = Model.Pagos ?? new();
@@ -58,7 +61,7 @@
                     <span class="section-kicker">Información principal</span>
                     <h2>Cuenta @Model.CodigoCxc</h2>
                 </div>
-                <span class="status-pill @(pagada ? "status-paid" : vencida ? "status-overdue" : Model.Estado == "PARCIAL" ? "status-partial" : "status-pending")">
+                <span class="status-pill @(cancelada ? "status-cancelled" : pagada ? "status-paid" : vencida ? "status-overdue" : Model.Estado == "PARCIAL" ? "status-partial" : "status-pending")">
                     <span class="status-dot"></span>
                     @Model.Estado
                 </span>
@@ -112,7 +115,7 @@
             <div class="balance-main">
                 <span>Saldo pendiente</span>
                 <strong class="balance-amount">@Model.SaldoPendiente.ToString("C2", cultura)</strong>
-                <small>@(pagada ? "Cuenta cancelada" : "Monto restante por pagar")</small>
+                <small>@(cancelada ? "Obligación anulada" : pagada ? "Cuenta completamente pagada" : "Monto restante por pagar")</small>
             </div>
 
             <div class="balance-breakdown">
@@ -122,7 +125,7 @@
 
             <div class="payment-progress">
                 <div class="progress-caption">
-                    <span>Progreso de pago</span>
+                    <span>@(cancelada ? "Porcentaje abonado antes de la anulación" : "Progreso de pago")</span>
                     <strong>@porcentajePagado.ToString("N1")%</strong>
                 </div>
                 <div class="progress-track" role="progressbar" aria-valuenow="@porcentajePagado.ToString("0.##", CultureInfo.InvariantCulture)" aria-valuemin="0" aria-valuemax="100" aria-label="Porcentaje pagado">
@@ -201,11 +204,27 @@
     }
     else
     {
-        <div class="settled-notice">
-            <div class="settled-icon"><i class="bi bi-check2-circle"></i></div>
+        <div class="settled-notice @(cancelada ? "cancelled-notice" : "")">
+            <div class="settled-icon">
+                <i class="bi @(cancelada ? "bi-x-circle" : pagada ? "bi-check2-circle" : "bi-info-circle")"></i>
+            </div>
+
             <div>
-                <strong>Cuenta cancelada</strong>
-                <p>Esta cuenta ya fue pagada completamente. No tiene saldo pendiente.</p>
+                @if (cancelada)
+                {
+                    <strong>Cuenta cancelada</strong>
+                    <p>La venta asociada fue anulada. Esta cuenta no admite nuevos pagos.</p>
+                }
+                else if (pagada)
+                {
+                    <strong>Cuenta pagada completamente</strong>
+                    <p>Todos los pagos fueron registrados correctamente. No tiene saldo pendiente.</p>
+                }
+                else
+                {
+                    <strong>Cuenta sin saldo pendiente</strong>
+                    <p>No hay un saldo disponible para registrar nuevos pagos.</p>
+                }
             </div>
         </div>
     }
@@ -263,7 +282,7 @@
             <div class="empty-history">
                 <div class="empty-icon"><i class="bi bi-inbox"></i></div>
                 <strong>No hay pagos registrados</strong>
-                <p>Los abonos realizados aparecerán aquí.</p>
+                <p>@(cancelada ? "No se registraron pagos antes de la anulación." : "Los abonos realizados aparecerán aquí.")</p>
             </div>
         }
 
@@ -1008,6 +1027,36 @@
             padding-right: 0;
         }
     }
+    /* Estado de cuenta cancelada */
+
+    .cxc-detail-page .status-cancelled {
+        background: #f3f4f6;
+        color: #6b7280;
+        border: 1px solid #d1d5db;
+    }
+
+    .cxc-detail-page .status-cancelled .status-dot {
+        background: #6b7280;
+    }
+
+    .cxc-detail-page .cancelled-notice {
+        background: #f9fafb;
+        border-color: #d1d5db;
+    }
+
+    .cxc-detail-page .cancelled-notice .settled-icon {
+        background: #e5e7eb;
+        color: #6b7280;
+    }
+
+    .cxc-detail-page .cancelled-notice strong {
+        color: #374151;
+    }
+
+    .cxc-detail-page .cancelled-notice p {
+        color: #6b7280;
+    }
+
 </style>
 
 @section Scripts {

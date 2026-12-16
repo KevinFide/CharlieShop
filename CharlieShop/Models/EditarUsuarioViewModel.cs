@@ -6,6 +6,9 @@ namespace CharlieShop.Models
     {
         public int IdUsuario { get; set; }
 
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string? CodigoUsuario { get; set; }
+
         [Required(ErrorMessage = "El nombre es obligatorio.")]
         [StringLength(
             100,

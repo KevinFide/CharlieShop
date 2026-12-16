@@ -1,0 +1,577 @@
+@model CharlieShop.Models.ConsultaDetalleVentaViewModel
+
+@using System.Globalization
+
+@{
+    Layout = null;
+
+    var cultura = CultureInfo.GetCultureInfo("es-CR");
+
+    string moneda(decimal valor) =>
+        valor.ToString("C2", cultura);
+
+    string estado =
+        (Model.Estado ?? "SIN ESTADO")
+            .Trim()
+            .ToUpperInvariant();
+
+    bool cancelada = estado == "CANCELADA";
+
+    string formaPago =
+        Model.FormaPago == "CREDITO"
+            ? "Crédito"
+            : Model.FormaPago == "CONTADO"
+                ? "Contado"
+                : Model.FormaPago ?? "No especificada";
+}
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1" />
+
+    <title>Comprobante @Model.CodigoComprobante - Charlie Shop</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px 16px;
+            background: #f3f4f6;
+            color: #171717;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .receipt-toolbar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            max-width: 850px;
+            margin: 0 auto 18px;
+        }
+
+        .receipt-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 17px;
+            border: 1px solid #d4d4d4;
+            border-radius: 7px;
+            background: #ffffff;
+            color: #171717;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .receipt-button-primary {
+            background: #171717;
+            border-color: #171717;
+            color: #ffffff;
+        }
+
+        .receipt {
+            max-width: 850px;
+            margin: 0 auto;
+            padding: 42px;
+            background: #ffffff;
+            border: 1px solid #e5e5e5;
+            border-radius: 10px;
+        }
+
+        .receipt-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding-bottom: 25px;
+            border-bottom: 2px solid #171717;
+        }
+
+        .brand {
+            margin: 0;
+            font-size: 29px;
+            letter-spacing: -1px;
+            font-weight: 800;
+        }
+
+        .brand-subtitle {
+            margin-top: 5px;
+            color: #666666;
+            font-size: 12px;
+        }
+
+        .receipt-number {
+            text-align: right;
+        }
+
+        .receipt-number-label {
+            color: #666666;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .receipt-code {
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .sale-code {
+            font-size: 12px;
+            color: #555555;
+        }
+
+        .cancelled-notice {
+            margin-top: 22px;
+            padding: 15px;
+            border: 2px solid #b42318;
+            color: #b42318;
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .receipt-information {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px 26px;
+            padding: 26px 0;
+        }
+
+        .information-label {
+            color: #666666;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .information-value {
+            margin-top: 4px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .products-title {
+            font-size: 14px;
+            margin: 8px 0 12px;
+        }
+
+        .products-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .products-table th {
+            padding: 11px 7px;
+            border-top: 1px solid #cccccc;
+            border-bottom: 1px solid #cccccc;
+            text-align: left;
+            font-size: 10px;
+            text-transform: uppercase;
+        }
+
+        .products-table td {
+            padding: 12px 7px;
+            border-bottom: 1px solid #e5e5e5;
+            vertical-align: top;
+        }
+
+        .product-name {
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .product-code {
+            margin-top: 3px;
+            color: #666666;
+            font-size: 10px;
+        }
+
+        .products-table .numeric {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .products-table .center {
+            text-align: center;
+        }
+
+        .receipt-summary {
+            width: 320px;
+            max-width: 100%;
+            margin: 25px 0 25px auto;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 7px 0;
+        }
+
+        .summary-row strong {
+            text-align: right;
+        }
+
+        .summary-total {
+            margin-top: 9px;
+            padding-top: 14px;
+            border-top: 2px solid #171717;
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .receipt-footer {
+            margin-top: 32px;
+            padding-top: 20px;
+            border-top: 1px solid #cccccc;
+            text-align: center;
+            font-size: 11px;
+            color: #666666;
+        }
+
+        .thank-you {
+            margin-bottom: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #171717;
+        }
+
+        @@media (max-width: 600px) {
+
+            body {
+                padding: 15px 8px;
+            }
+
+            .receipt {
+                padding: 18px 12px;
+            }
+
+            .receipt-information {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .receipt-number {
+                text-align: left;
+            }
+
+            .products-table {
+                font-size: 10px;
+            }
+
+            .products-table th,
+            .products-table td {
+                padding: 8px 4px;
+            }
+
+        }
+
+        @@page {
+            size: auto;
+            margin: 14mm;
+        }
+
+        @@media print {
+
+            html,
+            body {
+                width: 100%;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+
+            .receipt-toolbar {
+                display: none !important;
+            }
+
+            .receipt {
+                max-width: none;
+                width: 100%;
+                border: none;
+                border-radius: 0;
+                margin: 0;
+                padding: 0;
+            }
+
+            .receipt-header {
+                break-inside: avoid;
+            }
+
+            .receipt-information {
+                grid-template-columns: 1fr 1fr;
+                break-inside: avoid;
+            }
+
+            .products-table {
+                width: 100%;
+                font-size: 11px;
+            }
+
+            .products-table thead {
+                display: table-header-group;
+            }
+
+            .products-table tr {
+                break-inside: avoid;
+            }
+
+            .receipt-summary,
+            .receipt-footer,
+            .cancelled-notice {
+                break-inside: avoid;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="receipt-toolbar">
+
+        <a href="@Url.Action("Detalle", "Ventas", new { id = Model.CodigoVenta })"
+           class="receipt-button">
+            Volver a la venta
+        </a>
+
+        <button type="button"
+                class="receipt-button receipt-button-primary"
+                onclick="window.print()">
+
+            Imprimir / Guardar PDF
+
+        </button>
+
+    </div>
+
+    <main class="receipt">
+
+        <header class="receipt-header">
+
+            <div>
+
+                <h1 class="brand">Charlie Shop</h1>
+
+                <div class="brand-subtitle">
+                    Comprobante interno de compra
+                </div>
+
+            </div>
+
+            <div class="receipt-number">
+
+                <div class="receipt-number-label">
+                    Comprobante
+                </div>
+
+                <div class="receipt-code">
+                    @Model.CodigoComprobante
+                </div>
+
+                <div class="sale-code">
+                    Venta: @Model.CodigoVenta
+                </div>
+
+            </div>
+
+        </header>
+
+        @if (cancelada)
+        {
+            <div class="cancelled-notice">
+                VENTA ANULADA
+            </div>
+        }
+
+        <section class="receipt-information">
+
+            <div>
+                <div class="information-label">Cliente</div>
+
+                <div class="information-value">
+
+                    @(string.IsNullOrWhiteSpace(Model.NombreCliente)
+                        ? "No asociado"
+                        : Model.NombreCliente)
+
+                </div>
+            </div>
+
+            <div>
+                <div class="information-label">Fecha</div>
+
+                <div class="information-value">
+                    @Model.Fecha.ToString("dd/MM/yyyy HH:mm")
+                </div>
+            </div>
+
+            <div>
+                <div class="information-label">Forma de pago</div>
+
+                <div class="information-value">
+                    @formaPago
+                </div>
+            </div>
+
+            <div>
+                <div class="information-label">Estado</div>
+
+                <div class="information-value">
+                    @estado
+                </div>
+            </div>
+
+            <div>
+                <div class="information-label">Vendedor</div>
+
+                <div class="information-value">
+
+                    @(string.IsNullOrWhiteSpace(Model.NombreVendedor)
+                        ? "No disponible"
+                        : Model.NombreVendedor)
+
+                </div>
+            </div>
+
+        </section>
+
+        <h2 class="products-title">
+            Detalle de productos
+        </h2>
+
+        <table class="products-table">
+
+            <thead>
+
+                <tr>
+                    <th>Producto</th>
+                    <th class="center">Cant.</th>
+                    <th class="numeric">Precio unit.</th>
+                    <th class="numeric">Descuento</th>
+                    <th class="numeric">Subtotal</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @if (Model.Productos != null &&
+                     Model.Productos.Any())
+                {
+                    foreach (var producto in Model.Productos)
+                    {
+                        <tr>
+
+                            <td>
+
+                                <div class="product-name">
+
+                                    @(producto.NombreProducto
+                                        ?? "Producto no disponible")
+
+                                </div>
+
+                                <div class="product-code">
+                                    @producto.CodigoProducto
+                                </div>
+
+                            </td>
+
+                            <td class="center">
+                                @producto.Cantidad.ToString("0.##", cultura)
+                            </td>
+
+                            <td class="numeric">
+                                @moneda(producto.PrecioUnitario)
+                            </td>
+
+                            <td class="numeric">
+                                @moneda(producto.Descuento)
+                            </td>
+
+                            <td class="numeric">
+                                @moneda(producto.Subtotal)
+                            </td>
+
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5">
+                            No hay productos registrados.
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+        <section class="receipt-summary">
+
+            <div class="summary-row">
+                <span>Subtotal</span>
+                <strong>@moneda(Model.Total)</strong>
+            </div>
+
+            <div class="summary-row">
+                <span>Descuento</span>
+                <strong>- @moneda(Model.Descuento)</strong>
+            </div>
+
+            <div class="summary-row">
+                <span>Impuestos</span>
+                <strong>@moneda(Model.Impuesto)</strong>
+            </div>
+
+            <div class="summary-row summary-total">
+                <span>Total</span>
+                <strong>@moneda(Model.TotalNeto)</strong>
+            </div>
+
+        </section>
+
+        <footer class="receipt-footer">
+
+            @if (!cancelada)
+            {
+                <div class="thank-you">
+                    Gracias por confiar en Charlie Shop.
+                </div>
+            }
+
+            <div>
+                Este documento es un comprobante informativo
+                de compra y no sustituye una factura
+                electrónica tributaria.
+            </div>
+
+        </footer>
+
+    </main>
+
+</body>
+
+</html>

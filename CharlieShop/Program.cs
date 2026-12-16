@@ -18,6 +18,9 @@ builder.Services.Configure<EmailSettings>(
 
 builder.Services.AddScoped<EmailService>();
 
+// Servicio de almacenamiento de imagenes.
+builder.Services.AddScoped<ImagenProductoService>();
+
 // Servicios de respaldos
 builder.Services.AddScoped<BackupService>();
 

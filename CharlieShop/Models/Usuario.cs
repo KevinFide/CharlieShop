@@ -4,6 +4,8 @@ namespace CharlieShop.Models
     {
         public int IdUsuario { get; set; }
 
+        public string? CodigoUsuario { get; set; }
+
         public string Nombre { get; set; } = string.Empty;
 
         public string UsuarioNombre { get; set; } = string.Empty;

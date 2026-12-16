@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.Collections.Generic;
 
@@ -9,6 +9,8 @@ namespace CharlieShop.Models
         public int IdVenta { get; set; }
 
         public string CodigoVenta { get; set; } = string.Empty;
+
+        public string CodigoComprobante { get; set; } = string.Empty;
 
         public DateTime Fecha { get; set; }
 
