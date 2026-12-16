@@ -1,4 +1,4 @@
-﻿@model IEnumerable<CharlieShop.Models.Usuario>
+@model IEnumerable<CharlieShop.Models.Usuario>
 
 @{
     ViewData["Title"] = "Usuarios";
@@ -210,6 +210,14 @@
         .users-table tbody tr:hover {
             background: #fafafa;
         }
+
+    .user-commercial-code {
+        font-weight: 600;
+        font-size: 12px !important;
+        color: #555 !important;
+        white-space: nowrap;
+        letter-spacing: .3px;
+    }
 
     .user-info {
         display: flex;
@@ -821,7 +829,7 @@
                 <input type="text"
                        id="buscarUsuario"
                        class="search-input"
-                       placeholder="Buscar usuario..." />
+                       placeholder="Buscar usuario o c&oacute;digo..." />
 
             </div>
 
@@ -838,6 +846,7 @@
                     <thead>
 
                         <tr>
+                            <th>C&oacute;digo</th>
                             <th>Usuario</th>
                             <th>Correo electrónico</th>
                             <th>Rol</th>
@@ -852,6 +861,10 @@
                         @foreach (var usuario in Model)
                         {
                             <tr>
+
+                                <td class="user-commercial-code">
+                                    @usuario.CodigoUsuario
+                                </td>
 
                                 <td>
 
@@ -928,7 +941,7 @@
                                         <!-- EDITAR -->
 
                                         <a asp-action="Editar"
-                                           asp-route-id="@usuario.IdUsuario"
+                                           asp-route-id="@usuario.CodigoUsuario"
                                            class="action-btn"
                                            title="Editar usuario">
 

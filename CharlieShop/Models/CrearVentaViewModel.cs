@@ -1,13 +1,16 @@
-
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 
 namespace CharlieShop.Models
 {
     public class CrearVentaViewModel : IValidatableObject
     {
         public int? IdCliente { get; set; }
+
+        // Indica si la venta corresponde a una venta de mostrador.
+        public bool VentaMostrador { get; set; } = false;
 
         [Required(ErrorMessage = "Seleccione una forma de pago.")]
         public string FormaPago { get; set; } = "CONTADO";
@@ -49,6 +52,44 @@ namespace CharlieShop.Models
         public IEnumerable<ValidationResult> Validate(
             ValidationContext validationContext)
         {
+            if (FormaPago != "CONTADO" &&
+                FormaPago != "CREDITO")
+            {
+                yield return new ValidationResult(
+                    "Seleccione una forma de pago válida.",
+                    new[] { nameof(FormaPago) }
+                );
+            }
+
+            // Las ventas de mostrador únicamente pueden ser de contado.
+            if (VentaMostrador && FormaPago != "CONTADO")
+            {
+                yield return new ValidationResult(
+                    "Las ventas de mostrador únicamente pueden realizarse de contado.",
+                    new[] { nameof(VentaMostrador) }
+                );
+            }
+
+            // Las ventas normales requieren un cliente registrado.
+            if (!VentaMostrador &&
+                (!IdCliente.HasValue || IdCliente.Value <= 0))
+            {
+                yield return new ValidationResult(
+                    "Seleccione un cliente para la venta.",
+                    new[] { nameof(IdCliente) }
+                );
+            }
+
+            // Una venta de mostrador no debe recibir un cliente manual.
+            if (VentaMostrador && IdCliente.HasValue)
+            {
+                yield return new ValidationResult(
+                    "No debe seleccionar un cliente para una venta de mostrador.",
+                    new[] { nameof(IdCliente) }
+                );
+            }
+
+            // Validaciones para ventas a crédito.
             if (FormaPago == "CREDITO")
             {
                 if (!FechaVencimiento.HasValue)

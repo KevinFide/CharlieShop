@@ -145,6 +145,9 @@
             </main>
 
             <aside class="form-sidebar">
+                <!-- CONTROL_IMAGEN_ADMIN -->
+                @if (User.IsInRole("ADMINISTRADOR"))
+                {
                 <section class="form-card image-card">
                     <div class="section-heading">
                         <div class="section-heading-icon"><i class="bi bi-image"></i></div>
@@ -164,7 +167,7 @@
 
                     <div class="product-image-upload" id="productImageUpload">
                         <input type="file" id="ImagenArchivo" name="ImagenArchivo" class="product-image-input"
-                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                               accept=".jpg,.jpeg,.png,.webp,.gif,.bmp" />
                         <label for="ImagenArchivo" class="upload-button">
                             <i class="bi bi-cloud-arrow-up"></i>
                             <span>Seleccionar imagen</span>
@@ -176,15 +179,20 @@
                     </div>
                     <div class="image-error" id="productImageError" role="alert"></div>
 
+                    <span asp-validation-for="ImagenArchivo"
+                          class="field-error"
+                          role="alert"></span>
+
                     <button type="button" class="remove-image-button" id="removeProductImage" hidden>
                         <i class="bi bi-trash3"></i> Quitar imagen
                     </button>
 
                     <div class="image-guidelines">
                         <i class="bi bi-info-circle"></i>
-                        <span>Opcional · JPG, PNG o WEBP · Máximo 5 MB</span>
+                        <span>Opcional · JPG, JPEG, PNG, WEBP, GIF o BMP · Máximo 5 MB</span>
                     </div>
                 </section>
+                }
 
                 <div class="sidebar-tip">
                     <i class="bi bi-lightbulb"></i>
@@ -700,8 +708,9 @@
             const error = document.getElementById("productImageError");
             const removeButton = document.getElementById("removeProductImage");
             const form = document.getElementById("productCreateForm");
+            if (!input || !preview || !form) return;
             const maxBytes = 5 * 1024 * 1024;
-            const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+            const allowedExtensions = /\.(jpg|jpeg|png|webp|gif|bmp)$/i;
             let currentUrl = null;
 
             function showError(message) {
@@ -729,17 +738,17 @@
                     return;
                 }
 
-                if (!allowedTypes.includes(file.type)) {
+                if (!allowedExtensions.test(file.name)) {
                     input.value = "";
                     clearPreview();
-                    showError("Formato no válido. Seleccioná una imagen JPG, PNG o WEBP.");
+                    showError("Formato no válido. Seleccioná una imagen JPG, JPEG, PNG, WEBP, GIF o BMP.");
                     return;
                 }
 
-                if (file.size > maxBytes) {
+                if ((file.size === 0 || file.size > maxBytes)) {
                     input.value = "";
                     clearPreview();
-                    showError("La imagen supera los 5 MB permitidos.");
+                    showError("La imagen debe contener datos y no superar los 5 MB.");
                     return;
                 }
 
@@ -766,7 +775,7 @@
 
                 if (!file) return;
 
-                if (!allowedTypes.includes(file.type) || file.size > maxBytes) {
+                if (!allowedExtensions.test(file.name) || (file.size === 0 || file.size > maxBytes)) {
                     event.preventDefault();
                     showError("Revisá el formato y el tamaño de la imagen antes de continuar.");
                     input.focus();

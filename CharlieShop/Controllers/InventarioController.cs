@@ -1,4 +1,6 @@
-﻿using System;
+﻿﻿using System;
+
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -7,6 +9,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using CharlieShop.Data;
 using CharlieShop.Models;
+using CharlieShop.Services;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,15 +21,19 @@ namespace CharlieShop.Controllers
     public class InventarioController : Controller
     {
         private readonly DbConnection _dbConnection;
+        private readonly ImagenProductoService _imagenProductoService;
 
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
             PropertyNameCaseInsensitive = true
         };
 
-        public InventarioController(DbConnection dbConnection)
+        public InventarioController(
+            DbConnection dbConnection,
+            ImagenProductoService imagenProductoService)
         {
             _dbConnection = dbConnection;
+            _imagenProductoService = imagenProductoService;
         }
 
         // DTO tipado para garantizar que todos los campos del panel
@@ -46,6 +53,7 @@ namespace CharlieShop.Controllers
             public decimal StockMinimo { get; set; }
             public decimal? StockMaximo { get; set; }
             public string? Ubicacion { get; set; }
+            public string? ImagenUrl { get; set; }
         }
 
         // =========================================
@@ -300,62 +308,208 @@ namespace CharlieShop.Controllers
         // =========================================
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Crear(CrearProductoViewModel modelo)
+        public async Task<IActionResult> Crear(CrearProductoViewModel modelo)
         {
             if (modelo.StockInicial < 0)
-                ModelState.AddModelError(nameof(modelo.StockInicial), "El stock inicial no puede ser negativo.");
+            {
+                ModelState.AddModelError(
+                    nameof(modelo.StockInicial),
+                    "El stock inicial no puede ser negativo.");
+            }
+
+            if (modelo.ImagenArchivo != null)
+            {
+                if (!User.IsInRole("ADMINISTRADOR"))
+                {
+                    return Forbid();
+                }
+
+                string? errorImagen =
+                    await _imagenProductoService.ValidarImagenAsync(
+                        modelo.ImagenArchivo);
+
+                if (errorImagen != null)
+                {
+                    ModelState.AddModelError(
+                        nameof(modelo.ImagenArchivo),
+                        errorImagen);
+                }
+            }
 
             if (!ModelState.IsValid)
-                return View(modelo);
-
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int idUsuario))
             {
-                ModelState.AddModelError(string.Empty, "No fue posible identificar al usuario de la sesión.");
-                return View(modelo);
+                return View("Crear", modelo);
             }
+
+            if (!int.TryParse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                out int idUsuario))
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "No fue posible identificar al usuario de la sesión.");
+
+                return View("Crear", modelo);
+            }
+
+            string? imagenUrl = null;
+            bool confirmacionIniciada = false;
 
             try
             {
-                using var connection = (NpgsqlConnection)_dbConnection.CreateConnection();
-                connection.Open();
+                await using var connection =
+                    (NpgsqlConnection)_dbConnection.CreateConnection();
 
-                using var command = new NpgsqlCommand(
+                await connection.OpenAsync();
+
+                await using var transaction =
+                    await connection.BeginTransactionAsync();
+
+                // Registrar producto e inventario.
+
+                await using var command = new NpgsqlCommand(
                     "CALL public.sp_crear_producto(@p_codigo, @p_nombre, @p_descripcion, @p_categoria, @p_precio_venta, @p_costo, @p_unidad_medida, @p_stock_inicial, @p_usuario_id, NULL);",
-                    connection);
+                    connection,
+                    transaction);
 
-                command.Parameters.AddWithValue("p_codigo", modelo.Codigo.Trim());
-                command.Parameters.AddWithValue("p_nombre", modelo.Nombre.Trim());
-                command.Parameters.AddWithValue("p_descripcion", (object?)modelo.Descripcion ?? DBNull.Value);
-                command.Parameters.AddWithValue("p_categoria", (object?)modelo.Categoria ?? DBNull.Value);
-                command.Parameters.AddWithValue("p_precio_venta", modelo.PrecioVenta);
-                command.Parameters.AddWithValue("p_costo", (object?)modelo.Costo ?? DBNull.Value);
-                command.Parameters.AddWithValue("p_unidad_medida", (object?)modelo.UnidadMedida ?? DBNull.Value);
-                command.Parameters.AddWithValue("p_stock_inicial", modelo.StockInicial);
-                command.Parameters.AddWithValue("p_usuario_id", idUsuario);
+                command.Parameters.AddWithValue(
+                    "p_codigo", modelo.Codigo.Trim());
 
-                var resultado = command.ExecuteScalar()?.ToString();
+                command.Parameters.AddWithValue(
+                    "p_nombre", modelo.Nombre.Trim());
 
-                if (resultado == "CREADO")
+                command.Parameters.AddWithValue(
+                    "p_descripcion",
+                    (object?)modelo.Descripcion ?? DBNull.Value);
+
+                command.Parameters.AddWithValue(
+                    "p_categoria",
+                    (object?)modelo.Categoria ?? DBNull.Value);
+
+                command.Parameters.AddWithValue(
+                    "p_precio_venta", modelo.PrecioVenta);
+
+                command.Parameters.AddWithValue(
+                    "p_costo",
+                    (object?)modelo.Costo ?? DBNull.Value);
+
+                command.Parameters.AddWithValue(
+                    "p_unidad_medida",
+                    (object?)modelo.UnidadMedida ?? DBNull.Value);
+
+                command.Parameters.AddWithValue(
+                    "p_stock_inicial", modelo.StockInicial);
+
+                command.Parameters.AddWithValue(
+                    "p_usuario_id", idUsuario);
+
+                string? resultado =
+                    (await command.ExecuteScalarAsync())?.ToString();
+
+                if (resultado != "CREADO")
                 {
-                    TempData["Exito"] = "El producto y su inventario fueron registrados correctamente.";
-                    return RedirectToAction(nameof(Index));
+                    await transaction.RollbackAsync();
+
+                    ModelState.AddModelError(
+                        string.Empty,
+                        resultado switch
+                        {
+                            "CODIGO_EXISTENTE" =>
+                                "El código del producto ya existe.",
+
+                            "STOCK_INVALIDO" =>
+                                "El stock inicial no puede ser negativo.",
+
+                            "USUARIO_INVALIDO" =>
+                                "El usuario de la sesión no es válido.",
+
+                            _ => "No fue posible registrar el producto."
+                        });
+
+                    return View("Crear", modelo);
                 }
 
-                ModelState.AddModelError(string.Empty, resultado switch
+                // Guardar imagen solamente si fue seleccionada.
+
+                if (modelo.ImagenArchivo != null)
                 {
-                    "CODIGO_EXISTENTE" => "El código del producto ya existe.",
-                    "STOCK_INVALIDO" => "El stock inicial no puede ser negativo.",
-                    "USUARIO_INVALIDO" => "El usuario de la sesión no es válido.",
-                    _ => resultado ?? "No fue posible registrar el producto y su inventario."
-                });
+                    int idProducto =
+                        await connection.QuerySingleAsync<int>(
+                            @"SELECT id_producto
+                              FROM public.producto
+                              WHERE codigo = @Codigo;",
+                            new
+                            {
+                                Codigo = modelo.Codigo.Trim()
+                            },
+                            transaction: transaction);
+
+                    imagenUrl =
+                        await _imagenProductoService.GuardarImagenAsync(
+                            modelo.ImagenArchivo);
+
+                    await using var commandImagen =
+                        new NpgsqlCommand(
+                            @"CALL public.sp_actualizar_imagen_producto(
+                                @p_id_producto,
+                                @p_imagen_url,
+                                NULL
+                            );",
+                            connection,
+                            transaction);
+
+                    commandImagen.Parameters.AddWithValue(
+                        "p_id_producto", idProducto);
+
+                    commandImagen.Parameters.AddWithValue(
+                        "p_imagen_url", imagenUrl);
+
+                    string? resultadoImagen =
+                        (await commandImagen.ExecuteScalarAsync())
+                        ?.ToString();
+
+                    if (resultadoImagen != "ACTUALIZADO")
+                    {
+                        throw new InvalidOperationException(
+                            "No fue posible guardar la ruta de la imagen.");
+                    }
+                }
+
+                // Confirmar todas las operaciones de PostgreSQL.
+
+                confirmacionIniciada = true;
+
+                await transaction.CommitAsync();
+
+                TempData["Exito"] = imagenUrl != null
+                    ? "El producto, su imagen y su inventario fueron registrados correctamente."
+                    : "El producto y su inventario fueron registrados correctamente.";
+
+                return RedirectToAction(nameof(Index));
             }
             catch (Exception)
             {
-                ModelState.AddModelError(string.Empty,
-                    "No fue posible registrar el producto. Verificá la base de datos e intentá nuevamente.");
-            }
+                // Eliminar el archivo si el registro fallo antes
+                // de intentar confirmar la transaccion.
 
-            return View(modelo);
+                if (imagenUrl != null && !confirmacionIniciada)
+                {
+                    try
+                    {
+                        _imagenProductoService.EliminarImagen(imagenUrl);
+                    }
+                    catch
+                    {
+                        // No ocultar el error original del registro.
+                    }
+                }
+
+                ModelState.AddModelError(
+                    string.Empty,
+                    "No fue posible confirmar el registro del producto. Verificá el inventario antes de intentarlo nuevamente.");
+
+                return View("Crear", modelo);
+            }
         }
 
         // =========================================
@@ -377,6 +531,7 @@ namespace CharlieShop.Controllers
                         p.codigo AS Codigo,
                         p.nombre AS Nombre,
                         p.descripcion AS Descripcion,
+                        p.imagen_url AS ImagenUrl,
                         p.categoria AS Categoria,
                         p.precio_venta AS PrecioVenta,
                         p.costo AS Costo,
@@ -408,55 +563,289 @@ namespace CharlieShop.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> GuardarEdicion(EditarProductoViewModel modelo)
+        public async Task<IActionResult> GuardarEdicion(
+            EditarProductoViewModel modelo,
+            bool quitarImagen = false)
         {
             if (!ModelState.IsValid)
             {
-                var errores = ModelState.Values.SelectMany(v => v.Errors)
-                    .Select(e => e.ErrorMessage).Where(e => !string.IsNullOrWhiteSpace(e)).ToList();
-                return BadRequest(new { success = false, message = errores.FirstOrDefault() ?? "Revisá los datos ingresados." });
+                var errores = ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage)
+                    .Where(e => !string.IsNullOrWhiteSpace(e))
+                    .ToList();
+
+                return BadRequest(new
+                {
+                    success = false,
+                    message = errores.FirstOrDefault()
+                        ?? "Revisá los datos ingresados."
+                });
             }
+
+            bool modificarImagen =
+                modelo.ImagenArchivo != null || quitarImagen;
+
+            if (modificarImagen &&
+                !User.IsInRole("ADMINISTRADOR"))
+            {
+                return StatusCode(403, new
+                {
+                    success = false,
+                    message = "Solo un administrador puede modificar las imágenes."
+                });
+            }
+
+            if (quitarImagen && modelo.ImagenArchivo != null)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Seleccioná una imagen nueva o elegí quitar la actual."
+                });
+            }
+
+            string? imagenAnterior = null;
+            string? imagenNueva = null;
+
+            bool confirmacionIniciada = false;
 
             try
             {
-                await using var connection = (NpgsqlConnection)_dbConnection.CreateConnection();
+                if (modelo.ImagenArchivo != null)
+                {
+                    string? errorImagen =
+                        await _imagenProductoService.ValidarImagenAsync(
+                            modelo.ImagenArchivo);
+
+                    if (errorImagen != null)
+                    {
+                        return BadRequest(new
+                        {
+                            success = false,
+                            message = errorImagen
+                        });
+                    }
+                }
+
+                await using var connection =
+                    (NpgsqlConnection)_dbConnection.CreateConnection();
+
                 await connection.OpenAsync();
+
+                await using var transaction =
+                    await connection.BeginTransactionAsync();
+
+                // Bloquear el producto mientras se modifica.
+
+                var producto =
+                    await connection.QuerySingleOrDefaultAsync<Producto>(
+                        @"SELECT
+                            id_producto AS IdProducto,
+                            imagen_url AS ImagenUrl
+                          FROM public.producto
+                          WHERE id_producto = @IdProducto
+                          FOR UPDATE;",
+                        new { modelo.IdProducto },
+                        transaction: transaction);
+
+                if (producto == null)
+                {
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "El producto ya no existe."
+                    });
+                }
+
+                imagenAnterior = producto.ImagenUrl;
+
+                // Actualizar los datos originales del producto.
+
                 await using var command = new NpgsqlCommand(
                     "CALL public.sp_editar_producto(@p_id_producto, @p_codigo, @p_nombre, @p_descripcion, @p_categoria, @p_precio_venta, @p_costo, @p_unidad_medida, NULL);",
-                    connection);
+                    connection,
+                    transaction);
 
-                command.Parameters.AddWithValue("p_id_producto", modelo.IdProducto);
-                command.Parameters.AddWithValue("p_codigo", modelo.Codigo.Trim());
-                command.Parameters.AddWithValue("p_nombre", modelo.Nombre.Trim());
-                command.Parameters.AddWithValue("p_descripcion", (object?)modelo.Descripcion ?? DBNull.Value);
-                command.Parameters.AddWithValue("p_categoria", (object?)modelo.Categoria ?? DBNull.Value);
-                command.Parameters.AddWithValue("p_precio_venta", modelo.PrecioVenta);
-                command.Parameters.AddWithValue("p_costo", (object?)modelo.Costo ?? DBNull.Value);
-                command.Parameters.AddWithValue("p_unidad_medida", (object?)modelo.UnidadMedida ?? DBNull.Value);
+                command.Parameters.AddWithValue(
+                    "p_id_producto", modelo.IdProducto);
 
-                var resultado = (await command.ExecuteScalarAsync())?.ToString();
-                return resultado == "ACTUALIZADO"
-                    ? Json(new { success = true, message = "Los datos del producto se actualizaron correctamente." })
-                    : BadRequest(new
+                command.Parameters.AddWithValue(
+                    "p_codigo", modelo.Codigo.Trim());
+
+                command.Parameters.AddWithValue(
+                    "p_nombre", modelo.Nombre.Trim());
+
+                command.Parameters.AddWithValue(
+                    "p_descripcion",
+                    (object?)modelo.Descripcion ?? DBNull.Value);
+
+                command.Parameters.AddWithValue(
+                    "p_categoria",
+                    (object?)modelo.Categoria ?? DBNull.Value);
+
+                command.Parameters.AddWithValue(
+                    "p_precio_venta", modelo.PrecioVenta);
+
+                command.Parameters.AddWithValue(
+                    "p_costo",
+                    (object?)modelo.Costo ?? DBNull.Value);
+
+                command.Parameters.AddWithValue(
+                    "p_unidad_medida",
+                    (object?)modelo.UnidadMedida ?? DBNull.Value);
+
+                string? resultado =
+                    (await command.ExecuteScalarAsync())?.ToString();
+
+                if (resultado != "ACTUALIZADO")
+                {
+                    await transaction.RollbackAsync();
+
+                    return BadRequest(new
                     {
                         success = false,
                         message = resultado switch
                         {
-                            "NO_ENCONTRADO" => "El producto ya no existe.",
-                            "CODIGO_EXISTENTE" => "Ya existe otro producto con ese código.",
-                            _ => resultado ?? "No fue posible actualizar el producto."
+                            "NO_ENCONTRADO" =>
+                                "El producto ya no existe.",
+
+                            "CODIGO_EXISTENTE" =>
+                                "Ya existe otro producto con ese código.",
+
+                            _ => "No fue posible actualizar el producto."
                         }
                     });
+                }
+
+                // Guardar, reemplazar o quitar la imagen.
+
+                if (modificarImagen)
+                {
+                    if (modelo.ImagenArchivo != null)
+                    {
+                        imagenNueva =
+                            await _imagenProductoService.GuardarImagenAsync(
+                                modelo.ImagenArchivo);
+                    }
+
+                    await using var commandImagen =
+                        new NpgsqlCommand(
+                            @"CALL public.sp_actualizar_imagen_producto(
+                                @p_id_producto,
+                                @p_imagen_url,
+                                NULL
+                            );",
+                            connection,
+                            transaction);
+
+                    commandImagen.Parameters.AddWithValue(
+                        "p_id_producto",
+                        modelo.IdProducto);
+
+                    commandImagen.Parameters.AddWithValue(
+                        "p_imagen_url",
+                        NpgsqlTypes.NpgsqlDbType.Varchar,
+                        (object?)imagenNueva ?? DBNull.Value);
+
+                    string? resultadoImagen =
+                        (await commandImagen.ExecuteScalarAsync())
+                        ?.ToString();
+
+                    if (resultadoImagen != "ACTUALIZADO")
+                    {
+                        throw new InvalidOperationException(
+                            "No fue posible actualizar la imagen.");
+                    }
+                }
+
+                confirmacionIniciada = true;
+
+                await transaction.CommitAsync();
+
+                // Eliminar la imagen anterior solo despues del COMMIT.
+
+                string mensaje =
+                    "Los datos del producto se actualizaron correctamente.";
+
+                if (modificarImagen &&
+                    !string.IsNullOrWhiteSpace(imagenAnterior) &&
+                    imagenAnterior != imagenNueva)
+                {
+                    try
+                    {
+                        bool imagenEnUso =
+                            await connection.QuerySingleAsync<bool>(
+                                @"SELECT EXISTS (
+                                    SELECT 1
+                                    FROM public.producto
+                                    WHERE imagen_url = @ImagenUrl
+                                );",
+                                new
+                                {
+                                    ImagenUrl = imagenAnterior
+                                });
+
+                        if (!imagenEnUso)
+                        {
+                            _imagenProductoService.EliminarImagen(
+                                imagenAnterior);
+                        }
+                    }
+                    catch
+                    {
+                        mensaje +=
+                            " La imagen anterior se conservó en el almacenamiento.";
+                    }
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    message = mensaje,
+                    imagenUrl = modificarImagen
+                        ? imagenNueva
+                        : imagenAnterior
+                });
             }
-            catch (PostgresException ex) when (ex.SqlState == "23505")
+            catch (Exception ex)
             {
-                return BadRequest(new { success = false, message = "Ya existe un producto con ese código." });
-            }
-            catch (Exception)
-            {
-                return StatusCode(500, new { success = false, message = "Ocurrió un error al guardar los cambios." });
+                // Limpiar archivos nuevos si no se intento el COMMIT.
+
+                if (imagenNueva != null &&
+                    !confirmacionIniciada)
+                {
+                    try
+                    {
+                        _imagenProductoService.EliminarImagen(
+                            imagenNueva);
+                    }
+                    catch
+                    {
+                        // Conservar el error original.
+                    }
+                }
+
+                if (ex is PostgresException postgres &&
+                    postgres.SqlState == "23505")
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message = "Ya existe un producto con ese código."
+                    });
+                }
+
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = confirmacionIniciada
+                        ? "No fue posible confirmar la operación. Actualizá el inventario antes de intentarlo nuevamente."
+                        : "No fue posible guardar los cambios del producto."
+                });
             }
         }
+
 
         [HttpPost]
         [ValidateAntiForgeryToken]

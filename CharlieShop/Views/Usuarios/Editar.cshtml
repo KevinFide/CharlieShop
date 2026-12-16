@@ -395,6 +395,11 @@
             </h1>
 
             <div class="edit-page-subtitle">
+                C&oacute;digo de usuario:
+                <strong>@Model.CodigoUsuario</strong>
+            </div>
+
+            <div class="edit-page-subtitle">
                 Actualiza la información, rol y estado de acceso de la cuenta.
             </div>
 
@@ -439,6 +444,7 @@
 
 
     <form asp-action="Editar"
+          asp-route-id="@Model.CodigoUsuario"
           method="post">
 
         @Html.AntiForgeryToken()
