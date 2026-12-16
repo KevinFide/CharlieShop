@@ -1,4 +1,4 @@
-﻿@model CharlieShop.Models.InventarioIndexViewModel
+@model CharlieShop.Models.InventarioIndexViewModel
 
 @{
     ViewData["Title"] = "Inventario";
@@ -366,9 +366,68 @@
                     <h6 class="fw-bold mb-0"><i class="bi bi-box-seam me-2"></i>Datos del producto</h6>
                     <span id="panelStatusBadge" class="badge rounded-pill"></span>
                 </div>
-                <form id="editProductForm" method="post" action="@Url.Action("GuardarEdicion", "Inventario")">
+                <form id="editProductForm" method="post" enctype="multipart/form-data" action="@Url.Action("GuardarEdicion", "Inventario")">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="IdProducto" id="editIdProducto" />
+
+                    @if (User.IsInRole("ADMINISTRADOR"))
+                    {
+                        <div class="border rounded-3 p-3 mb-3">
+
+                            <label class="form-label fw-semibold">
+                                Imagen del producto
+                            </label>
+
+                            <div class="d-flex align-items-center gap-3 mb-3">
+
+                                <div style="width:76px;height:76px;flex-shrink:0;"
+                                     class="border rounded-3 bg-light overflow-hidden d-flex align-items-center justify-content-center">
+
+                                    <img id="editImagePreview"
+                                         class="d-none"
+                                         alt="Imagen del producto"
+                                         style="width:100%;height:100%;object-fit:contain;" />
+
+                                    <i id="editImagePlaceholder"
+                                       class="bi bi-image text-secondary fs-3"></i>
+
+                                </div>
+
+                                <div>
+                                    <div class="small fw-semibold"
+                                         id="editImageStatus">
+                                        Sin imagen
+                                    </div>
+
+                                    <small class="text-muted">
+                                        JPG, PNG, WEBP, GIF o BMP.
+                                        Máximo 5 MB.
+                                    </small>
+                                </div>
+
+                            </div>
+
+                            <input type="file"
+                                   name="ImagenArchivo"
+                                   id="editImagenArchivo"
+                                   class="form-control form-control-sm"
+                                   accept=".jpg,.jpeg,.png,.webp,.gif,.bmp" />
+
+                            <div class="form-check mt-2">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       name="quitarImagen"
+                                       value="true"
+                                       id="editQuitarImagen" />
+
+                                <label class="form-check-label small text-danger"
+                                       for="editQuitarImagen">
+                                    Quitar imagen actual
+                                </label>
+                            </div>
+
+                        </div>
+                    }
                     <div class="mb-3">
                         <label class="form-label" for="editCodigo">Código</label>
                         <input class="form-control" id="editCodigo" name="Codigo" maxlength="50" required />
@@ -1451,6 +1510,138 @@
             const alertBox = document.getElementById('panelAlert');
             const movementAlert = document.getElementById('movementAlert');
             let currentProductState = false;
+
+            let currentImageUrl = '';
+            let temporaryImageUrl = null;
+
+            const imageInput =
+                document.getElementById('editImagenArchivo');
+
+            const removeImageInput =
+                document.getElementById('editQuitarImagen');
+
+            const imagePreview =
+                document.getElementById('editImagePreview');
+
+            const imagePlaceholder =
+                document.getElementById('editImagePlaceholder');
+
+            const imageStatus =
+                document.getElementById('editImageStatus');
+
+            function releaseTemporaryImage() {
+                if (temporaryImageUrl) {
+                    URL.revokeObjectURL(temporaryImageUrl);
+                    temporaryImageUrl = null;
+                }
+            }
+
+            function showProductImage(url, status) {
+                if (!imagePreview) return;
+
+                imageStatus.textContent = status;
+
+                if (url) {
+                    imagePreview.src = url;
+                    imagePreview.classList.remove('d-none');
+                    imagePlaceholder.classList.add('d-none');
+                } else {
+                    imagePreview.removeAttribute('src');
+                    imagePreview.classList.add('d-none');
+                    imagePlaceholder.classList.remove('d-none');
+                }
+            }
+
+            function resetProductImage(url) {
+                if (!imageInput) return;
+
+                releaseTemporaryImage();
+
+                currentImageUrl = url;
+
+                imageInput.value = '';
+                imageInput.setCustomValidity('');
+
+                removeImageInput.checked = false;
+                removeImageInput.disabled = !url;
+
+                showProductImage(
+                    url,
+                    url ? 'Imagen actual' : 'Sin imagen'
+                );
+            }
+
+            if (imageInput) {
+
+                imagePreview.addEventListener('error', () => {
+                    imagePreview.classList.add('d-none');
+                    imagePlaceholder.classList.remove('d-none');
+                    imageStatus.textContent = 'Imagen no disponible';
+                });
+
+                imageInput.addEventListener('change', () => {
+
+                    releaseTemporaryImage();
+
+                    imageInput.setCustomValidity('');
+                    removeImageInput.checked = false;
+
+                    const file = imageInput.files[0];
+
+                    if (!file) {
+                        resetProductImage(currentImageUrl);
+                        return;
+                    }
+
+                    const allowedExtensions =
+                        /\.(jpg|jpeg|png|webp|gif|bmp)$/i;
+
+                    if (!allowedExtensions.test(file.name) ||
+                        file.size > 5 * 1024 * 1024 ||
+                        file.size === 0) {
+
+                        imageInput.value = '';
+
+                        resetProductImage(currentImageUrl);
+
+                        showAlert(
+                            'Seleccioná una imagen válida de máximo 5 MB.'
+                        );
+
+                        return;
+                    }
+
+                    clearAlert();
+
+                    temporaryImageUrl =
+                        URL.createObjectURL(file);
+
+                    showProductImage(
+                        temporaryImageUrl,
+                        'Nueva imagen seleccionada'
+                    );
+                });
+
+                removeImageInput.addEventListener('change', () => {
+
+                    imageInput.value = '';
+                    releaseTemporaryImage();
+
+                    if (removeImageInput.checked) {
+                        showProductImage(
+                            '',
+                            'Se quitará al guardar'
+                        );
+                    } else {
+                        showProductImage(
+                            currentImageUrl,
+                            currentImageUrl
+                                ? 'Imagen actual'
+                                : 'Sin imagen'
+                        );
+                    }
+                });
+            }
             let updatingState = false;
 
             const showAlert = (message, type = 'danger', target = alertBox) => {
@@ -1561,6 +1752,10 @@
                         const stock = Number(value('stockActual', 'StockActual') ?? 0);
 
                         document.getElementById('editIdProducto').value = productId;
+
+                        resetProductImage(
+                            value('imagenUrl', 'ImagenUrl') ?? ''
+                        );
                         document.getElementById('movementIdProducto').value = productId;
                         document.getElementById('editCodigo').value = code;
                         document.getElementById('editNombre').value = name;

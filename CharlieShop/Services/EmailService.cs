@@ -1,5 +1,6 @@
 using CharlieShop.Models;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Net.Mail;
 
@@ -8,10 +9,14 @@ namespace CharlieShop.Services
     public class EmailService
     {
         private readonly EmailSettings _settings;
+        private readonly ILogger<EmailService> _logger;
 
-        public EmailService(IOptions<EmailSettings> options)
+        public EmailService(
+            IOptions<EmailSettings> options,
+            ILogger<EmailService> logger)
         {
             _settings = options.Value;
+            _logger = logger;
         }
 
         public async Task SendAsync(
@@ -28,29 +33,48 @@ namespace CharlieShop.Services
             if (body is null || body.Length > 100_000)
                 throw new ArgumentException("El contenido del correo no es válido.", nameof(body));
 
-            using var message = new MailMessage();
+            try
+            {
+                using var message = new MailMessage();
 
-            message.From = new MailAddress(
-                _settings.From,
-                "Charlie Shop");
+                message.From = new MailAddress(
+                    _settings.From,
+                    "Charlie Shop");
 
-            message.To.Add(destination);
+                message.To.Add(destination);
 
-            message.Subject = subject;
-            message.Body = body;
-            message.IsBodyHtml = true;
+                message.Subject = subject;
+                message.Body = body;
+                message.IsBodyHtml = true;
 
-            using var smtp = new SmtpClient(
-                _settings.Host,
-                _settings.Port);
+                using var smtp = new SmtpClient(
+                    _settings.Host,
+                    _settings.Port);
 
-            smtp.EnableSsl = true;
+                smtp.EnableSsl = true;
+                smtp.UseDefaultCredentials = false;
 
-            smtp.Credentials = new NetworkCredential(
-                _settings.Username,
-                _settings.Password);
+                smtp.Credentials = new NetworkCredential(
+                    _settings.Username,
+                    _settings.Password);
 
-            await smtp.SendMailAsync(message);
+                using var cancellation =
+                    new CancellationTokenSource(
+                        TimeSpan.FromSeconds(5));
+
+                await smtp.SendMailAsync(
+                    message,
+                    cancellation.Token);
+
+                _logger.LogInformation(
+                    "Correo enviado correctamente.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "No fue posible enviar el correo. El sistema continuara normalmente.");
+            }
         }
     }
 }

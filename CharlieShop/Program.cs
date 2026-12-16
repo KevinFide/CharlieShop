@@ -35,6 +35,16 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
+// Servicio de almacenamiento de imagenes.
+builder.Services.AddScoped<ImagenProductoService>();
+
+// Servicios de respaldos
+builder.Services.AddScoped<BackupService>();
+builder.Services.AddHostedService<BackupSchedulerService>();
+
+// Limpieza automática de respaldos vencidos.
+builder.Services.AddHostedService<BackupRetentionService>();
+
 // Autenticación y autorización.
 builder.Services.AddAuthentication(
     CookieAuthenticationDefaults.AuthenticationScheme)

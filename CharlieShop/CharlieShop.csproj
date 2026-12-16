@@ -21,6 +21,7 @@
 
 	<ItemGroup>
 	  <Folder Include="database\Sprint3\Procedures\" />
+	  <Folder Include="wwwroot\images\productos\" />
 	</ItemGroup>
 
 </Project>

@@ -40,7 +40,11 @@
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <i class="bi bi-check-circle me-2"></i>
             @TempData["MensajeCancelacion"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Cerrar">
+            </button>
         </div>
     }
 
@@ -49,13 +53,19 @@
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
             <i class="bi bi-exclamation-triangle me-2"></i>
             @TempData["ErrorCancelacion"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Cerrar">
+            </button>
         </div>
     }
 
     <!-- Encabezado -->
     <div class="sale-detail-header">
+
         <div class="sale-detail-heading">
+
             <a asp-action="Index"
                class="sale-back-button"
                aria-label="Regresar al historial de ventas"
@@ -68,6 +78,7 @@
             </div>
 
             <div class="sale-heading-text">
+
                 <div class="sale-breadcrumb">
                     <a asp-action="Index">Ventas</a>
                     <i class="bi bi-chevron-right"></i>
@@ -75,22 +86,27 @@
                 </div>
 
                 <div class="sale-title-line">
+
                     <h1>Venta #@Model.CodigoVenta</h1>
 
                     <span class="sale-status-badge @estadoClase">
                         <span class="sale-status-dot"></span>
                         @estado
                     </span>
+
                 </div>
 
                 <p>
                     <i class="bi bi-calendar3 me-1"></i>
                     Registrada el @fechaVenta a las @horaVenta
                 </p>
+
             </div>
+
         </div>
 
         <div class="sale-header-actions">
+
             <a asp-action="Index" class="btn sale-secondary-button">
                 <i class="bi bi-arrow-left me-2"></i>
                 Volver al historial
@@ -103,35 +119,54 @@
                       method="post"
                       id="cancelSaleForm"
                       class="d-inline">
+
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="id" value="@Model.IdVenta" />
+
+                    <input type="hidden"
+                           name="id"
+                           value="@Model.IdVenta" />
+
                     <button type="button"
                             class="btn sale-cancel-button"
                             id="openCancelModal">
+
                         <i class="bi bi-x-circle me-1"></i>
                         Anular venta
+
                     </button>
+
                 </form>
             }
 
-            <button type="button"
-                    class="btn sale-primary-button"
-                    onclick="window.print()">
+            <a asp-action="Comprobante"
+               asp-controller="Ventas"
+               asp-route-id="@Model.CodigoComprobante"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="btn sale-primary-button">
+
                 <i class="bi bi-printer me-2"></i>
-                Imprimir detalle
-            </button>
+                Imprimir comprobante
+
+            </a>
+
         </div>
+
     </div>
 
     <!-- Indicadores de la venta -->
     <div class="sale-overview-grid">
 
         <div class="sale-overview-card">
+
             <div class="sale-overview-top">
+
                 <span>Importe neto</span>
+
                 <div class="sale-overview-icon sale-icon-dark">
                     <i class="bi bi-cash-stack"></i>
                 </div>
+
             </div>
 
             <div class="sale-overview-value">
@@ -139,14 +174,19 @@
             </div>
 
             <p>Total final registrado en la transacción.</p>
+
         </div>
 
         <div class="sale-overview-card">
+
             <div class="sale-overview-top">
+
                 <span>Productos vendidos</span>
+
                 <div class="sale-overview-icon">
                     <i class="bi bi-box-seam"></i>
                 </div>
+
             </div>
 
             <div class="sale-overview-value">
@@ -154,23 +194,31 @@
             </div>
 
             <p>Tipos de producto incluidos en esta venta.</p>
+
         </div>
 
         <div class="sale-overview-card">
+
             <div class="sale-overview-top">
+
                 <span>Forma de pago</span>
+
                 <div class="sale-overview-icon">
                     <i class="bi bi-credit-card"></i>
                 </div>
+
             </div>
 
             <div class="sale-overview-value sale-payment-value">
+
                 @(string.IsNullOrWhiteSpace(Model.FormaPago)
                     ? "No especificada"
                     : Model.FormaPago)
+
             </div>
 
             <p>Modalidad registrada al confirmar la venta.</p>
+
         </div>
 
     </div>
@@ -184,7 +232,9 @@
             <section class="sale-detail-card">
 
                 <div class="sale-card-header">
+
                     <div class="sale-card-heading">
+
                         <div class="sale-section-icon">
                             <i class="bi bi-bag-check"></i>
                         </div>
@@ -193,18 +243,22 @@
                             <h2>Productos vendidos</h2>
                             <p>Detalle de los artículos incluidos en la transacción.</p>
                         </div>
+
                     </div>
 
                     <span class="sale-count-badge">
-@cantidadProductos @(cantidadProductos == 1
-                            ? "producto"
-                                                                    : "productos")
+                        @cantidadProductos
+                        @(cantidadProductos == 1 ? "producto" : "productos")
                     </span>
+
                 </div>
 
                 <div class="table-responsive">
+
                     <table class="table sale-products-table mb-0">
+
                         <thead>
+
                             <tr>
                                 <th>Producto</th>
                                 <th class="text-center">Cantidad</th>
@@ -212,14 +266,19 @@
                                 <th class="text-end">Descuento</th>
                                 <th class="text-end">Subtotal</th>
                             </tr>
+
                         </thead>
 
                         <tbody>
+
                             @if (Model.Productos == null || !Model.Productos.Any())
                             {
                                 <tr>
+
                                     <td colspan="5">
+
                                         <div class="sale-empty-products">
+
                                             <div class="sale-empty-icon">
                                                 <i class="bi bi-inbox"></i>
                                             </div>
@@ -230,8 +289,11 @@
                                                 No se encontraron líneas de detalle
                                                 para esta venta.
                                             </span>
+
                                         </div>
+
                                     </td>
+
                                 </tr>
                             }
                             else
@@ -239,20 +301,27 @@
                                 foreach (var producto in Model.Productos)
                                 {
                                     <tr>
+
                                         <td>
+
                                             <div class="sale-product-info">
+
                                                 <div class="sale-product-icon">
                                                     <i class="bi bi-box"></i>
                                                 </div>
 
                                                 <div class="sale-product-text">
+
                                                     <strong>
+
                                                         @(string.IsNullOrWhiteSpace(producto.NombreProducto)
                                                             ? $"Producto #{producto.IdProducto}"
                                                             : producto.NombreProducto)
+
                                                     </strong>
 
                                                     <span>
+
                                                         @if (!string.IsNullOrWhiteSpace(producto.CodigoProducto))
                                                         {
                                                             @:Código: @producto.CodigoProducto
@@ -261,15 +330,21 @@
                                                         {
                                                             @:ID de producto: @producto.IdProducto
                                                         }
+
                                                     </span>
+
                                                 </div>
+
                                             </div>
+
                                         </td>
 
                                         <td class="text-center">
+
                                             <span class="sale-quantity-badge">
                                                 @producto.Cantidad.ToString("0.##", cultura)
                                             </span>
+
                                         </td>
 
                                         <td class="text-end sale-money-cell">
@@ -283,31 +358,45 @@
                                         <td class="text-end sale-subtotal-cell">
                                             @moneda(producto.Subtotal)
                                         </td>
+
                                     </tr>
                                 }
                             }
+
                         </tbody>
+
                     </table>
+
                 </div>
 
                 <div class="sale-products-footer">
+
                     <span>
                         <i class="bi bi-shield-check me-1"></i>
                         Información registrada en el sistema
                     </span>
 
                     <span>
-@cantidadProductos @(cantidadProductos == 1
+
+                        @cantidadProductos
+
+                        @(cantidadProductos == 1
                             ? "línea de detalle"
-                                                                    : "líneas de detalle")
+                            : "líneas de detalle")
+
                     </span>
+
                 </div>
+
             </section>
 
             <!-- Información de registro -->
             <section class="sale-detail-card sale-metadata-card">
+
                 <div class="sale-card-header">
+
                     <div class="sale-card-heading">
+
                         <div class="sale-section-icon">
                             <i class="bi bi-info-circle"></i>
                         </div>
@@ -316,78 +405,112 @@
                             <h2>Información de la transacción</h2>
                             <p>Datos generales guardados para esta venta.</p>
                         </div>
+
                     </div>
+
                 </div>
 
                 <div class="sale-metadata-grid">
 
                     <div class="sale-metadata-item">
+
                         <span class="sale-metadata-label">
                             <i class="bi bi-hash"></i>
                             Código de venta
                         </span>
 
                         <strong>#@Model.CodigoVenta</strong>
+
                     </div>
 
                     <div class="sale-metadata-item">
+
+                        <span class="sale-metadata-label">
+                            <i class="bi bi-receipt"></i>
+                            C&oacute;digo de comprobante
+                        </span>
+
+                        <strong>#@Model.CodigoComprobante</strong>
+
+                    </div>
+
+                    <div class="sale-metadata-item">
+
                         <span class="sale-metadata-label">
                             <i class="bi bi-calendar-event"></i>
                             Fecha de registro
                         </span>
 
-                        <strong>@Model.Fecha.ToString("dd/MM/yyyy HH:mm")</strong>
+                        <strong>
+                            @Model.Fecha.ToString("dd/MM/yyyy HH:mm")
+                        </strong>
+
                     </div>
 
                     <div class="sale-metadata-item">
+
                         <span class="sale-metadata-label">
                             <i class="bi bi-person"></i>
                             Cliente
                         </span>
 
                         <strong>
+
                             @(string.IsNullOrWhiteSpace(Model.NombreCliente)
                                 ? "No asociado"
                                 : Model.NombreCliente)
+
                         </strong>
+
                     </div>
 
                     <div class="sale-metadata-item">
+
                         <span class="sale-metadata-label">
                             <i class="bi bi-person-badge"></i>
                             Vendedor
                         </span>
 
                         <strong>
+
                             @(string.IsNullOrWhiteSpace(Model.NombreVendedor)
                                 ? "No disponible"
                                 : Model.NombreVendedor)
+
                         </strong>
+
                     </div>
 
                     <div class="sale-metadata-item">
+
                         <span class="sale-metadata-label">
                             <i class="bi bi-credit-card-2-front"></i>
                             Forma de pago
                         </span>
 
                         <strong>
+
                             @(string.IsNullOrWhiteSpace(Model.FormaPago)
                                 ? "No especificada"
                                 : Model.FormaPago)
+
                         </strong>
+
                     </div>
 
                     <div class="sale-metadata-item">
+
                         <span class="sale-metadata-label">
                             <i class="bi bi-check2-circle"></i>
                             Estado de la venta
                         </span>
 
                         <strong>@estado</strong>
+
                     </div>
 
                 </div>
+
             </section>
 
         </div>
@@ -398,7 +521,9 @@
             <section class="sale-detail-card sale-total-card">
 
                 <div class="sale-card-header">
+
                     <div class="sale-card-heading">
+
                         <div class="sale-section-icon">
                             <i class="bi bi-calculator"></i>
                         </div>
@@ -407,7 +532,9 @@
                             <h2>Resumen financiero</h2>
                             <p>Importes de la transacción.</p>
                         </div>
+
                     </div>
+
                 </div>
 
                 <div class="sale-total-content">
@@ -418,10 +545,13 @@
                     </div>
 
                     <div class="sale-total-row">
+
                         <span>Descuento registrado</span>
+
                         <strong class="sale-discount-value">
                             − @moneda(Model.Descuento)
                         </strong>
+
                     </div>
 
                     <div class="sale-total-row">
@@ -437,16 +567,22 @@
                     </div>
 
                     <div class="sale-total-note">
+
                         <i class="bi bi-info-circle"></i>
+
                         <span>
                             Los importes corresponden a los datos registrados
                             para esta transacción.
                         </span>
+
                     </div>
+
                 </div>
+
             </section>
 
             <section class="sale-detail-card sale-payment-card">
+
                 <div class="sale-payment-icon">
                     <i class="bi bi-patch-check"></i>
                 </div>
@@ -462,16 +598,21 @@
                     <span class="sale-status-dot"></span>
                     @estado
                 </div>
+
             </section>
 
             <a asp-action="Index" class="sale-return-link">
+
                 <i class="bi bi-arrow-left"></i>
                 Regresar al historial de ventas
+
             </a>
 
         </aside>
+
     </div>
 
+    <!-- Modal de anulación -->
     @if (User.IsInRole("ADMINISTRADOR") && estado != "CANCELADA")
     {
         <div class="cancel-modal-backdrop"
@@ -480,536 +621,592 @@
              role="dialog"
              aria-modal="true"
              aria-labelledby="cancelModalTitle">
+
             <div class="cancel-modal">
+
                 <div class="cancel-modal-icon">
                     <i class="bi bi-exclamation-triangle"></i>
                 </div>
 
-                <h2 id="cancelModalTitle">¿Anular esta venta?</h2>
+                <h2 id="cancelModalTitle">
+                    ¿Anular esta venta?
+                </h2>
+
                 <p class="cancel-modal-description">
-                    Estás a punto de cancelar la venta <strong>#@Model.CodigoVenta</strong>.
-                    Esta acción devolverá las existencias al inventario y actualizará el estado de la venta.
+
+                    Está a punto de cancelar la venta
+                    <strong>#@Model.CodigoVenta</strong>.
+
+                    Esta acción devolverá las existencias al inventario
+                    y actualizará el estado de la venta.
+
                 </p>
 
                 <div class="cancel-modal-warning">
+
                     <i class="bi bi-info-circle"></i>
-                    <span>Esta operación no se puede deshacer. Si la venta a crédito tiene abonos registrados, la anulación será rechazada.</span>
+
+                    <span>
+                        Esta operación no se puede deshacer.
+                        Si la venta a crédito tiene abonos registrados,
+                        la anulación será rechazada.
+                    </span>
+
+                </div>
+
+                <!-- Motivo obligatorio de anulación -->
+                <div class="cancel-modal-reason mt-3 text-start">
+
+                    <label for="cancelSaleReason"
+                           class="form-label fw-semibold">
+
+                        Motivo de anulación
+                        <span class="text-danger">*</span>
+
+                    </label>
+
+                    <textarea id="cancelSaleReason"
+                              name="motivo"
+                              form="cancelSaleForm"
+                              class="form-control"
+                              rows="3"
+                              maxlength="500"
+                              required
+                              placeholder="Indique el motivo de la anulación."></textarea>
+
+                    <div class="form-text">
+                        Máximo 500 caracteres.
+                    </div>
+
                 </div>
 
                 <div class="cancel-modal-actions">
-                    <button type="button" class="cancel-modal-keep" id="closeCancelModal">
+
+                    <button type="button"
+                            class="cancel-modal-keep"
+                            id="closeCancelModal">
+
                         No, volver
+
                     </button>
-                    <button type="button" class="cancel-modal-confirm" id="confirmCancelSale">
+
+                    <button type="button"
+                            class="cancel-modal-confirm"
+                            id="confirmCancelSale">
+
                         <i class="bi bi-x-circle me-1"></i>
                         Sí, anular venta
+
                     </button>
+
                 </div>
+
             </div>
+
         </div>
     }
 
 </div>
 
 <style>
+
     .sale-detail-page {
-    max-width: 1320px;
-    margin: 0 auto;
-    padding: 0 0 32px;
-    color: #171717;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 0 0 32px;
+        color: #171717;
     }
 
     .sale-detail-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 26px;
     }
 
     .sale-detail-heading {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
     }
 
     .sale-back-button {
-    width: 38px;
-    height: 38px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border: 1px solid #e5e5e5;
-    border-radius: 10px;
-    background: #fff;
-    color: #333;
-    text-decoration: none;
-    transition: background .2s, border-color .2s;
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border: 1px solid #e5e5e5;
+        border-radius: 10px;
+        background: #fff;
+        color: #333;
+        text-decoration: none;
+        transition: background .2s, border-color .2s;
     }
 
-    .sale-back-button:hover {
-    background: #f5f5f5;
-    border-color: #ccc;
-    color: #111;
-    }
+        .sale-back-button:hover {
+            background: #f5f5f5;
+            border-color: #ccc;
+            color: #111;
+        }
 
     .sale-heading-icon {
-    width: 49px;
-    height: 49px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border-radius: 13px;
-    background: #111;
-    color: #fff;
-    font-size: 21px;
+        width: 49px;
+        height: 49px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border-radius: 13px;
+        background: #111;
+        color: #fff;
+        font-size: 21px;
     }
 
     .sale-heading-text {
-    min-width: 0;
+        min-width: 0;
     }
 
     .sale-breadcrumb {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 5px;
-    color: #888;
-    font-size: 11px;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 5px;
+        color: #888;
+        font-size: 11px;
     }
 
-    .sale-breadcrumb a {
-    color: #555;
-    text-decoration: none;
-    }
+        .sale-breadcrumb a {
+            color: #555;
+            text-decoration: none;
+        }
 
-    .sale-breadcrumb a:hover {
-    color: #111;
-    text-decoration: underline;
-    }
+            .sale-breadcrumb a:hover {
+                color: #111;
+                text-decoration: underline;
+            }
 
-    .sale-breadcrumb i {
-    font-size: 9px;
-    }
+        .sale-breadcrumb i {
+            font-size: 9px;
+        }
 
     .sale-title-line {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
     }
 
-    .sale-title-line h1 {
-    margin: 0;
-    color: #111;
-    font-size: 27px;
-    font-weight: 750;
-    letter-spacing: -.7px;
-    }
+        .sale-title-line h1 {
+            margin: 0;
+            color: #111;
+            font-size: 27px;
+            font-weight: 750;
+            letter-spacing: -.7px;
+        }
 
     .sale-heading-text > p {
-    margin: 6px 0 0;
-    color: #818181;
-    font-size: 12px;
+        margin: 6px 0 0;
+        color: #818181;
+        font-size: 12px;
     }
 
     .sale-header-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 9px;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 9px;
     }
 
     .sale-secondary-button,
     .sale-primary-button {
-    min-height: 40px;
-    padding: 10px 14px;
-    border-radius: 9px;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
+        min-height: 40px;
+        padding: 10px 14px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
     }
 
     .sale-secondary-button {
-    border: 1px solid #dedede;
-    background: #fff;
-    color: #333;
+        border: 1px solid #dedede;
+        background: #fff;
+        color: #333;
     }
 
-    .sale-secondary-button:hover {
-    background: #f7f7f7;
-    border-color: #ccc;
-    color: #111;
-    }
+        .sale-secondary-button:hover {
+            background: #f7f7f7;
+            border-color: #ccc;
+            color: #111;
+        }
 
     .sale-primary-button {
-    border: 1px solid #111;
-    background: #111;
-    color: #fff;
+        border: 1px solid #111;
+        background: #111;
+        color: #fff;
     }
 
-    .sale-primary-button:hover {
-    border-color: #333;
-    background: #333;
-    color: #fff;
-    }
+        .sale-primary-button:hover {
+            border-color: #333;
+            background: #333;
+            color: #fff;
+        }
 
     .sale-overview-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    margin-bottom: 22px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 22px;
     }
 
     .sale-overview-card,
     .sale-detail-card {
-    border: 1px solid #e8e8e8;
-    border-radius: 15px;
-    background: #fff;
-    box-shadow: 0 3px 14px rgba(0, 0, 0, .025);
+        border: 1px solid #e8e8e8;
+        border-radius: 15px;
+        background: #fff;
+        box-shadow: 0 3px 14px rgba(0, 0, 0, .025);
     }
 
     .sale-overview-card {
-    padding: 20px 21px;
+        padding: 20px 21px;
     }
 
     .sale-overview-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    color: #777;
-    font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        color: #777;
+        font-size: 12px;
     }
 
     .sale-overview-icon {
-    width: 35px;
-    height: 35px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border-radius: 10px;
-    background: #f3f3f3;
-    color: #333;
-    font-size: 16px;
+        width: 35px;
+        height: 35px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border-radius: 10px;
+        background: #f3f3f3;
+        color: #333;
+        font-size: 16px;
     }
 
     .sale-icon-dark {
-    background: #111;
-    color: #fff;
+        background: #111;
+        color: #fff;
     }
 
     .sale-overview-value {
-    margin-top: 17px;
-    color: #171717;
-    font-size: 24px;
-    font-weight: 750;
-    letter-spacing: -.5px;
-    overflow-wrap: anywhere;
+        margin-top: 17px;
+        color: #171717;
+        font-size: 24px;
+        font-weight: 750;
+        letter-spacing: -.5px;
+        overflow-wrap: anywhere;
     }
 
     .sale-payment-value {
-    font-size: 20px;
+        font-size: 20px;
     }
 
     .sale-overview-card > p {
-    margin: 7px 0 0;
-    color: #858585;
-    font-size: 11px;
-    line-height: 1.6;
+        margin: 7px 0 0;
+        color: #858585;
+        font-size: 11px;
+        line-height: 1.6;
     }
 
     .sale-status-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 6px 10px;
-    border-radius: 8px;
-    font-size: 10px;
-    font-weight: 750;
-    white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 10px;
+        font-weight: 750;
+        white-space: nowrap;
     }
 
     .sale-status-dot {
-    width: 7px;
-    height: 7px;
-    display: inline-block;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: currentColor;
+        width: 7px;
+        height: 7px;
+        display: inline-block;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: currentColor;
     }
 
     .sale-status-completed {
-    background: #e8f5e9;
-    color: #276738;
+        background: #e8f5e9;
+        color: #276738;
     }
 
     .sale-status-cancelled {
-    background: #fff0f0;
-    color: #b42318;
+        background: #fff0f0;
+        color: #b42318;
     }
 
     .sale-status-progress {
-    background: #fff5df;
-    color: #8a5a00;
+        background: #fff5df;
+        color: #8a5a00;
     }
 
     .sale-status-default {
-    background: #f1f1f1;
-    color: #555;
+        background: #f1f1f1;
+        color: #555;
     }
 
     .sale-detail-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 330px;
-    align-items: start;
-    gap: 22px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 330px;
+        align-items: start;
+        gap: 22px;
     }
 
     .sale-detail-main,
     .sale-detail-sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-    min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        min-width: 0;
     }
 
     .sale-detail-card {
-    overflow: hidden;
+        overflow: hidden;
     }
 
     .sale-card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 21px 23px;
-    border-bottom: 1px solid #eee;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 21px 23px;
+        border-bottom: 1px solid #eee;
     }
 
     .sale-card-heading {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
     }
 
     .sale-section-icon {
-    width: 39px;
-    height: 39px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border-radius: 11px;
-    background: #f3f3f3;
-    color: #333;
-    font-size: 17px;
+        width: 39px;
+        height: 39px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border-radius: 11px;
+        background: #f3f3f3;
+        color: #333;
+        font-size: 17px;
     }
 
     .sale-card-heading h2 {
-    margin: 0;
-    color: #171717;
-    font-size: 15px;
-    font-weight: 750;
+        margin: 0;
+        color: #171717;
+        font-size: 15px;
+        font-weight: 750;
     }
 
     .sale-card-heading p {
-    margin: 5px 0 0;
-    color: #888;
-    font-size: 11px;
-    line-height: 1.5;
+        margin: 5px 0 0;
+        color: #888;
+        font-size: 11px;
+        line-height: 1.5;
     }
 
     .sale-count-badge {
-    padding: 7px 10px;
-    border: 1px solid #e9e9e9;
-    border-radius: 8px;
-    background: #fafafa;
-    color: #555;
-    font-size: 10px;
-    font-weight: 650;
-    white-space: nowrap;
+        padding: 7px 10px;
+        border: 1px solid #e9e9e9;
+        border-radius: 8px;
+        background: #fafafa;
+        color: #555;
+        font-size: 10px;
+        font-weight: 650;
+        white-space: nowrap;
     }
 
     .sale-products-table {
-    min-width: 690px;
-    font-size: 12px;
+        min-width: 690px;
+        font-size: 12px;
     }
 
-    .sale-products-table thead th {
-    padding: 13px 15px;
-    border-bottom: 1px solid #eee;
-    background: #fafafa;
-    color: #777;
-    font-size: 10px;
-    font-weight: 750;
-    white-space: nowrap;
-    }
+        .sale-products-table thead th {
+            padding: 13px 15px;
+            border-bottom: 1px solid #eee;
+            background: #fafafa;
+            color: #777;
+            font-size: 10px;
+            font-weight: 750;
+            white-space: nowrap;
+        }
 
-    .sale-products-table tbody td {
-    padding: 16px 15px;
-    border-bottom: 1px solid #f0f0f0;
-    vertical-align: middle;
-    }
+        .sale-products-table tbody td {
+            padding: 16px 15px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+        }
 
-    .sale-products-table tbody tr:last-child td {
-    border-bottom: none;
-    }
+        .sale-products-table tbody tr:last-child td {
+            border-bottom: none;
+        }
 
     .sale-product-info {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    min-width: 180px;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 180px;
     }
 
     .sale-product-icon {
-    width: 39px;
-    height: 39px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border: 1px solid #ededed;
-    border-radius: 10px;
-    background: #f8f8f8;
-    color: #555;
-    font-size: 16px;
+        width: 39px;
+        height: 39px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border: 1px solid #ededed;
+        border-radius: 10px;
+        background: #f8f8f8;
+        color: #555;
+        font-size: 16px;
     }
 
     .sale-product-text {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
     }
 
-    .sale-product-text strong {
-    color: #222;
-    font-size: 12px;
-    font-weight: 700;
-    }
+        .sale-product-text strong {
+            color: #222;
+            font-size: 12px;
+            font-weight: 700;
+        }
 
-    .sale-product-text span {
-    color: #888;
-    font-size: 10px;
-    }
+        .sale-product-text span {
+            color: #888;
+            font-size: 10px;
+        }
 
     .sale-quantity-badge {
-    display: inline-block;
-    min-width: 32px;
-    padding: 6px 9px;
-    border: 1px solid #e8e8e8;
-    border-radius: 7px;
-    background: #fafafa;
-    color: #333;
-    font-weight: 700;
+        display: inline-block;
+        min-width: 32px;
+        padding: 6px 9px;
+        border: 1px solid #e8e8e8;
+        border-radius: 7px;
+        background: #fafafa;
+        color: #333;
+        font-weight: 700;
     }
 
     .sale-money-cell {
-    color: #555;
-    white-space: nowrap;
+        color: #555;
+        white-space: nowrap;
     }
 
     .sale-subtotal-cell {
-    color: #171717;
-    font-weight: 750;
-    white-space: nowrap;
+        color: #171717;
+        font-weight: 750;
+        white-space: nowrap;
     }
 
     .sale-products-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 13px 20px;
-    border-top: 1px solid #eee;
-    background: #fdfdfd;
-    color: #888;
-    font-size: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 20px;
+        border-top: 1px solid #eee;
+        background: #fdfdfd;
+        color: #888;
+        font-size: 10px;
     }
 
-    .sale-products-footer i {
-    color: #555;
-    }
+        .sale-products-footer i {
+            color: #555;
+        }
 
     .sale-empty-products {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 9px;
-    padding: 35px 15px;
-    text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 9px;
+        padding: 35px 15px;
+        text-align: center;
     }
 
     .sale-empty-icon {
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
-    background: #f3f3f3;
-    color: #777;
-    font-size: 19px;
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #f3f3f3;
+        color: #777;
+        font-size: 19px;
     }
 
     .sale-empty-products strong {
-    color: #444;
-    font-size: 13px;
+        color: #444;
+        font-size: 13px;
     }
 
     .sale-empty-products span {
-    color: #888;
-    font-size: 11px;
+        color: #888;
+        font-size: 11px;
     }
 
     .sale-metadata-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0;
-    padding: 4px 23px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0;
+        padding: 4px 23px;
     }
 
     .sale-metadata-item {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    padding: 17px 12px 17px 0;
-    border-bottom: 1px solid #f0f0f0;
-    min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        padding: 17px 12px 17px 0;
+        border-bottom: 1px solid #f0f0f0;
+        min-width: 0;
     }
 
-    .sale-metadata-item:nth-last-child(-n+2) {
-    border-bottom: none;
-    }
+        .sale-metadata-item:nth-last-child(-n+2) {
+            border-bottom: none;
+        }
 
     .sale-metadata-label {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    color: #888;
-    font-size: 11px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #888;
+        font-size: 11px;
     }
 
-    .sale-metadata-label i {
-    color: #666;
-    font-size: 13px;
-    }
+        .sale-metadata-label i {
+            color: #666;
+            font-size: 13px;
+        }
 
     .sale-metadata-item > strong {
-    color: #222;
-    font-size: 12px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
+        color: #222;
+        font-size: 12px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
     }
-
 
     .sale-total-content {
         padding: 22px;
@@ -1151,7 +1348,10 @@
             color: #111;
         }
 
+    /* Adaptación a diferentes resoluciones */
+
     @@media (max-width: 1100px) {
+
         .sale-detail-layout {
             grid-template-columns: minmax(0, 1fr) 290px;
             gap: 16px;
@@ -1167,6 +1367,7 @@
     }
 
     @@media (max-width: 850px) {
+
         .sale-detail-header {
             align-items: flex-start;
             flex-direction: column;
@@ -1192,6 +1393,7 @@
     }
 
     @@media (max-width: 600px) {
+
         .sale-detail-page {
             padding-bottom: 20px;
         }
@@ -1294,6 +1496,7 @@
     }
 
     @@media print {
+
         .sale-back-button,
         .sale-header-actions,
         .sale-return-link {
@@ -1319,6 +1522,8 @@
         }
     }
 
+    /* Botón de anulación */
+
     .sale-cancel-button {
         min-height: 40px;
         padding: 10px 14px;
@@ -1333,11 +1538,13 @@
         transition: all .2s ease;
     }
 
-    .sale-cancel-button:hover {
-        background: #fff5f4;
-        border-color: #d9a09b;
-        color: #a1261c;
-    }
+        .sale-cancel-button:hover {
+            background: #fff5f4;
+            border-color: #d9a09b;
+            color: #a1261c;
+        }
+
+    /* Modal de anulación */
 
     .cancel-modal-backdrop {
         position: fixed;
@@ -1351,20 +1558,20 @@
         backdrop-filter: blur(4px);
     }
 
-    .cancel-modal-backdrop.is-visible {
-        display: flex;
-        animation: cancelBackdropIn .18s ease-out;
-    }
+        .cancel-modal-backdrop.is-visible {
+            display: flex;
+            animation: cancelBackdropIn .18s ease-out;
+        }
 
     .cancel-modal {
         width: 100%;
         max-width: 440px;
         padding: 30px;
-        border: 1px solid rgba(255,255,255,.7);
+        border: 1px solid rgba(255, 255, 255, .7);
         border-radius: 18px;
         background: #fff;
         text-align: center;
-        box-shadow: 0 24px 70px rgba(0,0,0,.22);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, .22);
         animation: cancelModalIn .22s ease-out;
     }
 
@@ -1396,9 +1603,9 @@
         line-height: 1.7;
     }
 
-    .cancel-modal-description strong {
-        color: #222;
-    }
+        .cancel-modal-description strong {
+            color: #222;
+        }
 
     .cancel-modal-warning {
         display: flex;
@@ -1414,11 +1621,11 @@
         line-height: 1.6;
     }
 
-    .cancel-modal-warning i {
-        margin-top: 1px;
-        font-size: 15px;
-        flex-shrink: 0;
-    }
+        .cancel-modal-warning i {
+            margin-top: 1px;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
 
     .cancel-modal-actions {
         display: flex;
@@ -1427,14 +1634,14 @@
         margin-top: 24px;
     }
 
-    .cancel-modal-actions button {
-        min-height: 40px;
-        padding: 10px 16px;
-        border-radius: 9px;
-        font-size: 12px;
-        font-weight: 600;
-        transition: background .2s, border-color .2s, transform .2s;
-    }
+        .cancel-modal-actions button {
+            min-height: 40px;
+            padding: 10px 16px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 600;
+            transition: background .2s, border-color .2s, transform .2s;
+        }
 
     .cancel-modal-keep {
         border: 1px solid #dedede;
@@ -1442,9 +1649,9 @@
         color: #333;
     }
 
-    .cancel-modal-keep:hover {
-        background: #f5f5f5;
-    }
+        .cancel-modal-keep:hover {
+            background: #f5f5f5;
+        }
 
     .cancel-modal-confirm {
         border: 1px solid #b42318;
@@ -1452,13 +1659,14 @@
         color: #fff;
     }
 
-    .cancel-modal-confirm:hover {
-        border-color: #912018;
-        background: #912018;
-        transform: translateY(-1px);
-    }
+        .cancel-modal-confirm:hover {
+            border-color: #912018;
+            background: #912018;
+            transform: translateY(-1px);
+        }
 
     @@keyframes cancelBackdropIn {
+
         from {
             opacity: 0;
         }
@@ -1469,6 +1677,7 @@
     }
 
     @@keyframes cancelModalIn {
+
         from {
             opacity: 0;
             transform: translateY(8px) scale(.98);
@@ -1481,6 +1690,7 @@
     }
 
     @@media (max-width: 520px) {
+
         .cancel-modal {
             padding: 24px 18px;
         }
@@ -1489,12 +1699,13 @@
             flex-direction: column-reverse;
         }
 
-        .cancel-modal-actions button {
-            width: 100%;
-        }
+            .cancel-modal-actions button {
+                width: 100%;
+            }
     }
 
     @@media print {
+
         .sale-cancel-button,
         .sale-header-actions,
         .cancel-modal-backdrop {
@@ -1505,51 +1716,145 @@
 </style>
 
 <script>
+
     (() => {
+
         const modal = document.getElementById("cancelSaleModal");
+
         const openButton = document.getElementById("openCancelModal");
+
         const closeButton = document.getElementById("closeCancelModal");
+
         const confirmButton = document.getElementById("confirmCancelSale");
+
         const form = document.getElementById("cancelSaleForm");
 
-        if (!modal || !openButton || !closeButton || !confirmButton || !form) {
+        const reason = document.getElementById("cancelSaleReason");
+
+
+        if (!modal ||
+            !openButton ||
+            !closeButton ||
+            !confirmButton ||
+            !form ||
+            !reason) {
+
             return;
         }
 
+
+        // Abrir modal
         const openModal = () => {
+
             modal.classList.add("is-visible");
+
             modal.setAttribute("aria-hidden", "false");
+
             document.body.style.overflow = "hidden";
-            closeButton.focus();
+
+            reason.focus();
+
         };
 
+
+        // Cerrar modal
         const closeModal = () => {
+
             modal.classList.remove("is-visible");
+
             modal.setAttribute("aria-hidden", "true");
+
             document.body.style.overflow = "";
+
             openButton.focus();
+
         };
+
 
         openButton.addEventListener("click", openModal);
+
         closeButton.addEventListener("click", closeModal);
 
+
+        // Cerrar al presionar fuera del modal
         modal.addEventListener("click", (event) => {
+
             if (event.target === modal) {
+
                 closeModal();
+
             }
+
         });
 
+
+        // Cerrar con la tecla Escape
         document.addEventListener("keydown", (event) => {
-            if (event.key === "Escape" && modal.classList.contains("is-visible")) {
+
+            if (event.key === "Escape" &&
+                modal.classList.contains("is-visible")) {
+
                 closeModal();
+
             }
+
         });
 
-        confirmButton.addEventListener("click", () => {
+
+        // Limpiar mensajes de validación al escribir
+        reason.addEventListener("input", () => {
+
+            reason.setCustomValidity("");
+
+        });
+
+
+        // Validar antes de enviar el formulario
+        form.addEventListener("submit", (event) => {
+
+            reason.value = reason.value.trim();
+
+            reason.setCustomValidity(
+                reason.value
+                    ? ""
+                    : "Indique el motivo de la anulación."
+            );
+
+            if (!form.reportValidity()) {
+
+                event.preventDefault();
+
+                return;
+
+            }
+
             confirmButton.disabled = true;
-            confirmButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Procesando...';
-            form.submit();
-        });
-    })();
-</script>
 
+            confirmButton.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Procesando...';
+
+        });
+
+
+        // Confirmar anulación
+        confirmButton.addEventListener("click", () => {
+
+            reason.value = reason.value.trim();
+
+            reason.setCustomValidity(
+                reason.value
+                    ? ""
+                    : "Indique el motivo de la anulación."
+            );
+
+            if (form.reportValidity()) {
+
+                form.requestSubmit();
+
+            }
+
+        });
+
+    })();
+
+</script>

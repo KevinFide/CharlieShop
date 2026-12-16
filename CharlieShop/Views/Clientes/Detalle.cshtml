@@ -65,7 +65,7 @@
             <a asp-action="Index" class="btn btn-back d-inline-flex align-items-center">
                 <i class="bi bi-arrow-left me-2"></i>Volver al listado
             </a>
-            <a asp-action="Editar" asp-route-id="@Model.IdCliente" class="btn btn-edit-client d-inline-flex align-items-center">
+            <a asp-action="Editar" asp-route-id="@ViewBag.CodigoCliente" class="btn btn-edit-client d-inline-flex align-items-center">
                 <i class="bi bi-pencil-square me-2"></i>Editar cliente
             </a>
         </div>
@@ -79,7 +79,7 @@
                 </div>
 
                 <h2 class="profile-name">@nombreCompleto</h2>
-                <div class="profile-id">Código de cliente #@Model.IdCliente</div>
+                <div class="profile-id">C&oacute;digo de cliente @ViewBag.CodigoCliente</div>
 
                 @if (Model.Estado)
                 {
