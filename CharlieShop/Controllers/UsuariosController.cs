@@ -26,6 +26,7 @@ namespace CharlieShop.Controllers
         // PÁGINA PRINCIPAL DE USUARIOS
         // =========================================
 
+        [Authorize(Roles = "ADMINISTRADOR")]
         public async Task<IActionResult> Index()
         {
             try
@@ -85,6 +86,7 @@ namespace CharlieShop.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "ADMINISTRADOR")]
         public async Task<IActionResult> CambiarEstado(int id, bool estado)
         {
             try
@@ -144,6 +146,7 @@ namespace CharlieShop.Controllers
         // =========================================
 
         [HttpGet]
+        [Authorize(Roles = "ADMINISTRADOR")]
         public async Task<IActionResult> Editar(string id)
         {
             try
@@ -303,6 +306,7 @@ namespace CharlieShop.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "ADMINISTRADOR")]
         public async Task<IActionResult> Editar(
             EditarUsuarioViewModel modelo)
         {
@@ -1019,6 +1023,7 @@ namespace CharlieShop.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "ADMINISTRADOR")]
         public async Task<IActionResult> CambiarContrasenaUsuario(
             CambiarContrasenaUsuarioViewModel modelo)
         {

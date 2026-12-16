@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CharlieShop.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "ADMINISTRADOR")]
     public class AsistenteController : Controller
     {
         private readonly AsistenteConversationService _conversationService;

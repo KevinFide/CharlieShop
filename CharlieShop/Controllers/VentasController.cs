@@ -107,6 +107,14 @@ namespace CharlieShop.Controllers
                 );
             }
 
+            var claimId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(claimId, out int usuarioId))
+            {
+                return Unauthorized();
+            }
+
+            bool esAdministrador = User.IsInRole("ADMINISTRADOR");
+
             try
             {
                 using var connection = _dbConnection.CreateConnection();
@@ -171,9 +179,15 @@ namespace CharlieShop.Controllers
                         ON c.id_cliente = v.cliente_id
                     LEFT JOIN usuario u
                         ON u.id_usuario = v.usuario_id
-                    WHERE v.codigo_venta = @CodigoVenta;
+WHERE v.codigo_venta = @CodigoVenta
+                      AND (@EsAdministrador = TRUE OR v.usuario_id = @UsuarioId);
                     ",
-                    new { CodigoVenta = id }
+                    new
+                    {
+                        CodigoVenta = id,
+                        UsuarioId = usuarioId,
+                        EsAdministrador = esAdministrador
+                    }
                 );
 
                 if (venta == null)

@@ -1,3 +1,4 @@
+
 using CharlieShop.Data;
 using CharlieShop.Models;
 using CharlieShop.Services;
@@ -18,15 +19,12 @@ builder.Services.Configure<EmailSettings>(
 
 builder.Services.AddScoped<EmailService>();
 
-// Servicio de almacenamiento de imagenes.
+// Servicio de almacenamiento de imágenes.
 builder.Services.AddScoped<ImagenProductoService>();
 
-// Servicios de respaldos
+// Servicios de respaldos.
 builder.Services.AddScoped<BackupService>();
-
 builder.Services.AddHostedService<BackupSchedulerService>();
-
-// Limpieza automática de respaldos vencidos.
 builder.Services.AddHostedService<BackupRetentionService>();
 
 // Autenticación y autorización.
@@ -92,11 +90,16 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedUICultures = new[] { cultura }
 });
 
+// Manejo de errores en todos los entornos.
+app.UseExceptionHandler("/Home/Error");
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
+// Páginas personalizadas para códigos HTTP.
+app.UseStatusCodePagesWithReExecute("/Home/NotFound");
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
@@ -106,6 +109,29 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Ruta de Dashboard.
+app.MapControllerRoute(
+    name: "dashboard",
+    pattern: "Dashboard",
+    defaults: new
+    {
+        controller = "Dashboard",
+        action = "Index"
+    });
+
+// Ruta predeterminada de Usuarios.
+app.MapControllerRoute(
+    name: "usuarios",
+    pattern: "Usuarios/{action=Index}/{id?}",
+    defaults: new { controller = "Usuarios" });
+
+// Ruta predeterminada de Inventario.
+app.MapControllerRoute(
+    name: "inventario",
+    pattern: "Inventario/{action=Index}/{id?}",
+    defaults: new { controller = "Inventario" });
+
+// Ruta general.
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Account}/{action=Login}/{id?}");
