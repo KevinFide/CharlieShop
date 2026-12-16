@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -15,7 +14,7 @@ using Npgsql;
 
 namespace CharlieShop.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "ADMINISTRADOR")]
     public class InventarioController : Controller
     {
         private readonly DbConnection _dbConnection;

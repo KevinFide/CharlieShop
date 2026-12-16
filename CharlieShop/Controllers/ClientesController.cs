@@ -1,6 +1,6 @@
-﻿
-using CharlieShop.Data;
+﻿using CharlieShop.Data;
 using CharlieShop.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
 using NpgsqlTypes;
@@ -8,6 +8,7 @@ using System.Data;
 
 namespace CharlieShop.Controllers
 {
+    [Authorize]
     public class ClientesController : Controller
     {
         private readonly DbConnection _dbConnection;
@@ -199,87 +200,87 @@ namespace CharlieShop.Controllers
 
             return View(cliente);
         }
-        
+
         // HU-30: Guardar los cambios de un cliente
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Editar(Cliente modelo)
-                {
-                    if (!ModelState.IsValid)
-                    {
-                        return View(modelo);
-                    }
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(modelo);
+            }
 
-                    using var connection =
-                        (NpgsqlConnection)_dbConnection.CreateConnection();
+            using var connection =
+                (NpgsqlConnection)_dbConnection.CreateConnection();
 
-                    connection.Open();
+            connection.Open();
 
-                    using var command = new NpgsqlCommand(
-                        @"UPDATE public.cliente
+            using var command = new NpgsqlCommand(
+                @"UPDATE public.cliente
                           SET nombre = @nombre,
                               apellido = @apellido,
                               identificacion = @identificacion,
                               telefono = @telefono,
                               email = @email,
-                              direccion = @direccion,
-                              estado = @estado
+                              direccion = @direccion
                           WHERE id_cliente = @id;",
-                        connection);
+                connection);
 
-                    command.Parameters.AddWithValue(
-                        "id", modelo.IdCliente);
+            command.Parameters.AddWithValue(
+                "id", modelo.IdCliente);
 
-                    command.Parameters.AddWithValue(
-                        "nombre", modelo.Nombre.Trim());
+            command.Parameters.AddWithValue(
+                "nombre", modelo.Nombre.Trim());
 
-                    command.Parameters.AddWithValue(
-                        "apellido", modelo.Apellido.Trim());
+            command.Parameters.AddWithValue(
+                "apellido", modelo.Apellido.Trim());
 
-                    command.Parameters.AddWithValue(
-                        "identificacion",
-                        (object?)TextoOpcional(modelo.Identificacion) ?? DBNull.Value);
+            command.Parameters.AddWithValue(
+                "identificacion",
+                (object?)TextoOpcional(modelo.Identificacion) ?? DBNull.Value);
 
-                    command.Parameters.AddWithValue(
-                        "telefono",
-                        (object?)TextoOpcional(modelo.Telefono) ?? DBNull.Value);
+            command.Parameters.AddWithValue(
+                "telefono",
+                (object?)TextoOpcional(modelo.Telefono) ?? DBNull.Value);
 
-                    command.Parameters.AddWithValue(
-                        "email",
-                        (object?)TextoOpcional(modelo.Email) ?? DBNull.Value);
+            command.Parameters.AddWithValue(
+                "email",
+                (object?)TextoOpcional(modelo.Email) ?? DBNull.Value);
 
-                    command.Parameters.AddWithValue(
-                        "direccion",
-                        (object?)TextoOpcional(modelo.Direccion) ?? DBNull.Value);
+            command.Parameters.AddWithValue(
+                "direccion",
+                (object?)TextoOpcional(modelo.Direccion) ?? DBNull.Value);
 
-                    command.Parameters.AddWithValue("estado", modelo.Estado);
+            // El estado se administra exclusivamente desde CambiarEstado,
+            // acción restringida al rol ADMINISTRADOR.
 
-                    try
-                    {
-                        int filasAfectadas = command.ExecuteNonQuery();
+            try
+            {
+                int filasAfectadas = command.ExecuteNonQuery();
 
-                        if (filasAfectadas == 0)
-                        {
-                            return NotFound();
-                        }
-
-                        TempData["Success"] =
-                            "La información del cliente se actualizó correctamente.";
-
-                        return RedirectToAction(
-                            nameof(Detalle),
-                            new { id = modelo.IdCliente });
-                    }
-                    catch (PostgresException ex)
-                        when (ex.SqlState == "23505")
-                    {
-                        ModelState.AddModelError(
-                            "",
-                            "La identificación o el teléfono ya pertenecen a otro cliente.");
-
-                        return View(modelo);
-                    }
+                if (filasAfectadas == 0)
+                {
+                    return NotFound();
                 }
+
+                TempData["Success"] =
+                    "La información del cliente se actualizó correctamente.";
+
+                return RedirectToAction(
+                    nameof(Detalle),
+                    new { id = modelo.IdCliente });
+            }
+            catch (PostgresException ex)
+                when (ex.SqlState == "23505")
+            {
+                ModelState.AddModelError(
+                    "",
+                    "La identificación o el teléfono ya pertenecen a otro cliente.");
+
+                return View(modelo);
+            }
+        }
 
         // HU-29: Registrar un cliente
         [HttpPost]
@@ -373,6 +374,7 @@ namespace CharlieShop.Controllers
 
         // HU-35: Cambiar estado de un cliente
         [HttpPost]
+        [Authorize(Roles = "ADMINISTRADOR")]
         [ValidateAntiForgeryToken]
         public IActionResult CambiarEstado(int id)
         {
