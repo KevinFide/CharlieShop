@@ -19,6 +19,15 @@ namespace CharlieShop.Services
             string subject,
             string body)
         {
+            if (string.IsNullOrWhiteSpace(destination) || destination.Length > 254)
+                throw new ArgumentException("El destinatario no es válido.", nameof(destination));
+            if (!MailAddress.TryCreate(destination, out _))
+                throw new ArgumentException("El destinatario no es válido.", nameof(destination));
+            if (string.IsNullOrWhiteSpace(subject) || subject.Length > 200)
+                throw new ArgumentException("El asunto no es válido.", nameof(subject));
+            if (body is null || body.Length > 100_000)
+                throw new ArgumentException("El contenido del correo no es válido.", nameof(body));
+
             using var message = new MailMessage();
 
             message.From = new MailAddress(

@@ -5,6 +5,7 @@ using CharlieShop.Services.Tools;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Localization;
 using System.Globalization;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,13 +19,21 @@ builder.Services.Configure<EmailSettings>(
 
 builder.Services.AddScoped<EmailService>();
 
-// Servicios de respaldos
-builder.Services.AddScoped<BackupService>();
-
-builder.Services.AddHostedService<BackupSchedulerService>();
-
-// Limpieza automática de respaldos vencidos.
-builder.Services.AddHostedService<BackupRetentionService>();
+// Limitación de solicitudes para endpoints públicos sensibles.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(5),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 // Autenticación y autorización.
 builder.Services.AddAuthentication(
@@ -35,6 +44,9 @@ builder.Services.AddAuthentication(
         options.AccessDeniedPath = "/Account/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Lax;
     });
 
 builder.Services.AddAuthorization();
@@ -72,10 +84,11 @@ builder.Services.AddScoped<RespaldoTools>();
 // Reportes.
 builder.Services.AddScoped<ReportesTools>();
 
-// Consultas dinámicas de Charlie.
+// Servicios del asistente y consultas dinámicas.
 builder.Services.AddScoped<DatabaseSchemaService>();
 builder.Services.AddScoped<SqlQueryValidator>();
 builder.Services.AddScoped<DynamicQueryService>();
+builder.Services.AddScoped<AsistenteConversationService>();
 
 var app = builder.Build();
 
@@ -99,6 +112,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
