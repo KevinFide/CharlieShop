@@ -23,6 +23,12 @@ namespace CharlieShop.Models
         public string Email { get; set; } = string.Empty;
 
 
+        [Required(ErrorMessage = "Debe seleccionar un rol.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar un rol válido.")]
+        [Display(Name = "Rol de acceso")]
+        public int? RolId { get; set; }
+
+
         [Required(ErrorMessage = "La contraseña es obligatoria.")]
         [MinLength(8, ErrorMessage = "La contraseña debe tener al menos 8 caracteres.")]
         [DataType(DataType.Password)]
@@ -38,5 +44,9 @@ namespace CharlieShop.Models
         [DataType(DataType.Password)]
         [Display(Name = "Confirmar contraseña")]
         public string ConfirmarContrasena { get; set; } = string.Empty;
+
+
+        public List<RolOpcionViewModel> Roles { get; set; }
+            = new List<RolOpcionViewModel>();
     }
 }

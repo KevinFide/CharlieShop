@@ -51,6 +51,35 @@
         .client-edit-page .edit-card-footer .footer-actions { display:flex; width:100%; }
         .client-edit-page .edit-card-footer .footer-actions a, .client-edit-page .edit-card-footer .footer-actions button { flex:1; justify-content:center; }
     }
+
+    /* Validaciones de identificacion y telefono */
+
+    .cliente-formato-ayuda {
+        display: block;
+        margin-top: 5px;
+        font-size: 11px;
+        font-weight: 400;
+        line-height: 1.4;
+        color: #737373;
+    }
+
+    .field-validation-error {
+        display: block;
+        margin-top: 4px;
+        font-size: 11px;
+        line-height: 1.4;
+        color: #b42318;
+    }
+
+    .form-control.input-validation-error {
+        border-color: #dc3545;
+    }
+
+    .form-control.input-validation-error:focus {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, .08);
+    }
+
 </style>
 
 <div class="client-edit-page">
@@ -60,7 +89,7 @@
             <p class="edit-subtitle mb-0">Actualiza la información personal y los datos de contacto del cliente.</p>
         </div>
 
-        <a asp-action="Detalle" asp-route-id="@Model.IdCliente"
+        <a asp-action="Detalle" asp-route-id="@Model.CodigoCliente"
            class="btn btn-cancel d-inline-flex align-items-center">
             <i class="bi bi-arrow-left me-2"></i>Volver al detalle
         </a>
@@ -75,7 +104,7 @@
                     </div>
                     <div class="min-w-0">
                         <div class="preview-name" id="clientPreviewName">@nombreCompleto</div>
-                        <div class="preview-id">Cliente #@Model.IdCliente</div>
+                        <div class="preview-id">Cliente @Model.CodigoCliente</div>
                     </div>
                 </div>
                 <p class="status-note mb-0">
@@ -116,7 +145,22 @@
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="Identificacion" class="edit-label">Identificación</label>
-                                <input asp-for="Identificacion" class="form-control" placeholder="Número de identificación" autocomplete="off" />
+                                <input asp-for="Identificacion"
+                                       class="form-control"
+                                       type="text"
+                                       inputmode="numeric"
+                                       maxlength="9"
+                                       pattern="[0-9]{9}"
+                                       placeholder="Ej. 123456789"
+                                       autocomplete="off"
+                                       aria-describedby="identificacionFormato"
+                                       title="Ingrese exactamente 9 digitos, sin guiones."
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9);" />
+
+                                <small id="identificacionFormato"
+                                       class="cliente-formato-ayuda">
+                                    Opcional. 9 d&iacute;gitos num&eacute;ricos, sin guiones.
+                                </small>
                                 <span asp-validation-for="Identificacion"></span>
                             </div>
                             <div class="col-md-6">
@@ -133,12 +177,31 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label asp-for="Telefono" class="edit-label">Teléfono</label>
-                                <input asp-for="Telefono" class="form-control" placeholder="Ej. 8888-8888" autocomplete="tel" />
+                                <input asp-for="Telefono"
+                                       class="form-control"
+                                       type="tel"
+                                       inputmode="numeric"
+                                       maxlength="8"
+                                       pattern="[0-9]{8}"
+                                       placeholder="Ej. 88888888"
+                                       autocomplete="tel-national"
+                                       aria-describedby="telefonoFormato"
+                                       title="Ingrese exactamente 8 digitos, sin guiones."
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8);" />
+
+                                <small id="telefonoFormato"
+                                       class="cliente-formato-ayuda">
+                                    Opcional. 8 d&iacute;gitos num&eacute;ricos, sin guiones.
+                                </small>
                                 <span asp-validation-for="Telefono"></span>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="Email" class="edit-label">Correo electrónico</label>
                                 <input asp-for="Email" class="form-control" placeholder="correo@ejemplo.com" autocomplete="email" />
+                                <small id="emailFormato"
+                                       class="cliente-formato-ayuda">
+                                    Opcional. Ingrese un correo electr&oacute;nico v&aacute;lido.
+                                </small>
                                 <span asp-validation-for="Email"></span>
                             </div>
                             <div class="col-12">

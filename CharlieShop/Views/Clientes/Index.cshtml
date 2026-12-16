@@ -1,4 +1,4 @@
-﻿@model List<CharlieShop.Models.Cliente>
+@model List<CharlieShop.Models.Cliente>
 
 @{
     ViewData["Title"] = "Clientes";
@@ -74,7 +74,7 @@
                     <input type="text"
                            name="termino"
                            value="@ViewBag.Termino"
-                           placeholder="Buscar por nombre, apellido, identificación o teléfono..."
+                           placeholder="Buscar por c&oacute;digo, nombre, apellido, identificaci&oacute;n o tel&eacute;fono..."
                            aria-label="Buscar clientes" />
                     @if (!string.IsNullOrWhiteSpace(ViewBag.Termino as string))
                     {
@@ -95,7 +95,7 @@
             <table class="table clients-table align-middle">
                 <thead>
                     <tr>
-                        <th class="clients-id-column">ID</th>
+                        <th class="clients-id-column">C&oacute;digo</th>
                         <th>Cliente</th>
                         <th>Teléfono</th>
                         <th>Correo electrónico</th>
@@ -110,7 +110,7 @@
                         @foreach (var cliente in clientes)
                         {
                             <tr data-client-row>
-                                <td><span class="clients-id">#@cliente.IdCliente</span></td>
+                                <td><span class="clients-id">@cliente.CodigoCliente</span></td>
                                 <td>
                                     <div class="clients-name-cell">
                                         <div class="clients-avatar">
@@ -153,14 +153,14 @@
                                 <td>
                                     <div class="clients-actions">
                                         <a asp-action="Detalle"
-                                           asp-route-id="@cliente.IdCliente"
+                                           asp-route-id="@cliente.CodigoCliente"
                                            class="clients-action-button"
                                            title="Ver detalle"
                                            aria-label="Ver detalle de @cliente.Nombre @cliente.Apellido">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                         <a asp-action="Editar"
-                                           asp-route-id="@cliente.IdCliente"
+                                           asp-route-id="@cliente.CodigoCliente"
                                            class="clients-action-button"
                                            title="Editar cliente"
                                            aria-label="Editar @cliente.Nombre @cliente.Apellido">

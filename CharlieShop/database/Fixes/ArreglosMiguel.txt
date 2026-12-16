@@ -1,0 +1,2854 @@
+-- ============================================================
+-- CHARLIE SHOP
+-- SC-702 - DISENO Y DESARROLLO DE SISTEMAS
+-- MIGRACION CONSOLIDADA DE CORRECCIONES
+-- ============================================================
+--
+-- Autor: Miguel Jimenez
+--
+-- Requisitos:
+--   Base de datos existente de Charlie Shop.
+--   Scripts originales de Sprint 1, 2 y 3 aplicados.
+--   Correcciones previas de la base de datos aplicadas.
+--   Copia de seguridad antes de ejecutar.
+--   Usuario con permisos para modificar el esquema public.
+--
+-- Este archivo no crea la base de datos desde cero.
+--
+-- Ejecutar el archivo completo sobre una copia de prueba
+-- antes de aplicarlo a una base de datos compartida.
+--
+-- No reinicia secuencias comerciales existentes.
+-- No elimina ventas, clientes, productos ni pagos.
+-- Los usuarios GUEST existentes se migran a VENDEDOR
+-- y quedan inactivos; el rol GUEST se elimina.
+--
+-- ============================================================
+
+BEGIN;
+
+-- ============================================================
+-- 00. VALIDACION DE REQUISITOS PREVIOS
+-- ============================================================
+
+DO $requisitos$
+DECLARE
+
+    v_tabla TEXT;
+    v_columna RECORD;
+
+BEGIN
+
+    FOREACH v_tabla IN ARRAY ARRAY[
+        'venta',
+        'detalle_venta',
+        'cliente',
+        'usuario',
+        'rol',
+        'producto',
+        'inventario',
+        'movimiento_inventario',
+        'cuenta_por_cobrar',
+        'pago'
+    ]
+
+    LOOP
+
+        IF TO_REGCLASS(
+            'public.' || v_tabla
+        ) IS NULL THEN
+
+            RAISE EXCEPTION
+                'Falta la tabla requerida: public.%',
+                v_tabla;
+
+        END IF;
+
+    END LOOP;
+
+
+    FOR v_columna IN
+
+        SELECT *
+        FROM (
+            VALUES
+                ('venta', 'codigo_venta'),
+                ('cuenta_por_cobrar', 'codigo_cxc'),
+                ('pago', 'codigo_pago'),
+                ('producto', 'codigo'),
+                ('producto', 'imagen_url')
+        ) AS requisitos(tabla, columna)
+
+    LOOP
+
+        IF NOT EXISTS (
+
+            SELECT 1
+
+            FROM information_schema.columns
+
+            WHERE table_schema = 'public'
+
+              AND table_name = v_columna.tabla
+
+              AND column_name = v_columna.columna
+
+        ) THEN
+
+            RAISE EXCEPTION
+                'Falta la columna requerida: %.%',
+                v_columna.tabla,
+                v_columna.columna;
+
+        END IF;
+
+    END LOOP;
+
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.rol
+        WHERE nombre = 'ADMINISTRADOR'
+          AND estado = TRUE
+    ) THEN
+
+        RAISE EXCEPTION
+            'No existe un rol ADMINISTRADOR activo.';
+
+    END IF;
+
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.rol
+        WHERE nombre = 'VENDEDOR'
+          AND estado = TRUE
+    ) THEN
+
+        RAISE EXCEPTION
+            'No existe un rol VENDEDOR activo.';
+
+    END IF;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.venta
+        WHERE codigo_venta IS NULL
+           OR BTRIM(codigo_venta) = ''
+    ) THEN
+
+        RAISE EXCEPTION
+            'Existen ventas sin codigo comercial.';
+
+    END IF;
+
+
+    RAISE NOTICE
+        'Validacion inicial completada correctamente.';
+
+END;
+$requisitos$;
+
+
+-- ============================================================
+-- 01. ANULACION DE VENTAS
+-- ============================================================
+
+ALTER TABLE public.venta
+ADD COLUMN IF NOT EXISTS motivo_anulacion VARCHAR(500);
+
+-- Eliminar la firma anterior del procedimiento.
+DROP PROCEDURE IF EXISTS public.sp_cancelar_venta(
+    integer,
+    integer
+);
+
+CREATE OR REPLACE PROCEDURE public.sp_cancelar_venta(
+    IN p_id_venta integer,
+    IN p_usuario_id integer,
+    IN p_motivo character varying,
+    OUT o_resultado character varying
+)
+LANGUAGE plpgsql
+AS $procedure$
+DECLARE
+    v_estado_venta varchar(20);
+    v_forma_pago varchar(20);
+    v_codigo_venta varchar;
+    v_id_cxc integer;
+    v_producto record;
+    v_id_inventario integer;
+    v_motivo varchar;
+BEGIN
+    o_resultado := NULL;
+
+    -- Validar identificador de venta.
+    IF p_id_venta IS NULL OR p_id_venta <= 0 THEN
+        o_resultado := 'NO_ENCONTRADA';
+        RETURN;
+    END IF;
+
+    -- Validar motivo obligatorio.
+    IF p_motivo IS NULL
+       OR p_motivo !~ '[^[:space:]]' THEN
+        o_resultado := 'MOTIVO_REQUERIDO';
+        RETURN;
+    END IF;
+
+    v_motivo := BTRIM(p_motivo);
+
+    IF CHAR_LENGTH(v_motivo) > 500 THEN
+        o_resultado := 'MOTIVO_INVALIDO';
+        RETURN;
+    END IF;
+
+    -- Validar usuario.
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.usuario
+        WHERE id_usuario = p_usuario_id
+          AND estado = TRUE
+    ) THEN
+        RAISE EXCEPTION
+            'El usuario no existe o está inactivo.';
+    END IF;
+
+    -- Obtener información de la venta.
+    SELECT
+        v.estado,
+        v.forma_pago,
+        v.codigo_venta
+    INTO
+        v_estado_venta,
+        v_forma_pago,
+        v_codigo_venta
+    FROM public.venta v
+    WHERE v.id_venta = p_id_venta
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        o_resultado := 'NO_ENCONTRADA';
+        RETURN;
+    END IF;
+
+    -- Impedir una segunda anulación.
+    IF UPPER(BTRIM(COALESCE(v_estado_venta, ''))) = 'CANCELADA' THEN
+        o_resultado := 'YA_CANCELADA';
+        RETURN;
+    END IF;
+
+    -- Validar estado permitido.
+    IF UPPER(BTRIM(COALESCE(v_estado_venta, '')))
+       NOT IN ('FINALIZADA', 'EN_PROCESO') THEN
+        o_resultado := 'ESTADO_NO_PERMITIDO';
+        RETURN;
+    END IF;
+
+    -- Validar cuenta por cobrar asociada.
+    IF UPPER(BTRIM(COALESCE(v_forma_pago, ''))) = 'CREDITO' THEN
+
+        SELECT c.id_cxc
+        INTO v_id_cxc
+        FROM public.cuenta_por_cobrar c
+        WHERE c.venta_id = p_id_venta
+        FOR UPDATE;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION
+                'La venta a crédito no tiene una cuenta por cobrar asociada.';
+        END IF;
+
+        -- Impedir la anulación si existen abonos.
+        IF EXISTS (
+            SELECT 1
+            FROM public.pago p
+            WHERE p.cxc_id = v_id_cxc
+        ) THEN
+            o_resultado := 'CON_ABONOS';
+            RETURN;
+        END IF;
+
+    END IF;
+
+    -- Restituir existencias al inventario.
+    FOR v_producto IN
+        SELECT
+            dv.producto_id,
+            SUM(dv.cantidad)::numeric(12,2) AS cantidad_total
+        FROM public.detalle_venta dv
+        WHERE dv.venta_id = p_id_venta
+        GROUP BY dv.producto_id
+        ORDER BY dv.producto_id
+    LOOP
+
+        SELECT i.id_inventario
+        INTO v_id_inventario
+        FROM public.inventario i
+        WHERE i.producto_id = v_producto.producto_id
+        FOR UPDATE;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION
+                'No existe inventario para el producto ID %.',
+                v_producto.producto_id;
+        END IF;
+
+        UPDATE public.inventario
+        SET
+            stock_actual = stock_actual + v_producto.cantidad_total,
+            fecha_actualizacion = CURRENT_TIMESTAMP
+        WHERE id_inventario = v_id_inventario;
+
+        -- Registrar movimiento utilizando el código comercial.
+        INSERT INTO public.movimiento_inventario (
+            inventario_id,
+            tipo_movimiento,
+            cantidad,
+            referencia,
+            observaciones,
+            usuario_id
+        )
+        VALUES (
+            v_id_inventario,
+            'ENTRADA',
+            v_producto.cantidad_total,
+            'Anulación venta #' || v_codigo_venta,
+            'Devolución de existencias por anulación de venta.',
+            p_usuario_id
+        );
+
+    END LOOP;
+
+    -- Cancelar cuenta por cobrar si corresponde.
+    IF UPPER(BTRIM(COALESCE(v_forma_pago, ''))) = 'CREDITO' THEN
+
+        UPDATE public.cuenta_por_cobrar
+        SET
+            saldo_pendiente = 0,
+            estado = 'CANCELADA'
+        WHERE id_cxc = v_id_cxc;
+
+    END IF;
+
+    -- Cancelar venta y almacenar el motivo.
+    UPDATE public.venta
+    SET
+        estado = 'CANCELADA',
+        motivo_anulacion = v_motivo
+    WHERE id_venta = p_id_venta;
+
+    o_resultado := 'OK';
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- ============================================================
+
+
+ALTER TABLE public.cliente
+ADD COLUMN IF NOT EXISTS es_mostrador BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_cliente_mostrador
+ON public.cliente (es_mostrador)
+WHERE es_mostrador = TRUE;
+
+INSERT INTO public.cliente (
+    nombre,
+    apellido,
+    identificacion,
+    telefono,
+    email,
+    direccion,
+    estado,
+    es_mostrador
+)
+SELECT
+    'Venta',
+    'de mostrador',
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    TRUE,
+    TRUE
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM public.cliente
+    WHERE es_mostrador = TRUE
+)
+ON CONFLICT (es_mostrador)
+WHERE es_mostrador = TRUE
+DO NOTHING;
+
+
+-- Verificar existencia del cliente especial activo.
+
+DO $mostrador$
+BEGIN
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.cliente
+        WHERE es_mostrador = TRUE
+          AND estado = TRUE
+    ) THEN
+
+        RAISE EXCEPTION
+            'No existe un cliente de mostrador activo.';
+
+    END IF;
+
+END;
+$mostrador$;
+
+
+-- ============================================================
+-- ============================================================
+
+
+-- ============================================================
+-- CORRECCION 1.4 - PROTECCION DEL CLIENTE DE MOSTRADOR
+-- ============================================================
+
+
+-- Impedir modificaciones o eliminaciones del registro especial.
+
+CREATE OR REPLACE FUNCTION public.fn_proteger_cliente_mostrador()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+
+    IF TG_OP = 'DELETE' THEN
+
+        IF OLD.es_mostrador = TRUE THEN
+            RAISE EXCEPTION
+                'No se puede eliminar el cliente de mostrador.';
+        END IF;
+
+        RETURN OLD;
+
+    END IF;
+
+    IF OLD.es_mostrador = TRUE
+       AND NEW IS DISTINCT FROM OLD THEN
+
+        RAISE EXCEPTION
+            'No se puede modificar el cliente de mostrador.';
+
+    END IF;
+
+    IF NEW.es_mostrador IS DISTINCT FROM OLD.es_mostrador THEN
+
+        RAISE EXCEPTION
+            'No se puede modificar la modalidad del cliente.';
+
+    END IF;
+
+    RETURN NEW;
+
+END;
+$function$;
+
+
+DROP TRIGGER IF EXISTS trg_proteger_cliente_mostrador
+ON public.cliente;
+
+CREATE TRIGGER trg_proteger_cliente_mostrador
+BEFORE UPDATE OR DELETE
+ON public.cliente
+FOR EACH ROW
+EXECUTE FUNCTION public.fn_proteger_cliente_mostrador();
+
+
+-- ============================================================
+-- REGISTRO DE VENTAS SPRINT 3
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE public.sp_registrar_venta_sprint3(
+    IN p_cliente_id integer,
+    IN p_forma_pago character varying,
+    IN p_usuario_id integer,
+    IN p_descuento_porcentaje numeric,
+    IN p_productos json,
+    IN p_fecha_vencimiento date,
+    OUT o_resultado character varying,
+    OUT o_id_venta integer
+)
+LANGUAGE plpgsql
+AS $procedure$
+DECLARE
+    v_resultado VARCHAR;
+    v_id_venta INTEGER;
+    v_total_neto NUMERIC(12,2);
+    v_es_mostrador BOOLEAN;
+BEGIN
+
+    o_resultado := NULL;
+    o_id_venta := NULL;
+
+    IF p_forma_pago IS NULL
+       OR p_forma_pago NOT IN ('CONTADO', 'CREDITO') THEN
+
+        RAISE EXCEPTION
+            'La forma de pago debe ser CONTADO o CREDITO.';
+
+    END IF;
+
+    -- Validar cliente activo.
+
+    IF p_cliente_id IS NULL OR p_cliente_id <= 0 THEN
+
+        RAISE EXCEPTION
+            'Debe seleccionar un cliente valido.';
+
+    END IF;
+
+    SELECT c.es_mostrador
+    INTO v_es_mostrador
+    FROM public.cliente c
+    WHERE c.id_cliente = p_cliente_id
+      AND c.estado = TRUE
+    FOR SHARE;
+
+    IF NOT FOUND THEN
+
+        RAISE EXCEPTION
+            'El cliente seleccionado no existe o esta inactivo.';
+
+    END IF;
+
+    -- El cliente de mostrador solamente admite contado.
+
+    IF v_es_mostrador = TRUE
+       AND p_forma_pago <> 'CONTADO' THEN
+
+        RAISE EXCEPTION
+            'Las ventas de mostrador solamente pueden realizarse de contado.';
+
+    END IF;
+
+    -- Validaciones de credito.
+
+    IF p_forma_pago = 'CREDITO' THEN
+
+        IF p_fecha_vencimiento IS NULL THEN
+
+            RAISE EXCEPTION
+                'Debe indicar la fecha de vencimiento de la cuenta.';
+
+        END IF;
+
+        IF p_fecha_vencimiento < CURRENT_DATE THEN
+
+            RAISE EXCEPTION
+                'La fecha de vencimiento no puede ser anterior a la fecha actual.';
+
+        END IF;
+
+    ELSIF p_fecha_vencimiento IS NOT NULL THEN
+
+        RAISE EXCEPTION
+            'Las ventas de contado no deben tener fecha de vencimiento.';
+
+    END IF;
+
+    -- Reutilizar la logica original de ventas.
+
+    CALL public.sp_registrar_venta(
+        p_cliente_id,
+        p_forma_pago,
+        p_usuario_id,
+        p_descuento_porcentaje,
+        p_productos,
+        v_resultado,
+        v_id_venta
+    );
+
+    IF v_resultado IS DISTINCT FROM 'OK'
+       OR v_id_venta IS NULL THEN
+
+        RAISE EXCEPTION
+            'No fue posible registrar la venta correctamente.';
+
+    END IF;
+
+    -- Crear cuenta por cobrar solamente para ventas a credito.
+
+    IF p_forma_pago = 'CREDITO' THEN
+
+        SELECT v.total_neto
+        INTO v_total_neto
+        FROM public.venta v
+        WHERE v.id_venta = v_id_venta;
+
+        IF NOT FOUND THEN
+
+            RAISE EXCEPTION
+                'No fue posible recuperar el total de la venta.';
+
+        END IF;
+
+        INSERT INTO public.cuenta_por_cobrar (
+            cliente_id,
+            venta_id,
+            fecha,
+            fecha_vencimiento,
+            total,
+            saldo_pendiente,
+            estado
+        )
+        VALUES (
+            p_cliente_id,
+            v_id_venta,
+            CURRENT_DATE,
+            p_fecha_vencimiento,
+            v_total_neto,
+            v_total_neto,
+            'PENDIENTE'
+        );
+
+    END IF;
+
+    o_resultado := 'OK';
+    o_id_venta := v_id_venta;
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- CORRECCION 1.6 - VALIDACION DE ROLES DE USUARIOS
+-- ============================================================
+
+
+-- ============================================================
+-- OBTENER ROLES DISPONIBLES
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_roles_activos(
+    OUT o_roles json
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+
+    SELECT COALESCE(
+        json_agg(
+            json_build_object(
+                'IdRol', r.id_rol,
+                'Nombre', r.nombre
+            )
+            ORDER BY r.nombre
+        ),
+        '[]'::json
+    )
+    INTO o_roles
+
+    FROM public.rol r
+
+    WHERE r.estado = TRUE
+      AND r.nombre IN ('ADMINISTRADOR', 'VENDEDOR');
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- CREAR USUARIO
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE public.sp_crear_usuario(
+    IN p_nombre character varying,
+    IN p_usuario character varying,
+    IN p_contrasena_hash character varying,
+    IN p_email character varying,
+    IN p_rol_id integer,
+    IN p_estado boolean
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.rol r
+        WHERE r.id_rol = p_rol_id
+          AND r.estado = TRUE
+          AND r.nombre IN ('ADMINISTRADOR', 'VENDEDOR')
+    ) THEN
+
+        RAISE EXCEPTION
+            'Debe seleccionar un rol valido: ADMINISTRADOR o VENDEDOR.';
+
+    END IF;
+
+    INSERT INTO public.usuario (
+        nombre,
+        usuario,
+        contrasena_hash,
+        email,
+        rol_id,
+        estado
+    )
+    VALUES (
+        p_nombre,
+        p_usuario,
+        p_contrasena_hash,
+        p_email,
+        p_rol_id,
+        p_estado
+    );
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- ACTUALIZAR USUARIO
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE public.sp_actualizar_usuario(
+    IN p_id_usuario integer,
+    IN p_nombre character varying,
+    IN p_usuario character varying,
+    IN p_email character varying,
+    IN p_rol_id integer,
+    IN p_estado boolean
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.rol r
+        WHERE r.id_rol = p_rol_id
+          AND r.estado = TRUE
+          AND r.nombre IN ('ADMINISTRADOR', 'VENDEDOR')
+    ) THEN
+
+        RAISE EXCEPTION
+            'Debe seleccionar un rol valido: ADMINISTRADOR o VENDEDOR.';
+
+    END IF;
+
+    UPDATE public.usuario
+
+    SET
+        nombre = p_nombre,
+        usuario = p_usuario,
+        email = p_email,
+        rol_id = p_rol_id,
+        estado = p_estado
+
+    WHERE id_usuario = p_id_usuario;
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- CORRECCION 1.6 - ELIMINACION DEFINITIVA DEL ROL GUEST
+-- ============================================================
+
+
+DO $$
+DECLARE
+    v_id_guest INTEGER;
+    v_id_vendedor INTEGER;
+BEGIN
+
+    SELECT id_rol
+    INTO v_id_guest
+    FROM public.rol
+    WHERE nombre = 'GUEST';
+
+    SELECT id_rol
+    INTO v_id_vendedor
+    FROM public.rol
+    WHERE nombre = 'VENDEDOR'
+      AND estado = TRUE;
+
+    IF v_id_guest IS NOT NULL THEN
+
+        IF v_id_vendedor IS NULL THEN
+            RAISE EXCEPTION 'No existe un rol VENDEDOR activo.';
+        END IF;
+
+        -- Migrar usuarios existentes sin otorgar acceso.
+
+        UPDATE public.usuario
+        SET
+            rol_id = v_id_vendedor,
+            estado = FALSE
+        WHERE rol_id = v_id_guest;
+
+        -- Eliminar rol GUEST.
+
+        DELETE FROM public.rol
+        WHERE id_rol = v_id_guest;
+
+    END IF;
+
+END;
+$$;
+
+-- Eliminar procedimiento obsoleto.
+
+DROP PROCEDURE IF EXISTS public.sp_obtener_rol_guest();
+
+
+-- ============================================================
+-- CORRECCION 1.7 - VALIDACION DE IDENTIFICACION Y TELEFONO
+-- ============================================================
+
+
+CREATE OR REPLACE FUNCTION public.fn_validar_datos_cliente()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_validar_identificacion BOOLEAN;
+    v_validar_telefono BOOLEAN;
+BEGIN
+
+    IF TG_OP = 'INSERT' THEN
+
+        v_validar_identificacion := TRUE;
+        v_validar_telefono := TRUE;
+
+    ELSE
+
+        v_validar_identificacion :=
+            NEW.identificacion IS DISTINCT FROM OLD.identificacion;
+
+        v_validar_telefono :=
+            NEW.telefono IS DISTINCT FROM OLD.telefono;
+
+    END IF;
+
+    -- Validar identificacion.
+
+    IF v_validar_identificacion THEN
+
+        NEW.identificacion :=
+            NULLIF(BTRIM(NEW.identificacion), '');
+
+        IF NEW.identificacion IS NOT NULL
+           AND NEW.identificacion !~ '^[0-9]{9}$' THEN
+
+            RAISE EXCEPTION
+                'La identificacion debe contener exactamente 9 digitos numericos, sin letras ni guiones.';
+
+        END IF;
+
+    END IF;
+
+    -- Validar telefono.
+
+    IF v_validar_telefono THEN
+
+        NEW.telefono :=
+            NULLIF(BTRIM(NEW.telefono), '');
+
+        IF NEW.telefono IS NOT NULL
+           AND NEW.telefono !~ '^[0-9]{8}$' THEN
+
+            RAISE EXCEPTION
+                'El telefono debe contener exactamente 8 digitos numericos, sin letras ni guiones.';
+
+        END IF;
+
+    END IF;
+
+    RETURN NEW;
+
+END;
+$function$;
+
+
+DROP TRIGGER IF EXISTS trg_validar_datos_cliente
+ON public.cliente;
+
+CREATE TRIGGER trg_validar_datos_cliente
+BEFORE INSERT OR UPDATE
+ON public.cliente
+FOR EACH ROW
+EXECUTE FUNCTION public.fn_validar_datos_cliente();
+
+
+-- ============================================================
+-- CORRECCION 2.12 - ADMINISTRACION DE IMAGENES DE PRODUCTOS
+-- ============================================================
+
+
+CREATE OR REPLACE PROCEDURE public.sp_actualizar_imagen_producto(
+    IN p_id_producto integer,
+    IN p_imagen_url character varying,
+    INOUT o_resultado text
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+
+    o_resultado := NULL;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.producto
+        WHERE id_producto = p_id_producto
+    ) THEN
+
+        o_resultado := 'NO_ENCONTRADO';
+        RETURN;
+
+    END IF;
+
+    -- Permitir solamente rutas de la carpeta de productos.
+
+    IF p_imagen_url IS NOT NULL THEN
+
+        IF p_imagen_url !~
+            '^/images/productos/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif|bmp)$'
+        THEN
+
+            o_resultado := 'RUTA_INVALIDA';
+            RETURN;
+
+        END IF;
+
+    END IF;
+
+    -- NULL permite quitar la imagen de un producto.
+
+    UPDATE public.producto
+    SET imagen_url = p_imagen_url
+    WHERE id_producto = p_id_producto;
+
+    IF NOT FOUND THEN
+
+        o_resultado := 'NO_ENCONTRADO';
+        RETURN;
+
+    END IF;
+
+    o_resultado := 'ACTUALIZADO';
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- CORRECCION 2.14 - REGISTRO DE PAGOS Y ESTADOS DE VENTAS
+-- ============================================================
+
+
+CREATE OR REPLACE PROCEDURE public.sp_registrar_pago_cuenta(
+    IN p_id_cxc integer,
+    IN p_monto numeric,
+    IN p_metodo_pago character varying,
+    IN p_referencia character varying,
+    IN p_observaciones text,
+    IN p_usuario_id integer,
+    OUT o_resultado character varying,
+    OUT o_saldo_actualizado numeric
+)
+LANGUAGE plpgsql
+AS $procedure$
+DECLARE
+
+    v_saldo NUMERIC(12,2);
+    v_nuevo_saldo NUMERIC(12,2);
+    v_monto NUMERIC(12,2);
+    v_estado_cuenta VARCHAR;
+    v_estado_venta VARCHAR;
+    v_id_venta INTEGER;
+
+BEGIN
+
+    o_resultado := NULL;
+    o_saldo_actualizado := NULL;
+
+    -- Validar monto.
+
+    IF p_monto IS NULL
+       OR p_monto <= 0
+       OR p_monto = 'NaN'::NUMERIC
+       OR p_monto IN (
+           'Infinity'::NUMERIC,
+           '-Infinity'::NUMERIC
+       ) THEN
+
+        o_resultado := 'MONTO_INVALIDO';
+        RETURN;
+
+    END IF;
+
+    IF ROUND(p_monto, 2) <= 0
+       OR ROUND(p_monto, 2) > 9999999999.99 THEN
+
+        o_resultado := 'MONTO_INVALIDO';
+        RETURN;
+
+    END IF;
+
+    v_monto := ROUND(p_monto, 2);
+
+    -- Validar metodo de pago.
+
+    IF p_metodo_pago IS NULL
+       OR BTRIM(p_metodo_pago) = '' THEN
+
+        o_resultado := 'METODO_PAGO_INVALIDO';
+        RETURN;
+
+    END IF;
+
+    -- Validar usuario.
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.usuario
+        WHERE id_usuario = p_usuario_id
+          AND estado = TRUE
+    ) THEN
+
+        o_resultado := 'USUARIO_INVALIDO';
+        RETURN;
+
+    END IF;
+
+    -- Identificar la venta asociada.
+
+    SELECT venta_id
+    INTO v_id_venta
+    FROM public.cuenta_por_cobrar
+    WHERE id_cxc = p_id_cxc;
+
+    IF NOT FOUND THEN
+
+        o_resultado := 'CUENTA_NO_ENCONTRADA';
+        RETURN;
+
+    END IF;
+
+    -- Bloquear primero la venta.
+    -- Mantener el mismo orden de bloqueo que la anulacion.
+
+    SELECT estado
+    INTO v_estado_venta
+    FROM public.venta
+    WHERE id_venta = v_id_venta
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+
+        o_resultado := 'CUENTA_NO_ENCONTRADA';
+        RETURN;
+
+    END IF;
+
+    -- Bloquear la cuenta por cobrar.
+
+    SELECT saldo_pendiente, estado
+    INTO v_saldo, v_estado_cuenta
+    FROM public.cuenta_por_cobrar
+    WHERE id_cxc = p_id_cxc
+      AND venta_id = v_id_venta
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+
+        o_resultado := 'CUENTA_NO_ENCONTRADA';
+        RETURN;
+
+    END IF;
+
+    -- Impedir pagos en cuentas o ventas canceladas.
+
+    IF v_estado_cuenta = 'CANCELADA'
+       OR v_estado_venta = 'CANCELADA' THEN
+
+        o_resultado := 'CUENTA_CANCELADA';
+        o_saldo_actualizado := v_saldo;
+        RETURN;
+
+    END IF;
+
+    -- Impedir pagos en cuentas liquidadas.
+
+    IF v_estado_cuenta = 'PAGADA'
+       OR v_saldo <= 0 THEN
+
+        o_resultado := 'CUENTA_PAGADA';
+        o_saldo_actualizado := v_saldo;
+        RETURN;
+
+    END IF;
+
+    -- Validar saldo disponible.
+
+    IF v_monto > v_saldo THEN
+
+        o_resultado := 'MONTO_MAYOR_AL_SALDO';
+        o_saldo_actualizado := v_saldo;
+        RETURN;
+
+    END IF;
+
+    -- Registrar pago.
+
+    INSERT INTO public.pago (
+        cxc_id,
+        fecha_pago,
+        monto,
+        metodo_pago,
+        referencia,
+        observaciones,
+        usuario_id
+    )
+    VALUES (
+        p_id_cxc,
+        CURRENT_DATE,
+        v_monto,
+        BTRIM(p_metodo_pago),
+        NULLIF(BTRIM(p_referencia), ''),
+        NULLIF(BTRIM(p_observaciones), ''),
+        p_usuario_id
+    );
+
+    -- Calcular nuevo saldo.
+
+    v_nuevo_saldo := v_saldo - v_monto;
+
+    -- Actualizar cuenta por cobrar.
+
+    UPDATE public.cuenta_por_cobrar
+
+    SET saldo_pendiente = v_nuevo_saldo,
+
+        estado = CASE
+
+            WHEN v_nuevo_saldo = 0
+                THEN 'PAGADA'
+
+            WHEN CURRENT_DATE > fecha_vencimiento
+                THEN 'VENCIDA'
+
+            ELSE 'PARCIAL'
+
+        END
+
+    WHERE id_cxc = p_id_cxc;
+
+    -- Sincronizar estado de la venta.
+
+    UPDATE public.venta
+
+    SET estado = CASE
+
+        WHEN v_nuevo_saldo = 0
+            THEN 'FINALIZADA'
+
+        ELSE 'EN_PROCESO'
+
+    END
+
+    WHERE id_venta = v_id_venta
+      AND forma_pago = 'CREDITO'
+      AND estado <> 'CANCELADA';
+
+    o_resultado := 'OK';
+    o_saldo_actualizado := v_nuevo_saldo;
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- CORREGIR VENTAS ANTERIORES COMPLETAMENTE PAGADAS
+-- ============================================================
+
+UPDATE public.venta v
+
+SET estado = 'FINALIZADA'
+
+FROM public.cuenta_por_cobrar c
+
+WHERE c.venta_id = v.id_venta
+  AND c.estado = 'PAGADA'
+  AND c.saldo_pendiente = 0
+  AND v.forma_pago = 'CREDITO'
+  AND v.estado = 'EN_PROCESO';
+
+
+-- ============================================================
+-- CORRECCION 2.14 - ESTADOS DE CUENTAS CANCELADAS
+-- ============================================================
+
+
+-- ============================================================
+-- BUSCAR CUENTAS POR COBRAR
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE public.sp_buscar_cuentas_por_cobrar(
+    IN p_busqueda character varying,
+    INOUT o_cuentas text
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+
+    SELECT COALESCE(
+        JSON_AGG(
+            JSON_BUILD_OBJECT(
+                'IdCxc', cxc.id_cxc,
+                'CodigoCxc', cxc.codigo_cxc,
+                'IdCliente', c.id_cliente,
+                'NombreCliente', CONCAT_WS(' ', c.nombre, c.apellido),
+                'Identificacion', c.identificacion,
+                'Telefono', c.telefono,
+                'IdVenta', v.id_venta,
+                'CodigoVenta', v.codigo_venta,
+                'Fecha', cxc.fecha,
+                'FechaVencimiento', cxc.fecha_vencimiento,
+                'Total', cxc.total,
+                'SaldoPendiente', cxc.saldo_pendiente,
+
+                'Estado', CASE
+
+                    WHEN UPPER(BTRIM(cxc.estado)) = 'CANCELADA'
+                        THEN 'CANCELADA'
+
+                    WHEN cxc.saldo_pendiente <= 0
+                        THEN 'PAGADA'
+
+                    WHEN CURRENT_DATE > cxc.fecha_vencimiento
+                        THEN 'VENCIDA'
+
+                    ELSE cxc.estado
+
+                END,
+
+                'DiasVencida', CASE
+
+                    WHEN UPPER(BTRIM(cxc.estado)) <> 'CANCELADA'
+                         AND cxc.saldo_pendiente > 0
+                         AND CURRENT_DATE > cxc.fecha_vencimiento
+                    THEN CURRENT_DATE - cxc.fecha_vencimiento
+
+                    ELSE 0
+
+                END
+            )
+
+            ORDER BY cxc.fecha DESC, cxc.id_cxc DESC
+        ),
+        '[]'
+    )::TEXT
+
+    INTO o_cuentas
+
+    FROM public.cuenta_por_cobrar cxc
+
+    INNER JOIN public.cliente c
+        ON c.id_cliente = cxc.cliente_id
+
+    INNER JOIN public.venta v
+        ON v.id_venta = cxc.venta_id
+
+    WHERE NULLIF(BTRIM(p_busqueda), '') IS NULL
+
+       OR c.nombre ILIKE '%' || BTRIM(p_busqueda) || '%'
+
+       OR c.apellido ILIKE '%' || BTRIM(p_busqueda) || '%'
+
+       OR CONCAT_WS(' ', c.nombre, c.apellido)
+            ILIKE '%' || BTRIM(p_busqueda) || '%'
+
+       OR c.identificacion ILIKE '%' || BTRIM(p_busqueda) || '%'
+
+       OR c.telefono ILIKE '%' || BTRIM(p_busqueda) || '%'
+
+       OR cxc.codigo_cxc ILIKE '%' || BTRIM(p_busqueda) || '%'
+
+       OR v.codigo_venta ILIKE '%' || BTRIM(p_busqueda) || '%';
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- OBTENER DETALLE DE CUENTA POR COBRAR
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_detalle_cuenta(
+    IN p_id_cxc integer,
+    INOUT o_detalle text
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+
+    SELECT JSON_BUILD_OBJECT(
+
+        'IdCxc', cxc.id_cxc,
+        'CodigoCxc', cxc.codigo_cxc,
+        'IdCliente', c.id_cliente,
+        'NombreCliente', CONCAT_WS(' ', c.nombre, c.apellido),
+        'Identificacion', c.identificacion,
+        'Telefono', c.telefono,
+        'Email', c.email,
+        'IdVenta', v.id_venta,
+        'CodigoVenta', v.codigo_venta,
+        'Fecha', cxc.fecha,
+        'FechaVencimiento', cxc.fecha_vencimiento,
+        'Total', cxc.total,
+        'SaldoPendiente', cxc.saldo_pendiente,
+
+        -- Obtener el monto realmente abonado.
+
+        'TotalAbonado', COALESCE((
+            SELECT SUM(pg.monto)
+            FROM public.pago pg
+            WHERE pg.cxc_id = cxc.id_cxc
+        ), 0),
+
+        'Estado', CASE
+
+            WHEN UPPER(BTRIM(cxc.estado)) = 'CANCELADA'
+                THEN 'CANCELADA'
+
+            WHEN cxc.saldo_pendiente <= 0
+                THEN 'PAGADA'
+
+            WHEN CURRENT_DATE > cxc.fecha_vencimiento
+                THEN 'VENCIDA'
+
+            ELSE cxc.estado
+
+        END,
+
+        'FormaPago', v.forma_pago,
+
+        'Pagos', COALESCE((
+
+            SELECT JSON_AGG(
+                JSON_BUILD_OBJECT(
+
+                    'IdPago', pg.id_pago,
+                    'CodigoPago', pg.codigo_pago,
+                    'IdCxc', cxc.id_cxc,
+                    'CodigoCxc', cxc.codigo_cxc,
+                    'IdVenta', v.id_venta,
+                    'CodigoVenta', v.codigo_venta,
+                    'FechaPago', pg.fecha_pago,
+                    'Monto', pg.monto,
+                    'MetodoPago', pg.metodo_pago,
+                    'Referencia', pg.referencia,
+                    'Observaciones', pg.observaciones,
+                    'Usuario', u.nombre
+
+                )
+
+                ORDER BY pg.fecha_pago DESC, pg.id_pago DESC
+            )
+
+            FROM public.pago pg
+
+            INNER JOIN public.usuario u
+                ON u.id_usuario = pg.usuario_id
+
+            WHERE pg.cxc_id = cxc.id_cxc
+
+        ), '[]'::JSON)
+
+    )::TEXT
+
+    INTO o_detalle
+
+    FROM public.cuenta_por_cobrar cxc
+
+    INNER JOIN public.cliente c
+        ON c.id_cliente = cxc.cliente_id
+
+    INNER JOIN public.venta v
+        ON v.id_venta = cxc.venta_id
+
+    WHERE cxc.id_cxc = p_id_cxc;
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- EXCLUIR CUENTAS CANCELADAS DE LAS CUENTAS VENCIDAS
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE public.sp_listar_cuentas_vencidas(
+    IN p_busqueda character varying,
+    INOUT o_cuentas text
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+
+    SELECT COALESCE(
+        JSON_AGG(
+            JSON_BUILD_OBJECT(
+
+                'IdCxc', cxc.id_cxc,
+                'CodigoCxc', cxc.codigo_cxc,
+                'IdCliente', c.id_cliente,
+                'NombreCliente', CONCAT_WS(' ', c.nombre, c.apellido),
+                'Identificacion', c.identificacion,
+                'Telefono', c.telefono,
+                'Email', c.email,
+                'IdVenta', v.id_venta,
+                'CodigoVenta', v.codigo_venta,
+                'Fecha', cxc.fecha,
+                'FechaVencimiento', cxc.fecha_vencimiento,
+                'Total', cxc.total,
+                'SaldoPendiente', cxc.saldo_pendiente,
+                'Estado', 'VENCIDA',
+                'DiasVencida', CURRENT_DATE - cxc.fecha_vencimiento
+
+            )
+
+            ORDER BY cxc.fecha_vencimiento ASC
+        ),
+        '[]'
+    )::TEXT
+
+    INTO o_cuentas
+
+    FROM public.cuenta_por_cobrar cxc
+
+    INNER JOIN public.cliente c
+        ON c.id_cliente = cxc.cliente_id
+
+    INNER JOIN public.venta v
+        ON v.id_venta = cxc.venta_id
+
+    WHERE cxc.saldo_pendiente > 0
+
+      AND UPPER(BTRIM(cxc.estado)) <> 'CANCELADA'
+
+      AND CURRENT_DATE > cxc.fecha_vencimiento
+
+      AND (
+          NULLIF(BTRIM(p_busqueda), '') IS NULL
+
+          OR c.nombre ILIKE '%' || BTRIM(p_busqueda) || '%'
+
+          OR c.apellido ILIKE '%' || BTRIM(p_busqueda) || '%'
+
+          OR CONCAT_WS(' ', c.nombre, c.apellido)
+              ILIKE '%' || BTRIM(p_busqueda) || '%'
+
+          OR c.identificacion ILIKE '%' || BTRIM(p_busqueda) || '%'
+
+          OR cxc.codigo_cxc ILIKE '%' || BTRIM(p_busqueda) || '%'
+
+          OR v.codigo_venta ILIKE '%' || BTRIM(p_busqueda) || '%'
+      );
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- PARTE 4 - CODIGO COMERCIAL DE CLIENTES
+-- ============================================================
+
+
+-- ============================================================
+-- 1. CREAR SECUENCIA COMERCIAL INDEPENDIENTE
+-- ============================================================
+
+CREATE SEQUENCE IF NOT EXISTS public.codigo_cliente_seq
+    AS BIGINT
+    START WITH 1
+    INCREMENT BY 1
+    MINVALUE 1
+    NO CYCLE;
+
+
+-- ============================================================
+-- 2. AGREGAR COLUMNA DE CODIGO COMERCIAL
+-- ============================================================
+
+ALTER TABLE public.cliente
+ADD COLUMN IF NOT EXISTS codigo_cliente VARCHAR(30);
+
+
+-- ============================================================
+-- 3. FUNCION GENERADORA DE CODIGOS
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.fn_generar_codigo_cliente()
+RETURNS VARCHAR
+LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_numero BIGINT;
+BEGIN
+
+    v_numero := NEXTVAL(
+        'public.codigo_cliente_seq'::REGCLASS
+    );
+
+    RETURN 'CLI' || LPAD(
+        v_numero::TEXT,
+        GREATEST(6, LENGTH(v_numero::TEXT)),
+        '0'
+    );
+
+END;
+$function$;
+
+
+-- ============================================================
+-- 4. ASIGNAR CODIGOS A CLIENTES EXISTENTES
+-- ============================================================
+
+-- Desactivar temporalmente la proteccion del cliente
+-- de mostrador para asignarle su codigo comercial.
+
+ALTER TABLE public.cliente
+DISABLE TRIGGER trg_proteger_cliente_mostrador;
+
+DO $block$
+DECLARE
+    v_cliente RECORD;
+BEGIN
+
+    FOR v_cliente IN
+
+        SELECT id_cliente
+        FROM public.cliente
+        WHERE codigo_cliente IS NULL
+        ORDER BY id_cliente
+
+    LOOP
+
+        UPDATE public.cliente
+
+        SET codigo_cliente =
+            public.fn_generar_codigo_cliente()
+
+        WHERE id_cliente = v_cliente.id_cliente;
+
+    END LOOP;
+
+END;
+$block$;
+
+-- Restaurar inmediatamente la proteccion.
+
+ALTER TABLE public.cliente
+ENABLE TRIGGER trg_proteger_cliente_mostrador;
+
+
+-- ============================================================
+-- 5. CONFIGURAR GENERACION AUTOMATICA
+-- ============================================================
+
+ALTER TABLE public.cliente
+
+ALTER COLUMN codigo_cliente
+SET DEFAULT public.fn_generar_codigo_cliente();
+
+ALTER TABLE public.cliente
+
+ALTER COLUMN codigo_cliente
+SET NOT NULL;
+
+
+-- ============================================================
+-- 6. GARANTIZAR CODIGOS UNICOS
+-- ============================================================
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_cliente_codigo_comercial
+
+ON public.cliente (codigo_cliente);
+
+
+-- ============================================================
+-- 7. PROTEGER EL CODIGO COMERCIAL
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.fn_proteger_codigo_cliente()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+
+    IF NEW.codigo_cliente IS DISTINCT FROM OLD.codigo_cliente THEN
+
+        RAISE EXCEPTION
+            'No se puede modificar el codigo comercial del cliente.';
+
+    END IF;
+
+    RETURN NEW;
+
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_proteger_codigo_cliente
+ON public.cliente;
+
+CREATE TRIGGER trg_proteger_codigo_cliente
+
+BEFORE UPDATE OF codigo_cliente
+
+ON public.cliente
+
+FOR EACH ROW
+
+EXECUTE FUNCTION public.fn_proteger_codigo_cliente();
+
+
+-- ============================================================
+-- 8. ACTUALIZAR PROCEDIMIENTO DE LISTADO
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_clientes(
+    INOUT p_clientes refcursor
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+
+    OPEN p_clientes FOR
+
+        SELECT
+            c.id_cliente,
+            c.codigo_cliente,
+            c.nombre,
+            c.apellido,
+            c.identificacion,
+            c.telefono,
+            c.email,
+            c.direccion,
+            c.fecha_registro,
+            c.estado,
+
+            COALESCE(
+                cxc.saldo_pendiente,
+                0
+            )::NUMERIC(12,2) AS saldo_pendiente
+
+        FROM public.cliente c
+
+        LEFT JOIN (
+
+            SELECT
+                cliente_id,
+                SUM(saldo_pendiente) AS saldo_pendiente
+
+            FROM public.cuenta_por_cobrar
+
+            WHERE saldo_pendiente > 0
+              AND estado <> 'CANCELADA'
+
+            GROUP BY cliente_id
+
+        ) cxc
+
+        ON cxc.cliente_id = c.id_cliente
+
+        ORDER BY c.id_cliente DESC;
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- PARTE 4 - CODIGO COMERCIAL DE USUARIOS
+-- ============================================================
+
+
+-- ============================================================
+-- 1. CREAR SECUENCIA COMERCIAL INDEPENDIENTE
+-- ============================================================
+
+CREATE SEQUENCE IF NOT EXISTS public.codigo_usuario_seq
+    AS BIGINT
+    START WITH 1
+    INCREMENT BY 1
+    MINVALUE 1
+    NO CYCLE;
+
+
+-- ============================================================
+-- 2. AGREGAR COLUMNA
+-- ============================================================
+
+ALTER TABLE public.usuario
+ADD COLUMN IF NOT EXISTS codigo_usuario VARCHAR(30);
+
+
+-- ============================================================
+-- 3. FUNCION GENERADORA DE CODIGOS
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.fn_generar_codigo_usuario()
+RETURNS VARCHAR
+LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_numero BIGINT;
+BEGIN
+
+    v_numero := NEXTVAL(
+        'public.codigo_usuario_seq'::REGCLASS
+    );
+
+    RETURN 'USR' || LPAD(
+        v_numero::TEXT,
+        GREATEST(6, LENGTH(v_numero::TEXT)),
+        '0'
+    );
+
+END;
+$function$;
+
+
+-- ============================================================
+-- 4. ASIGNAR CODIGOS A USUARIOS EXISTENTES
+-- ============================================================
+
+DO $block$
+DECLARE
+    v_usuario RECORD;
+BEGIN
+
+    FOR v_usuario IN
+
+        SELECT id_usuario
+        FROM public.usuario
+        WHERE codigo_usuario IS NULL
+        ORDER BY id_usuario
+
+    LOOP
+
+        UPDATE public.usuario
+
+        SET codigo_usuario =
+            public.fn_generar_codigo_usuario()
+
+        WHERE id_usuario = v_usuario.id_usuario;
+
+    END LOOP;
+
+END;
+$block$;
+
+
+-- ============================================================
+-- 5. CONFIGURAR GENERACION AUTOMATICA
+-- ============================================================
+
+ALTER TABLE public.usuario
+
+ALTER COLUMN codigo_usuario
+SET DEFAULT public.fn_generar_codigo_usuario();
+
+ALTER TABLE public.usuario
+
+ALTER COLUMN codigo_usuario
+SET NOT NULL;
+
+
+-- ============================================================
+-- 6. GARANTIZAR CODIGOS UNICOS
+-- ============================================================
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_usuario_codigo_comercial
+
+ON public.usuario (codigo_usuario);
+
+
+-- ============================================================
+-- 7. PROTEGER CODIGO COMERCIAL
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.fn_proteger_codigo_usuario()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+
+    IF NEW.codigo_usuario IS DISTINCT FROM OLD.codigo_usuario THEN
+
+        RAISE EXCEPTION
+            'No se puede modificar el codigo comercial del usuario.';
+
+    END IF;
+
+    RETURN NEW;
+
+END;
+$function$;
+
+
+DROP TRIGGER IF EXISTS trg_proteger_codigo_usuario
+ON public.usuario;
+
+
+CREATE TRIGGER trg_proteger_codigo_usuario
+
+BEFORE UPDATE OF codigo_usuario
+
+ON public.usuario
+
+FOR EACH ROW
+
+EXECUTE FUNCTION public.fn_proteger_codigo_usuario();
+
+
+-- ============================================================
+-- 8. ACTUALIZAR PROCEDIMIENTO DE LISTADO
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_usuarios(
+    OUT o_usuarios JSON
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+
+    SELECT COALESCE(
+
+        JSON_AGG(
+
+            JSON_BUILD_OBJECT(
+
+                'IdUsuario', u.id_usuario,
+                'CodigoUsuario', u.codigo_usuario,
+                'Nombre', u.nombre,
+                'UsuarioNombre', u.usuario,
+                'Email', u.email,
+                'RolId', u.rol_id,
+                'NombreRol', r.nombre,
+                'Estado', u.estado,
+                'FechaCreacion', u.fecha_creacion
+
+            )
+
+            ORDER BY u.nombre
+
+        ),
+
+        '[]'::JSON
+
+    )
+
+    INTO o_usuarios
+
+    FROM public.usuario u
+
+    INNER JOIN public.rol r
+        ON r.id_rol = u.rol_id;
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- 9. ACTUALIZAR PROCEDIMIENTO DE EDICION
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE public.sp_obtener_usuario_editar(
+    IN p_id_usuario INTEGER,
+    OUT o_usuario JSON
+)
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+
+    SELECT JSON_BUILD_OBJECT(
+
+        'IdUsuario', u.id_usuario,
+        'CodigoUsuario', u.codigo_usuario,
+        'Nombre', u.nombre,
+        'Usuario', u.usuario,
+        'Email', u.email,
+        'RolId', u.rol_id,
+        'Estado', u.estado
+
+    )
+
+    INTO o_usuario
+
+    FROM public.usuario u
+
+    WHERE u.id_usuario = p_id_usuario;
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- PARTE 4 - REFERENCIAS HISTORICAS DE INVENTARIO
+-- ============================================================
+
+DO $inventario$
+DECLARE
+
+    v_actualizados INTEGER;
+
+BEGIN
+
+    UPDATE public.movimiento_inventario mi
+
+    SET referencia =
+        'Anulación venta #' || v.codigo_venta
+
+    FROM public.venta v
+
+    WHERE mi.tipo_movimiento = 'ENTRADA'
+
+      AND v.codigo_venta IS NOT NULL
+
+      AND BTRIM(v.codigo_venta) <> ''
+
+      AND (
+
+          SUBSTRING(
+              BTRIM(mi.referencia)
+              FROM '^Anulación venta #([0-9]+)$'
+          ) = v.id_venta::TEXT
+
+          OR
+
+          BTRIM(mi.referencia) =
+              'Anulación venta ' || v.codigo_venta
+
+      );
+
+    GET DIAGNOSTICS v_actualizados = ROW_COUNT;
+
+    RAISE NOTICE
+        'Referencias de inventario actualizadas: %',
+        v_actualizados;
+
+END;
+$inventario$;
+
+-- ============================================================
+-- PARTE 4 - CODIGO COMERCIAL DE COMPROBANTES
+-- ============================================================
+
+
+-- ============================================================
+-- 1. CREAR SECUENCIA INDEPENDIENTE
+-- ============================================================
+
+CREATE SEQUENCE IF NOT EXISTS public.codigo_comprobante_seq
+    AS BIGINT
+    START WITH 1
+    INCREMENT BY 1
+    MINVALUE 1
+    NO CYCLE;
+
+
+-- ============================================================
+-- 2. AGREGAR COLUMNA A LA TABLA VENTA
+-- ============================================================
+
+ALTER TABLE public.venta
+
+ADD COLUMN IF NOT EXISTS codigo_comprobante VARCHAR(30);
+
+
+-- ============================================================
+-- 3. FUNCION GENERADORA DE CODIGOS
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.fn_generar_codigo_comprobante()
+RETURNS VARCHAR
+LANGUAGE plpgsql
+AS $function$
+DECLARE
+
+    v_numero BIGINT;
+
+BEGIN
+
+    v_numero := NEXTVAL(
+        'public.codigo_comprobante_seq'::REGCLASS
+    );
+
+    RETURN 'CMP' || LPAD(
+        v_numero::TEXT,
+        GREATEST(6, LENGTH(v_numero::TEXT)),
+        '0'
+    );
+
+END;
+$function$;
+
+
+-- ============================================================
+-- 4. ASIGNAR CODIGOS A VENTAS EXISTENTES
+-- ============================================================
+
+DO $block$
+DECLARE
+
+    v_venta RECORD;
+
+BEGIN
+
+    FOR v_venta IN
+
+        SELECT id_venta
+
+        FROM public.venta
+
+        WHERE codigo_comprobante IS NULL
+
+        ORDER BY id_venta
+
+    LOOP
+
+        UPDATE public.venta
+
+        SET codigo_comprobante =
+            public.fn_generar_codigo_comprobante()
+
+        WHERE id_venta = v_venta.id_venta;
+
+    END LOOP;
+
+END;
+$block$;
+
+
+-- ============================================================
+-- 5. CONFIGURAR GENERACION AUTOMATICA
+-- ============================================================
+
+ALTER TABLE public.venta
+
+ALTER COLUMN codigo_comprobante
+
+SET DEFAULT public.fn_generar_codigo_comprobante();
+
+
+ALTER TABLE public.venta
+
+ALTER COLUMN codigo_comprobante
+
+SET NOT NULL;
+
+
+-- ============================================================
+-- 6. GARANTIZAR CODIGOS UNICOS
+-- ============================================================
+
+CREATE UNIQUE INDEX IF NOT EXISTS
+    uq_venta_codigo_comprobante
+
+ON public.venta (codigo_comprobante);
+
+
+-- ============================================================
+-- 7. PROTEGER CODIGO COMERCIAL
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION
+    public.fn_proteger_codigo_comprobante()
+
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+
+    IF NEW.codigo_comprobante
+       IS DISTINCT FROM OLD.codigo_comprobante THEN
+
+        RAISE EXCEPTION
+            'No se puede modificar el codigo comercial del comprobante.';
+
+    END IF;
+
+    RETURN NEW;
+
+END;
+$function$;
+
+
+DROP TRIGGER IF EXISTS
+    trg_proteger_codigo_comprobante
+
+ON public.venta;
+
+
+CREATE TRIGGER trg_proteger_codigo_comprobante
+
+BEFORE UPDATE OF codigo_comprobante
+
+ON public.venta
+
+FOR EACH ROW
+
+EXECUTE FUNCTION
+    public.fn_proteger_codigo_comprobante();
+
+
+-- ============================================================
+-- 8. ACTUALIZAR PROCEDIMIENTO DE COMPROBANTE POR CORREO
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE
+    public.sp_obtener_detalle_venta_correo(
+
+        IN p_id_venta INTEGER,
+
+        INOUT o_detalle TEXT
+
+    )
+
+LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+
+    SELECT
+
+        CASE
+
+            WHEN v.id_venta IS NULL THEN NULL
+
+            ELSE JSON_BUILD_OBJECT(
+
+                'IdVenta', v.id_venta,
+
+                'CodigoVenta', v.codigo_venta,
+
+                'CodigoComprobante', v.codigo_comprobante,
+
+                'Fecha', v.fecha,
+
+                'NombreCliente',
+                    CONCAT_WS(' ', c.nombre, c.apellido),
+
+                'Email', c.email,
+
+                'FormaPago', v.forma_pago,
+
+                'Estado', v.estado,
+
+                'Subtotal', v.total,
+
+                'Descuento', v.descuento,
+
+                'Impuesto', v.impuesto,
+
+                'TotalNeto', v.total_neto,
+
+                'SaldoPendiente',
+
+                    CASE
+
+                        WHEN UPPER(v.forma_pago) = 'CREDITO'
+
+                            THEN COALESCE(
+                                cxc.saldo_pendiente,
+                                v.total_neto
+                            )
+
+                        ELSE 0
+
+                    END,
+
+                'FechaVencimiento',
+                    cxc.fecha_vencimiento,
+
+                'Productos', COALESCE((
+
+                    WITH lineas AS (
+
+                        SELECT
+
+                            dv.id_detalle_venta,
+
+                            dv.producto_id,
+
+                            dv.cantidad,
+
+                            dv.precio_unitario,
+
+                            dv.descuento,
+
+                            dv.impuesto,
+
+                            dv.subtotal,
+
+                            p.codigo,
+
+                            p.nombre,
+
+                            ROW_NUMBER() OVER (
+                                ORDER BY dv.id_detalle_venta
+                            ) AS rn,
+
+                            COUNT(*) OVER ()
+                                AS total_lineas,
+
+                            SUM(dv.descuento) OVER ()
+                                AS descuento_guardado,
+
+                            SUM(dv.impuesto) OVER ()
+                                AS impuesto_guardado,
+
+                            SUM(dv.subtotal) OVER ()
+                                AS subtotal_lineas
+
+                        FROM public.detalle_venta dv
+
+                        LEFT JOIN public.producto p
+
+                            ON p.id_producto = dv.producto_id
+
+                        WHERE dv.venta_id = v.id_venta
+
+                    ),
+
+                    descuento_base AS (
+
+                        SELECT
+
+                            l.*,
+
+                            CASE
+
+                                WHEN COALESCE(
+                                    l.subtotal_lineas, 0
+                                ) > 0
+
+                                THEN ROUND(
+
+                                    COALESCE(v.descuento, 0)
+
+                                    * l.subtotal
+                                    / l.subtotal_lineas,
+
+                                    2
+
+                                )
+
+                                ELSE 0
+
+                            END AS descuento_proporcional
+
+                        FROM lineas l
+
+                    ),
+
+                    descuentos AS (
+
+                        SELECT
+
+                            d.*,
+
+                            CASE
+
+                                WHEN COALESCE(
+                                    d.descuento_guardado, 0
+                                ) > 0
+
+                                    THEN d.descuento
+
+                                WHEN d.rn = d.total_lineas
+
+                                    THEN ROUND(
+
+                                        COALESCE(
+                                            v.descuento, 0
+                                        )
+
+                                        - COALESCE(
+
+                                            SUM(
+                                                d.descuento_proporcional
+                                            ) OVER (
+
+                                                ORDER BY d.rn
+
+                                                ROWS BETWEEN
+                                                    UNBOUNDED PRECEDING
+
+                                                    AND 1 PRECEDING
+
+                                            ),
+
+                                            0
+
+                                        ),
+
+                                        2
+
+                                    )
+
+                                ELSE d.descuento_proporcional
+
+                            END AS descuento_correo
+
+                        FROM descuento_base d
+
+                    ),
+
+                    bases AS (
+
+                        SELECT
+
+                            d.*,
+
+                            GREATEST(
+
+                                0,
+
+                                d.subtotal
+                                - d.descuento_correo
+
+                            ) AS base_producto,
+
+                            SUM(
+
+                                GREATEST(
+
+                                    0,
+
+                                    d.subtotal
+                                    - d.descuento_correo
+
+                                )
+
+                            ) OVER () AS base_total
+
+                        FROM descuentos d
+
+                    ),
+
+                    impuesto_base AS (
+
+                        SELECT
+
+                            b.*,
+
+                            CASE
+
+                                WHEN COALESCE(
+                                    b.base_total, 0
+                                ) > 0
+
+                                THEN ROUND(
+
+                                    COALESCE(v.impuesto, 0)
+
+                                    * b.base_producto
+                                    / b.base_total,
+
+                                    2
+
+                                )
+
+                                ELSE 0
+
+                            END AS impuesto_proporcional
+
+                        FROM bases b
+
+                    ),
+
+                    impuestos AS (
+
+                        SELECT
+
+                            i.*,
+
+                            CASE
+
+                                WHEN COALESCE(
+                                    i.impuesto_guardado, 0
+                                ) > 0
+
+                                    THEN i.impuesto
+
+                                WHEN i.rn = i.total_lineas
+
+                                    THEN ROUND(
+
+                                        COALESCE(
+                                            v.impuesto, 0
+                                        )
+
+                                        - COALESCE(
+
+                                            SUM(
+                                                i.impuesto_proporcional
+                                            ) OVER (
+
+                                                ORDER BY i.rn
+
+                                                ROWS BETWEEN
+                                                    UNBOUNDED PRECEDING
+
+                                                    AND 1 PRECEDING
+
+                                            ),
+
+                                            0
+
+                                        ),
+
+                                        2
+
+                                    )
+
+                                ELSE i.impuesto_proporcional
+
+                            END AS impuesto_correo
+
+                        FROM impuesto_base i
+
+                    )
+
+                    SELECT JSON_AGG(
+
+                        JSON_BUILD_OBJECT(
+
+                            'IdDetalleVenta',
+                                i.id_detalle_venta,
+
+                            'IdProducto',
+                                i.producto_id,
+
+                            'CodigoProducto',
+                                i.codigo,
+
+                            'NombreProducto',
+                                i.nombre,
+
+                            'Cantidad',
+                                i.cantidad,
+
+                            'PrecioUnitario',
+                                i.precio_unitario,
+
+                            'Descuento',
+                                i.descuento_correo,
+
+                            'Impuesto',
+                                i.impuesto_correo,
+
+                            'Subtotal',
+                                i.subtotal
+
+                        )
+
+                        ORDER BY i.id_detalle_venta
+
+                    )
+
+                    FROM impuestos i
+
+                ), '[]'::JSON)
+
+            )::TEXT
+
+        END
+
+    INTO o_detalle
+
+    FROM public.venta v
+
+    LEFT JOIN public.cliente c
+
+        ON c.id_cliente = v.cliente_id
+
+    LEFT JOIN public.cuenta_por_cobrar cxc
+
+        ON cxc.venta_id = v.id_venta
+
+    WHERE v.id_venta = p_id_venta;
+
+END;
+$procedure$;
+
+
+-- ============================================================
+-- 9. VERIFICAR CODIGOS GENERADOS
+-- ============================================================
+
+SELECT
+
+    id_venta,
+
+    codigo_venta,
+
+    codigo_comprobante,
+
+    fecha,
+
+    forma_pago,
+
+    estado,
+
+    total_neto
+
+FROM public.venta
+
+ORDER BY id_venta;
+
+
+-- ============================================================
+-- 10. VERIFICAR INTEGRIDAD DE LOS CODIGOS
+-- ============================================================
+
+SELECT
+
+    COUNT(*) AS total_ventas,
+
+    COUNT(codigo_comprobante) AS total_comprobantes,
+
+    COUNT(DISTINCT codigo_comprobante)
+        AS comprobantes_unicos,
+
+    COUNT(*) FILTER (
+        WHERE codigo_comprobante IS NULL
+    ) AS comprobantes_pendientes
+
+FROM public.venta;
+
+-- ============================================================
+-- CORREGIR REFERENCIAS DE SALIDA DE INVENTARIO
+-- ============================================================
+
+DO $correccion$
+DECLARE
+
+    v_procedimiento OID;
+    v_definicion TEXT;
+    v_codigo_anterior TEXT;
+    v_codigo_nuevo TEXT;
+
+BEGIN
+
+    v_procedimiento := TO_REGPROCEDURE(
+        'public.sp_registrar_venta(integer,character varying,integer,numeric,json)'
+    );
+
+    IF v_procedimiento IS NULL THEN
+
+        RAISE EXCEPTION
+            'No se encontro el procedimiento sp_registrar_venta.';
+
+    END IF;
+
+    v_definicion :=
+        PG_GET_FUNCTIONDEF(v_procedimiento);
+
+    v_codigo_anterior :=
+        '''Venta #'' || v_id_venta::VARCHAR';
+
+    v_codigo_nuevo :=
+        '''Venta #'' || (
+            SELECT v.codigo_venta
+            FROM public.venta v
+            WHERE v.id_venta = v_id_venta
+        )';
+
+    IF STRPOS(
+        v_definicion,
+        v_codigo_anterior
+    ) > 0 THEN
+
+        v_definicion := REPLACE(
+            v_definicion,
+            v_codigo_anterior,
+            v_codigo_nuevo
+        );
+
+        EXECUTE v_definicion;
+
+        RAISE NOTICE
+            'Procedimiento de ventas actualizado.';
+
+    ELSIF STRPOS(
+        v_definicion,
+        v_codigo_nuevo
+    ) > 0 THEN
+
+        RAISE NOTICE
+            'El procedimiento ya utiliza el codigo comercial.';
+
+    ELSE
+
+        RAISE EXCEPTION
+            'La referencia original no coincide con la esperada.';
+
+    END IF;
+
+END;
+$correccion$;
+
+
+-- ============================================================
+-- ACTUALIZAR REFERENCIAS HISTORICAS DE SALIDA
+-- ============================================================
+
+DO $inventario_salida$
+DECLARE
+
+    v_actualizados INTEGER;
+
+BEGIN
+
+    UPDATE public.movimiento_inventario mi
+
+    SET referencia =
+        'Venta #' || v.codigo_venta
+
+    FROM public.venta v
+
+    WHERE mi.tipo_movimiento = 'SALIDA'
+
+      AND SUBSTRING(
+          BTRIM(mi.referencia)
+          FROM '^Venta #([0-9]+)$'
+      ) = v.id_venta::TEXT
+
+      AND v.codigo_venta IS NOT NULL
+
+      AND BTRIM(v.codigo_venta) <> '';
+
+    GET DIAGNOSTICS v_actualizados = ROW_COUNT;
+
+    RAISE NOTICE
+        'Referencias de salida actualizadas: %',
+        v_actualizados;
+
+END;
+$inventario_salida$;
+
+
+-- ============================================================
+-- VALIDAR REFERENCIAS DE SALIDA
+-- ============================================================
+
+DO $validar_salidas$
+BEGIN
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.movimiento_inventario
+        WHERE tipo_movimiento = 'SALIDA'
+          AND BTRIM(referencia) ~ '^Venta #[0-9]+$'
+    ) THEN
+
+        RAISE WARNING
+            'Existen referencias de salida numericas pendientes.';
+
+    END IF;
+
+END;
+$validar_salidas$;
+
+
+-- ============================================================
+-- VALIDACION FINAL DE INTEGRIDAD
+-- ============================================================
+
+DO $validacion$
+BEGIN
+
+    IF (
+        SELECT COUNT(*)
+        FROM public.cliente
+        WHERE es_mostrador = TRUE
+          AND estado = TRUE
+    ) <> 1 THEN
+
+        RAISE EXCEPTION
+            'La configuracion del cliente de mostrador no es valida.';
+
+    END IF;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.rol
+        WHERE nombre = 'GUEST'
+    ) THEN
+
+        RAISE EXCEPTION
+            'Todavia existe el rol GUEST.';
+
+    END IF;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.cliente
+        WHERE codigo_cliente IS NULL
+           OR BTRIM(codigo_cliente) = ''
+    ) THEN
+
+        RAISE EXCEPTION
+            'Existen clientes sin codigo comercial.';
+
+    END IF;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.usuario
+        WHERE codigo_usuario IS NULL
+           OR BTRIM(codigo_usuario) = ''
+    ) THEN
+
+        RAISE EXCEPTION
+            'Existen usuarios sin codigo comercial.';
+
+    END IF;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.venta
+        WHERE codigo_comprobante IS NULL
+           OR BTRIM(codigo_comprobante) = ''
+    ) THEN
+
+        RAISE EXCEPTION
+            'Existen ventas sin codigo de comprobante.';
+
+    END IF;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.cliente
+        GROUP BY codigo_cliente
+        HAVING COUNT(*) > 1
+    ) THEN
+
+        RAISE EXCEPTION
+            'Existen codigos de clientes duplicados.';
+
+    END IF;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.usuario
+        GROUP BY codigo_usuario
+        HAVING COUNT(*) > 1
+    ) THEN
+
+        RAISE EXCEPTION
+            'Existen codigos de usuarios duplicados.';
+
+    END IF;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.venta
+        GROUP BY codigo_comprobante
+        HAVING COUNT(*) > 1
+    ) THEN
+
+        RAISE EXCEPTION
+            'Existen codigos de comprobantes duplicados.';
+
+    END IF;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.movimiento_inventario
+        WHERE BTRIM(referencia)
+            ~ '^Anulación venta #[0-9]+$'
+    ) THEN
+
+        RAISE WARNING
+            'Existen referencias numericas sin correspondencia comercial.';
+
+    END IF;
+
+
+    RAISE NOTICE
+        'Validaciones finales completadas correctamente.';
+
+END;
+$validacion$;
+
+
+COMMIT;
+
+
+-- ============================================================
+-- RESUMEN FINAL DE LA MIGRACION
+-- ============================================================
+
+SELECT
+    'CLIENTES' AS entidad,
+    COUNT(*) AS registros,
+    COUNT(codigo_cliente) AS codigos,
+    COUNT(DISTINCT codigo_cliente) AS codigos_unicos
+FROM public.cliente
+
+UNION ALL
+
+SELECT
+    'USUARIOS',
+    COUNT(*),
+    COUNT(codigo_usuario),
+    COUNT(DISTINCT codigo_usuario)
+FROM public.usuario
+
+UNION ALL
+
+SELECT
+    'COMPROBANTES',
+    COUNT(*),
+    COUNT(codigo_comprobante),
+    COUNT(DISTINCT codigo_comprobante)
+FROM public.venta;
+
+
+SELECT COUNT(*) AS referencias_numericas_pendientes
+
+FROM public.movimiento_inventario
+
+WHERE BTRIM(referencia)
+    ~ '^Anulación venta #[0-9]+$';
+
+
+SELECT
+    'MIGRACION FINALIZADA' AS resultado;
+
+SELECT
+
+    COUNT(*) FILTER (
+        WHERE tipo_movimiento = 'SALIDA'
+          AND BTRIM(referencia) ~ '^Venta #[0-9]+$'
+    ) AS salidas_pendientes,
+
+    COUNT(*) FILTER (
+        WHERE tipo_movimiento = 'ENTRADA'
+          AND BTRIM(referencia)
+              ~ '^Anulación venta #[0-9]+$'
+    ) AS anulaciones_pendientes
+
+FROM public.movimiento_inventario;

@@ -1,4 +1,4 @@
-﻿
+
 using CharlieShop.Data;
 using CharlieShop.Models;
 using CharlieShop.Services;
@@ -60,7 +60,8 @@ namespace CharlieShop.Controllers
                 "PENDIENTE",
                 "PARCIAL",
                 "VENCIDA",
-                "PAGADA"
+                "PAGADA",
+                "CANCELADA"
             };
 
             if (!estadosPermitidos.Contains(model.EstadoFiltro))
@@ -104,10 +105,33 @@ namespace CharlieShop.Controllers
                 ViewBag.TotalRegistros = totalRegistros;
                 ViewBag.TotalPaginas = totalPaginas;
                 ViewBag.PaginaActual = pagina;
+                var cuentasPendientes = cuentas
+                    .Where(c =>
+                        c.SaldoPendiente > 0 &&
+                        !string.Equals(
+                            c.Estado, "CANCELADA",
+                            StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(
+                            c.Estado, "PAGADA",
+                            StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(
+                            c.Estado, "COMPLETADA",
+                            StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                ViewBag.CantidadPendientes = cuentasPendientes.Count;
+
                 ViewBag.TotalCuentas = cuentas.Sum(c => c.Total);
-                ViewBag.SaldoTotal = cuentas.Sum(c => c.SaldoPendiente);
-                ViewBag.CantidadVencidas = cuentas.Count(c =>
-                    string.Equals(c.Estado, "VENCIDA", StringComparison.OrdinalIgnoreCase));
+
+                ViewBag.SaldoTotal = cuentasPendientes
+                    .Sum(c => c.SaldoPendiente);
+
+                ViewBag.CantidadVencidas = cuentasPendientes.Count(c =>
+                    string.Equals(
+                        c.Estado, "VENCIDA",
+                        StringComparison.OrdinalIgnoreCase));
+
+                ViewBag.RegistrosPorPagina = registrosPorPagina;
 
                 ViewBag.Cuentas = cuentas
                     .Skip((pagina - 1) * registrosPorPagina)
@@ -129,6 +153,7 @@ namespace CharlieShop.Controllers
                 ViewBag.TotalCuentas = 0m;
                 ViewBag.SaldoTotal = 0m;
                 ViewBag.CantidadVencidas = 0;
+                ViewBag.CantidadPendientes = 0;
 
                 return View(model);
             }
@@ -144,6 +169,7 @@ namespace CharlieShop.Controllers
                 ViewBag.TotalCuentas = 0m;
                 ViewBag.SaldoTotal = 0m;
                 ViewBag.CantidadVencidas = 0;
+                ViewBag.CantidadPendientes = 0;
 
                 return View(model);
             }
@@ -157,56 +183,14 @@ namespace CharlieShop.Controllers
         [HttpGet]
         public IActionResult Buscar(string? busqueda)
         {
-            var model = new CuentaPorCobrarViewModel
-            {
-                Busqueda = busqueda?.Trim(),
-                EstadoFiltro = "TODOS"
-            };
-
-            try
-            {
-                using var connection =
-                    _dbConnection.CreateConnection();
-
-                var fila = connection.QuerySingle(
-                    @"CALL public.sp_buscar_cuentas_por_cobrar(
-                        @p_busqueda,
-                        NULL::TEXT
-                    )",
-                    new
-                    {
-                        p_busqueda = model.Busqueda
-                    },
-                    commandType: CommandType.Text
-                );
-
-                string? json = Convert.ToString(fila.o_cuentas);
-
-                ViewBag.Cuentas = DeserializarLista<
-                    CuentaPorCobrarViewModel>(json);
-
-                return View("Index", model);
-            }
-            catch (PostgresException)
-            {
-                ViewBag.ErrorCuentas =
-                    "No fue posible buscar las cuentas del cliente.";
-
-                ViewBag.Cuentas =
-                    new List<CuentaPorCobrarViewModel>();
-
-                return View("Index", model);
-            }
-            catch (Exception)
-            {
-                ViewBag.ErrorCuentas =
-                    "Ocurrió un error al buscar las cuentas.";
-
-                ViewBag.Cuentas =
-                    new List<CuentaPorCobrarViewModel>();
-
-                return View("Index", model);
-            }
+            return RedirectToAction(
+                nameof(Index),
+                new
+                {
+                    busqueda,
+                    estadoFiltro = "TODOS",
+                    pagina = 1
+                });
         }
 
         // =====================================================
@@ -216,56 +200,14 @@ namespace CharlieShop.Controllers
         [HttpGet]
         public IActionResult Vencidas(string? busqueda)
         {
-            var model = new CuentaPorCobrarViewModel
-            {
-                Busqueda = busqueda?.Trim(),
-                EstadoFiltro = "VENCIDA"
-            };
-
-            try
-            {
-                using var connection =
-                    _dbConnection.CreateConnection();
-
-                var fila = connection.QuerySingle(
-                    @"CALL public.sp_listar_cuentas_vencidas(
-                        @p_busqueda,
-                        NULL::TEXT
-                    )",
-                    new
-                    {
-                        p_busqueda = model.Busqueda
-                    },
-                    commandType: CommandType.Text
-                );
-
-                string? json = Convert.ToString(fila.o_cuentas);
-
-                ViewBag.Cuentas = DeserializarLista<
-                    CuentaPorCobrarViewModel>(json);
-
-                return View("Index", model);
-            }
-            catch (PostgresException)
-            {
-                ViewBag.ErrorCuentas =
-                    "No fue posible consultar las cuentas vencidas.";
-
-                ViewBag.Cuentas =
-                    new List<CuentaPorCobrarViewModel>();
-
-                return View("Index", model);
-            }
-            catch (Exception)
-            {
-                ViewBag.ErrorCuentas =
-                    "Ocurrió un error al consultar las cuentas vencidas.";
-
-                ViewBag.Cuentas =
-                    new List<CuentaPorCobrarViewModel>();
-
-                return View("Index", model);
-            }
+            return RedirectToAction(
+                nameof(Index),
+                new
+                {
+                    busqueda,
+                    estadoFiltro = "VENCIDA",
+                    pagina = 1
+                });
         }
 
         // =====================================================
@@ -273,9 +215,9 @@ namespace CharlieShop.Controllers
         // =====================================================
 
         [HttpGet]
-        public IActionResult Detalle(int id)
+        public IActionResult Detalle(string id)
         {
-            if (id <= 0)
+            if (string.IsNullOrWhiteSpace(id))
             {
                 return BadRequest(
                     "El identificador de la cuenta no es válido."
@@ -287,6 +229,51 @@ namespace CharlieShop.Controllers
                 using var connection =
                     _dbConnection.CreateConnection();
 
+                id = id.Trim().ToUpperInvariant();
+
+                // Compatibilidad con enlaces numericos anteriores.
+
+                if (int.TryParse(id, out int idAnterior))
+                {
+                    if (idAnterior <= 0)
+                    {
+                        return BadRequest(
+                            "El identificador de la cuenta no es valido.");
+                    }
+
+                    string? codigo =
+                        connection.QuerySingleOrDefault<string>(
+                            @"SELECT codigo_cxc
+                              FROM public.cuenta_por_cobrar
+                              WHERE id_cxc = @IdCxc;",
+                            new { IdCxc = idAnterior });
+
+                    if (string.IsNullOrWhiteSpace(codigo))
+                    {
+                        return NotFound();
+                    }
+
+                    return RedirectToAction(
+                        nameof(Detalle),
+                        new { id = codigo });
+                }
+
+                // Resolver el identificador interno desde el codigo.
+
+                int? idInterno =
+                    connection.QuerySingleOrDefault<int?>(
+                        @"SELECT id_cxc
+                          FROM public.cuenta_por_cobrar
+                          WHERE codigo_cxc = @CodigoCxc;",
+                        new { CodigoCxc = id });
+
+                if (!idInterno.HasValue)
+                {
+                    return NotFound(
+                        "La cuenta por cobrar no existe.");
+                }
+
+
                 var fila = connection.QuerySingle(
                     @"CALL public.sp_obtener_detalle_cuenta(
                         @p_id_cxc,
@@ -294,7 +281,7 @@ namespace CharlieShop.Controllers
                     )",
                     new
                     {
-                        p_id_cxc = id
+                        p_id_cxc = idInterno.Value
                     },
                     commandType: CommandType.Text
                 );
@@ -579,6 +566,9 @@ namespace CharlieShop.Controllers
 
                     "CUENTA_PAGADA" =>
                         "Esta cuenta ya se encuentra completamente pagada.",
+
+                    "CUENTA_CANCELADA" =>
+                        "No es posible registrar pagos porque la cuenta fue cancelada.",
 
                     "MONTO_MAYOR_AL_SALDO" =>
                         $"El monto supera el saldo pendiente de " +

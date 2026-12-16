@@ -157,7 +157,26 @@
             }
         }
 
-    </style>
+    
+        .charlie-role-select {
+            width: 100%;
+            min-height: 46px;
+            padding-left: 42px;
+            padding-right: 35px;
+            border: 1px solid #dcdfe3;
+            border-radius: 8px;
+            background-color: #ffffff;
+            font-size: 14px;
+            color: #333333;
+            cursor: pointer;
+        }
+
+        .charlie-role-select:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 3px rgba(13, 110, 253, .08);
+        }
+
+</style>
 
 </head>
 
@@ -366,6 +385,42 @@
                         <!-- =================================
                              CONTRASEÑA
                              ================================= -->
+
+                        <div class="form-group">
+
+                            <label asp-for="RolId">
+                                Rol de acceso
+                            </label>
+
+                            <div class="input-wrapper">
+
+                                <i class="bi bi-shield-check"></i>
+
+                                <select asp-for="RolId"
+                                        class="form-select charlie-role-select"
+                                        required>
+
+                                    <option value="">
+                                        Seleccione un rol
+                                    </option>
+
+                                    @foreach (var rol in Model.Roles)
+                                    {
+                                        <option value="@rol.IdRol">
+                                            @rol.Nombre
+                                        </option>
+                                    }
+
+                                </select>
+
+                            </div>
+
+                            <span asp-validation-for="RolId"
+                                  class="charlie-validation">
+                            </span>
+
+                        </div>
+
 
                         <div class="form-group">
 

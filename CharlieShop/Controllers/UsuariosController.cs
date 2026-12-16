@@ -1,4 +1,4 @@
-﻿using CharlieShop.Data;
+using CharlieShop.Data;
 using CharlieShop.Models;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
@@ -144,12 +144,60 @@ namespace CharlieShop.Controllers
         // =========================================
 
         [HttpGet]
-        public async Task<IActionResult> Editar(int id)
+        public async Task<IActionResult> Editar(string id)
         {
             try
             {
                 using var connection =
                     _dbConnection.CreateConnection();
+
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    return NotFound();
+                }
+
+                id = id.Trim().ToUpperInvariant();
+
+                // Compatibilidad con enlaces numericos anteriores.
+
+                if (int.TryParse(id, out int idAnterior))
+                {
+                    if (idAnterior <= 0)
+                    {
+                        return NotFound();
+                    }
+
+                    string? codigo =
+                        await connection.QuerySingleOrDefaultAsync<string>(
+                            @"SELECT codigo_usuario
+                              FROM public.usuario
+                              WHERE id_usuario = @IdUsuario;",
+                            new { IdUsuario = idAnterior });
+
+                    if (string.IsNullOrWhiteSpace(codigo))
+                    {
+                        return NotFound();
+                    }
+
+                    return RedirectToAction(
+                        nameof(Editar),
+                        new { id = codigo });
+                }
+
+                // Obtener el identificador interno del usuario.
+
+                int? idInterno =
+                    await connection.QuerySingleOrDefaultAsync<int?>(
+                        @"SELECT id_usuario
+                          FROM public.usuario
+                          WHERE codigo_usuario = @CodigoUsuario;",
+                        new { CodigoUsuario = id });
+
+                if (!idInterno.HasValue)
+                {
+                    return NotFound();
+                }
+
 
                 // -----------------------------------------
                 // OBTENER USUARIO
@@ -160,7 +208,7 @@ namespace CharlieShop.Controllers
 
                 parametrosUsuario.Add(
                     "p_id_usuario",
-                    id,
+                    idInterno.Value,
                     DbType.Int32,
                     ParameterDirection.Input);
 
@@ -258,6 +306,60 @@ namespace CharlieShop.Controllers
         public async Task<IActionResult> Editar(
             EditarUsuarioViewModel modelo)
         {
+            // Recuperar el codigo comercial desde la base de datos.
+            // No confiar en valores comerciales enviados por el cliente.
+
+            try
+            {
+                using var conexionCodigo =
+                    _dbConnection.CreateConnection();
+
+                modelo.CodigoUsuario =
+                    await conexionCodigo.QuerySingleOrDefaultAsync<string>(
+                        @"SELECT codigo_usuario
+                          FROM public.usuario
+                          WHERE id_usuario = @IdUsuario;",
+                        new { IdUsuario = modelo.IdUsuario });
+
+                if (string.IsNullOrWhiteSpace(modelo.CodigoUsuario))
+                {
+                    return NotFound();
+                }
+
+                string? codigoRuta =
+                    RouteData.Values["id"]?.ToString();
+
+                if (!string.IsNullOrWhiteSpace(codigoRuta) &&
+                    !string.Equals(
+                        codigoRuta,
+                        modelo.CodigoUsuario,
+                        StringComparison.OrdinalIgnoreCase) &&
+                    codigoRuta != modelo.IdUsuario.ToString())
+                {
+                    return BadRequest(
+                        "El usuario seleccionado no coincide con la ruta.");
+                }
+            }
+            catch (Exception)
+            {
+                TempData["Error"] =
+                    "No fue posible verificar el usuario seleccionado.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            await CargarRoles(modelo);
+
+            if (!modelo.Roles.Any(r =>
+                r.IdRol == modelo.RolId &&
+                (r.Nombre == "ADMINISTRADOR" ||
+                 r.Nombre == "VENDEDOR")))
+            {
+                ModelState.AddModelError(
+                    nameof(modelo.RolId),
+                    "Debe seleccionar un rol valido.");
+            }
+
             if (!ModelState.IsValid)
             {
                 await CargarRoles(modelo);
@@ -467,7 +569,11 @@ namespace CharlieShop.Controllers
         [Authorize(Roles = "ADMINISTRADOR")]
         public IActionResult Crear()
         {
-            return View();
+            var modelo = new CrearUsuarioViewModel();
+
+            CargarRolesCrear(modelo);
+
+            return View(modelo);
         }
 
         // =========================================
@@ -492,6 +598,17 @@ namespace CharlieShop.Controllers
             // -----------------------------------------
             // VALIDACIONES DEL MODELO
             // -----------------------------------------
+
+            CargarRolesCrear(modelo);
+
+            if (!modelo.RolId.HasValue ||
+                !modelo.Roles.Any(r =>
+                    r.IdRol == modelo.RolId.Value))
+            {
+                ModelState.AddModelError(
+                    nameof(modelo.RolId),
+                    "Debe seleccionar un rol valido.");
+            }
 
             if (!ModelState.IsValid)
             {
@@ -582,33 +699,10 @@ namespace CharlieShop.Controllers
                 }
 
                 // -----------------------------------------
-                // OBTENER ROL GUEST
+                // OBTENER ROL SELECCIONADO
                 // -----------------------------------------
 
-                var parametrosRol =
-                    new DynamicParameters();
-
-                parametrosRol.Add(
-                    "o_id_rol",
-                    dbType: DbType.Int32,
-                    direction: ParameterDirection.Output);
-
-                connection.Execute(
-                    "sp_obtener_rol_guest",
-                    parametrosRol,
-                    commandType: CommandType.StoredProcedure);
-
-                int? rolId =
-                    parametrosRol.Get<int?>("o_id_rol");
-
-                if (rolId == null)
-                {
-                    ModelState.AddModelError(
-                        "",
-                        "No fue posible asignar el rol del usuario.");
-
-                    return View(modelo);
-                }
+                int? rolId = modelo.RolId;
 
                 // -----------------------------------------
                 // CREAR OBJETO USUARIO
@@ -1065,6 +1159,50 @@ namespace CharlieShop.Controllers
                 return RedirectToAction(nameof(Index));
             }
         }
+
+        private void CargarRolesCrear(
+            CrearUsuarioViewModel modelo)
+        {
+            modelo.Roles = new List<RolOpcionViewModel>();
+
+            try
+            {
+                using var connection =
+                    _dbConnection.CreateConnection();
+
+                var parametros =
+                    new DynamicParameters();
+
+                parametros.Add(
+                    "o_roles",
+                    dbType: DbType.String,
+                    direction: ParameterDirection.Output);
+
+                connection.Execute(
+                    "sp_obtener_roles_activos",
+                    parametros,
+                    commandType: CommandType.StoredProcedure);
+
+                string jsonRoles =
+                    parametros.Get<string>("o_roles");
+
+                modelo.Roles =
+                    (JsonSerializer.Deserialize<List<RolOpcionViewModel>>(
+                        jsonRoles)
+                    ?? new List<RolOpcionViewModel>())
+                    .Where(r =>
+                        r.Nombre == "ADMINISTRADOR" ||
+                        r.Nombre == "VENDEDOR")
+                    .ToList();
+            }
+            catch (Exception)
+            {
+                ModelState.AddModelError(
+                    "",
+                    "No fue posible cargar los roles disponibles.");
+            }
+        }
+
 
         private async Task CargarRoles(
             EditarUsuarioViewModel modelo)

@@ -1,4 +1,3 @@
-﻿
 using System.Data;
 using System.Globalization;
 using System.Net;
@@ -43,15 +42,16 @@ namespace CharlieShop.Controllers
             {
                 using var connection = _dbConnection.CreateConnection();
 
-                // Obtener el ID y rol desde los Claims de la sesión autenticada.
-                var usuarioIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var usuarioIdClaim =
+                    User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
                 if (!int.TryParse(usuarioIdClaim, out int usuarioId))
                 {
                     return Unauthorized();
                 }
 
-                bool esAdministrador = User.IsInRole("ADMINISTRADOR");
+                bool esAdministrador =
+                    User.IsInRole("ADMINISTRADOR");
 
                 var fila = connection.QuerySingle(
                     @"CALL sp_consultar_historial_ventas(
@@ -96,12 +96,11 @@ namespace CharlieShop.Controllers
             }
         }
 
-        // GET: /Ventas/Detalle/1
-        // La ruta sigue utilizando el ID interno de la venta.
+        // GET: /Ventas/Detalle/VEN000001
         [HttpGet]
-        public IActionResult Detalle(int id)
+        public IActionResult Detalle(string id)
         {
-            if (id <= 0)
+            if (string.IsNullOrWhiteSpace(id))
             {
                 return BadRequest(
                     "El identificador de la venta no es válido."
@@ -112,12 +111,43 @@ namespace CharlieShop.Controllers
             {
                 using var connection = _dbConnection.CreateConnection();
 
+                id = id.Trim().ToUpperInvariant();
+
+                // Compatibilidad con enlaces numericos anteriores.
+
+                if (int.TryParse(id, out int idInterno))
+                {
+                    if (idInterno <= 0)
+                    {
+                        return BadRequest(
+                            "El identificador de la venta no es valido.");
+                    }
+
+                    string? codigo =
+                        connection.QuerySingleOrDefault<string>(
+                            @"SELECT codigo_venta
+                              FROM public.venta
+                              WHERE id_venta = @IdVenta;",
+                            new { IdVenta = idInterno });
+
+                    if (string.IsNullOrWhiteSpace(codigo))
+                    {
+                        return NotFound();
+                    }
+
+                    return RedirectToAction(
+                        nameof(Detalle),
+                        new { id = codigo });
+                }
+
+
                 var venta = connection.QuerySingleOrDefault<
                     ConsultaDetalleVentaViewModel>(
                     @"
                     SELECT
                         v.id_venta AS IdVenta,
                         v.codigo_venta AS CodigoVenta,
+                        v.codigo_comprobante AS CodigoComprobante,
                         v.fecha AS Fecha,
                         NULLIF(
                             BTRIM(
@@ -141,9 +171,9 @@ namespace CharlieShop.Controllers
                         ON c.id_cliente = v.cliente_id
                     LEFT JOIN usuario u
                         ON u.id_usuario = v.usuario_id
-                    WHERE v.id_venta = @IdVenta;
+                    WHERE v.codigo_venta = @CodigoVenta;
                     ",
-                    new { IdVenta = id }
+                    new { CodigoVenta = id }
                 );
 
                 if (venta == null)
@@ -172,7 +202,7 @@ namespace CharlieShop.Controllers
                     WHERE dv.venta_id = @IdVenta
                     ORDER BY dv.id_detalle_venta;
                     ",
-                    new { IdVenta = id }
+                    new { IdVenta = venta.IdVenta }
                 ).ToList();
 
                 venta.Productos = productos;
@@ -195,42 +225,205 @@ namespace CharlieShop.Controllers
             }
         }
 
-        // POST: /Ventas/Cancelar
-        // Solo administradores pueden anular ventas.
-        [HttpPost]
-        [Authorize(Roles = "ADMINISTRADOR")]
-        [ValidateAntiForgeryToken]
-        public IActionResult Cancelar(int id)
+        // =====================================================
+        // GET: /Ventas/Comprobante/CMP000001
+        // =====================================================
+
+        [HttpGet]
+        [ResponseCache(
+            Duration = 0,
+            Location = ResponseCacheLocation.None,
+            NoStore = true)]
+        public IActionResult Comprobante(string id)
         {
-            if (id <= 0)
+            if (string.IsNullOrWhiteSpace(id))
             {
-                TempData["ErrorCancelacion"] = "El identificador de la venta no es válido.";
-                return RedirectToAction(nameof(Index));
+                return NotFound();
             }
 
-            var claimId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(claimId, out int usuarioId))
-                return Unauthorized();
+            id = id.Trim().ToUpperInvariant();
 
             try
             {
-                using var connection = _dbConnection.CreateConnection();
+                using var connection =
+                    _dbConnection.CreateConnection();
+
+                var claimId =
+                    User.FindFirstValue(
+                        ClaimTypes.NameIdentifier);
+
+                if (!int.TryParse(
+                    claimId,
+                    out int usuarioId))
+                {
+                    return Unauthorized();
+                }
+
+                bool esAdministrador =
+                    User.IsInRole("ADMINISTRADOR");
+
+                var comprobante =
+                    connection.QuerySingleOrDefault<
+                        ConsultaDetalleVentaViewModel>(
+                        @"
+                        SELECT
+                            v.id_venta AS IdVenta,
+                            v.codigo_venta AS CodigoVenta,
+                            v.codigo_comprobante AS CodigoComprobante,
+                            v.fecha AS Fecha,
+                            NULLIF(
+                                BTRIM(
+                                    CONCAT_WS(
+                                        ' ',
+                                        c.nombre,
+                                        c.apellido
+                                    )
+                                ),
+                                ''
+                            ) AS NombreCliente,
+                            u.nombre AS NombreVendedor,
+                            v.total AS Total,
+                            v.descuento AS Descuento,
+                            v.impuesto AS Impuesto,
+                            v.total_neto AS TotalNeto,
+                            v.forma_pago AS FormaPago,
+                            v.estado AS Estado
+
+                        FROM public.venta v
+
+                        LEFT JOIN public.cliente c
+                            ON c.id_cliente = v.cliente_id
+
+                        LEFT JOIN public.usuario u
+                            ON u.id_usuario = v.usuario_id
+
+                        WHERE v.codigo_comprobante = @Codigo
+
+                          AND (
+                              @EsAdministrador = TRUE
+                              OR v.usuario_id = @UsuarioId
+                          );
+                        ",
+                        new
+                        {
+                            Codigo = id,
+                            EsAdministrador = esAdministrador,
+                            UsuarioId = usuarioId
+                        }
+                    );
+
+                if (comprobante == null)
+                {
+                    return NotFound(
+                        "No se encontro el comprobante solicitado.");
+                }
+
+                comprobante.Productos =
+                    connection.Query<
+                        ProductoConsultaDetalleVentaViewModel>(
+                        @"
+                        SELECT
+                            dv.id_detalle_venta AS IdDetalleVenta,
+                            dv.producto_id AS IdProducto,
+                            p.codigo AS CodigoProducto,
+                            p.nombre AS NombreProducto,
+                            dv.cantidad AS Cantidad,
+                            dv.precio_unitario AS PrecioUnitario,
+                            dv.descuento AS Descuento,
+                            dv.impuesto AS Impuesto,
+                            dv.subtotal AS Subtotal
+
+                        FROM public.detalle_venta dv
+
+                        LEFT JOIN public.producto p
+                            ON p.id_producto = dv.producto_id
+
+                        WHERE dv.venta_id = @IdVenta
+
+                        ORDER BY dv.id_detalle_venta;
+                        ",
+                        new
+                        {
+                            IdVenta = comprobante.IdVenta
+                        }
+                    ).ToList();
+
+                return View(
+                    "Comprobante",
+                    comprobante);
+            }
+            catch (Exception)
+            {
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    "No fue posible consultar el comprobante.");
+            }
+        }
+
+        // POST: /Ventas/Cancelar
+        [HttpPost]
+        [Authorize(Roles = "ADMINISTRADOR")]
+        [ValidateAntiForgeryToken]
+        public IActionResult Cancelar(int id, string? motivo)
+        {
+            if (id <= 0)
+            {
+                TempData["ErrorCancelacion"] =
+                    "El identificador de la venta no es válido.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (string.IsNullOrWhiteSpace(motivo))
+            {
+                TempData["ErrorCancelacion"] =
+                    "Debe indicar el motivo de la anulación.";
+
+                return RedirectToAction(nameof(Detalle), new { id });
+            }
+
+            motivo = motivo.Trim();
+
+            if (motivo.Length > 500)
+            {
+                TempData["ErrorCancelacion"] =
+                    "El motivo de la anulación no puede superar los 500 caracteres.";
+
+                return RedirectToAction(nameof(Detalle), new { id });
+            }
+
+            var claimId =
+                User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(claimId, out int usuarioId))
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                using var connection =
+                    _dbConnection.CreateConnection();
 
                 var fila = connection.QuerySingle(
                     @"CALL public.sp_cancelar_venta(
                         @p_id_venta,
                         @p_usuario_id,
+                        CAST(@p_motivo AS VARCHAR),
                         NULL::VARCHAR
                     )",
                     new
                     {
                         p_id_venta = id,
-                        p_usuario_id = usuarioId
+                        p_usuario_id = usuarioId,
+                        p_motivo = motivo
                     },
                     commandType: CommandType.Text
                 );
 
-                string resultado = Convert.ToString(fila.o_resultado) ?? string.Empty;
+                string resultado =
+                    Convert.ToString(fila.o_resultado)
+                    ?? string.Empty;
 
                 switch (resultado)
                 {
@@ -239,17 +432,29 @@ namespace CharlieShop.Controllers
                             "La venta fue cancelada y las existencias fueron restituidas.";
                         break;
 
+                    case "MOTIVO_REQUERIDO":
+                        TempData["ErrorCancelacion"] =
+                            "Debe indicar el motivo de la anulación.";
+                        break;
+
+                    case "MOTIVO_INVALIDO":
+                        TempData["ErrorCancelacion"] =
+                            "El motivo de la anulación no es válido.";
+                        break;
+
                     case "CON_ABONOS":
                         TempData["ErrorCancelacion"] =
                             "No se puede anular esta venta porque su cuenta por cobrar ya tiene abonos registrados. Gestione primero el reembolso.";
                         break;
 
                     case "YA_CANCELADA":
-                        TempData["ErrorCancelacion"] = "Esta venta ya se encuentra cancelada.";
+                        TempData["ErrorCancelacion"] =
+                            "Esta venta ya se encuentra cancelada.";
                         break;
 
                     case "NO_ENCONTRADA":
-                        TempData["ErrorCancelacion"] = "No se encontró la venta que intenta cancelar.";
+                        TempData["ErrorCancelacion"] =
+                            "No se encontró la venta que intenta cancelar.";
                         break;
 
                     case "ESTADO_NO_PERMITIDO":
@@ -259,7 +464,8 @@ namespace CharlieShop.Controllers
 
                     default:
                         TempData["ErrorCancelacion"] =
-                            "No fue posible cancelar la venta. Resultado: " + resultado;
+                            "No fue posible cancelar la venta. Resultado: "
+                            + resultado;
                         break;
                 }
 
@@ -269,12 +475,14 @@ namespace CharlieShop.Controllers
             {
                 TempData["ErrorCancelacion"] =
                     "Ocurrió un error en la base de datos al intentar cancelar la venta. No se confirmó ningún cambio.";
+
                 return RedirectToAction(nameof(Detalle), new { id });
             }
             catch (Exception)
             {
                 TempData["ErrorCancelacion"] =
                     "Ocurrió un error al intentar cancelar la venta.";
+
                 return RedirectToAction(nameof(Detalle), new { id });
             }
         }
@@ -287,7 +495,8 @@ namespace CharlieShop.Controllers
 
             if (TempData["VentaExitosa"] != null)
             {
-                model.Mensaje = TempData["VentaExitosa"]?.ToString();
+                model.Mensaje =
+                    TempData["VentaExitosa"]?.ToString();
             }
 
             if (TempData["IdVenta"] != null)
@@ -298,7 +507,8 @@ namespace CharlieShop.Controllers
 
             if (TempData["ErrorVenta"] != null)
             {
-                model.Mensaje = TempData["ErrorVenta"]?.ToString();
+                model.Mensaje =
+                    TempData["ErrorVenta"]?.ToString();
             }
 
             return View(model);
@@ -310,7 +520,8 @@ namespace CharlieShop.Controllers
         {
             try
             {
-                using var connection = _dbConnection.CreateConnection();
+                using var connection =
+                    _dbConnection.CreateConnection();
 
                 const string sql = @"
                     SELECT
@@ -318,8 +529,9 @@ namespace CharlieShop.Controllers
                         nombre AS ""Nombre"",
                         apellido AS ""Apellido"",
                         identificacion AS ""Identificacion""
-                    FROM cliente
+                    FROM public.cliente
                     WHERE estado = TRUE
+                      AND es_mostrador = FALSE
                       AND (
                           NULLIF(BTRIM(@Busqueda), '') IS NULL
                           OR nombre ILIKE '%' || BTRIM(@Busqueda) || '%'
@@ -331,7 +543,11 @@ namespace CharlieShop.Controllers
 
                 var clientes = connection.Query(
                     sql,
-                    new { Busqueda = busqueda?.Trim() ?? string.Empty }
+                    new
+                    {
+                        Busqueda =
+                            busqueda?.Trim() ?? string.Empty
+                    }
                 )
                 .Select(c => new
                 {
@@ -348,7 +564,11 @@ namespace CharlieShop.Controllers
             {
                 return StatusCode(
                     StatusCodes.Status500InternalServerError,
-                    new { mensaje = "No fue posible consultar los clientes." }
+                    new
+                    {
+                        mensaje =
+                            "No fue posible consultar los clientes."
+                    }
                 );
             }
         }
@@ -359,7 +579,8 @@ namespace CharlieShop.Controllers
         {
             try
             {
-                using var connection = _dbConnection.CreateConnection();
+                using var connection =
+                    _dbConnection.CreateConnection();
 
                 var fila = connection.QuerySingle(
                     @"CALL sp_buscar_productos_venta(
@@ -368,12 +589,14 @@ namespace CharlieShop.Controllers
                     )",
                     new
                     {
-                        p_busqueda = busqueda?.Trim() ?? string.Empty
+                        p_busqueda =
+                            busqueda?.Trim() ?? string.Empty
                     },
                     commandType: CommandType.Text
                 );
 
-                string? json = Convert.ToString(fila.o_productos);
+                string? json =
+                    Convert.ToString(fila.o_productos);
 
                 if (string.IsNullOrWhiteSpace(json))
                 {
@@ -405,7 +628,8 @@ namespace CharlieShop.Controllers
                     StatusCodes.Status500InternalServerError,
                     new
                     {
-                        mensaje = $"Error al buscar productos: {ex.Message}"
+                        mensaje =
+                            $"Error al buscar productos: {ex.Message}"
                     }
                 );
             }
@@ -419,13 +643,15 @@ namespace CharlieShop.Controllers
             {
                 return BadRequest(new
                 {
-                    mensaje = "El identificador del producto no es válido."
+                    mensaje =
+                        "El identificador del producto no es válido."
                 });
             }
 
             try
             {
-                using var connection = _dbConnection.CreateConnection();
+                using var connection =
+                    _dbConnection.CreateConnection();
 
                 var fila = connection.QuerySingle(
                     @"CALL sp_obtener_producto_venta(
@@ -439,13 +665,16 @@ namespace CharlieShop.Controllers
                     commandType: CommandType.Text
                 );
 
-                string? json = Convert.ToString(fila.o_producto);
+                string? json =
+                    Convert.ToString(fila.o_producto);
 
-                if (string.IsNullOrWhiteSpace(json) || json == "null")
+                if (string.IsNullOrWhiteSpace(json) ||
+                    json == "null")
                 {
                     return NotFound(new
                     {
-                        mensaje = "El producto no existe o está inactivo."
+                        mensaje =
+                            "El producto no existe o está inactivo."
                     });
                 }
 
@@ -459,7 +688,8 @@ namespace CharlieShop.Controllers
                 {
                     return NotFound(new
                     {
-                        mensaje = "No se encontró el producto."
+                        mensaje =
+                            "No se encontró el producto."
                     });
                 }
 
@@ -482,7 +712,8 @@ namespace CharlieShop.Controllers
                     StatusCodes.Status500InternalServerError,
                     new
                     {
-                        mensaje = $"Error al consultar el producto: {ex.Message}"
+                        mensaje =
+                            $"Error al consultar el producto: {ex.Message}"
                     }
                 );
             }
@@ -491,9 +722,22 @@ namespace CharlieShop.Controllers
         // POST: /Ventas/Finalizar
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Finalizar(CrearVentaViewModel model)
+        public async Task<IActionResult> Finalizar(
+            CrearVentaViewModel model)
         {
             List<DetalleVentaViewModel> productos;
+
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorVenta"] =
+                    ModelState.Values
+                        .SelectMany(v => v.Errors)
+                        .Select(e => e.ErrorMessage)
+                        .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m))
+                    ?? "Verifique los datos de la venta.";
+
+                return RedirectToAction(nameof(Crear));
+            }
 
             try
             {
@@ -548,7 +792,22 @@ namespace CharlieShop.Controllers
                 return RedirectToAction(nameof(Crear));
             }
 
-            if (!model.IdCliente.HasValue || model.IdCliente.Value <= 0)
+            // =============================================
+            // VALIDACION DE VENTA DE MOSTRADOR
+            // =============================================
+
+            if (model.VentaMostrador &&
+                model.FormaPago != "CONTADO")
+            {
+                TempData["ErrorVenta"] =
+                    "Las ventas de mostrador únicamente pueden realizarse de contado.";
+
+                return RedirectToAction(nameof(Crear));
+            }
+
+            if (!model.VentaMostrador &&
+                (!model.IdCliente.HasValue ||
+                 model.IdCliente.Value <= 0))
             {
                 TempData["ErrorVenta"] =
                     "Seleccione un cliente para la venta.";
@@ -556,9 +815,21 @@ namespace CharlieShop.Controllers
                 return RedirectToAction(nameof(Crear));
             }
 
-            // El plazo de crédito se define manualmente para cada cuenta.
-            // Por eso, una venta a crédito debe incluir su fecha de vencimiento.
-            DateTime? fechaVencimiento = model.FechaVencimiento?.Date;
+            if (model.VentaMostrador &&
+                model.IdCliente.HasValue)
+            {
+                TempData["ErrorVenta"] =
+                    "No debe seleccionar un cliente en una venta de mostrador.";
+
+                return RedirectToAction(nameof(Crear));
+            }
+
+            // =============================================
+            // VALIDACION DE FECHA DE VENCIMIENTO
+            // =============================================
+
+            DateTime? fechaVencimiento =
+                model.FechaVencimiento?.Date;
 
             if (model.FormaPago == "CREDITO")
             {
@@ -586,33 +857,74 @@ namespace CharlieShop.Controllers
                 return RedirectToAction(nameof(Crear));
             }
 
+            // =============================================
+            // OBTENER Y VALIDAR CLIENTE
+            // =============================================
+
+            int idCliente;
+
             try
             {
-                using var validacionCliente = _dbConnection.CreateConnection();
+                using var validacionCliente =
+                    _dbConnection.CreateConnection();
 
-                bool clienteValido = validacionCliente.ExecuteScalar<bool>(
-                    @"
-                    SELECT EXISTS (
-                        SELECT 1
-                        FROM cliente
-                        WHERE id_cliente = @IdCliente
-                          AND estado = TRUE
-                    );",
-                    new { IdCliente = model.IdCliente.Value }
-                );
-
-                if (!clienteValido)
+                if (model.VentaMostrador)
                 {
-                    TempData["ErrorVenta"] =
-                        "El cliente seleccionado no existe o está inactivo.";
+                    int? idMostrador =
+                        validacionCliente.QuerySingleOrDefault<int?>(
+                            @"
+                            SELECT id_cliente
+                            FROM public.cliente
+                            WHERE es_mostrador = TRUE
+                              AND estado = TRUE;
+                            "
+                        );
 
-                    return RedirectToAction(nameof(Crear));
+                    if (!idMostrador.HasValue ||
+                        idMostrador.Value <= 0)
+                    {
+                        TempData["ErrorVenta"] =
+                            "No se encontró el registro de venta de mostrador. Contacte al administrador.";
+
+                        return RedirectToAction(nameof(Crear));
+                    }
+
+                    idCliente = idMostrador.Value;
+                }
+                else
+                {
+                    bool clienteValido =
+                        validacionCliente.ExecuteScalar<bool>(
+                            @"
+                            SELECT EXISTS (
+                                SELECT 1
+                                FROM public.cliente
+                                WHERE id_cliente = @IdCliente
+                                  AND estado = TRUE
+                                  AND es_mostrador = FALSE
+                            );
+                            ",
+                            new
+                            {
+                                IdCliente = model.IdCliente.Value
+                            }
+                        );
+
+                    if (!clienteValido)
+                    {
+                        TempData["ErrorVenta"] =
+                            "El cliente seleccionado no existe, está inactivo o no es válido para esta modalidad.";
+
+                        return RedirectToAction(nameof(Crear));
+                    }
+
+                    idCliente = model.IdCliente.Value;
                 }
             }
             catch (Exception)
             {
                 TempData["ErrorVenta"] =
-                    "No fue posible validar el cliente seleccionado.";
+                    "No fue posible validar el cliente de la venta.";
 
                 return RedirectToAction(nameof(Crear));
             }
@@ -626,14 +938,19 @@ namespace CharlieShop.Controllers
                 return RedirectToAction(nameof(Crear));
             }
 
-            var claimId = User.FindFirstValue(
-                ClaimTypes.NameIdentifier
-            );
+            var claimId =
+                User.FindFirstValue(
+                    ClaimTypes.NameIdentifier
+                );
 
             if (!int.TryParse(claimId, out int idUsuario))
             {
                 return Forbid();
             }
+
+            // =============================================
+            // REGISTRAR VENTA
+            // =============================================
 
             try
             {
@@ -652,7 +969,7 @@ namespace CharlieShop.Controllers
 
                 parametros.Add(
                     "p_cliente_id",
-                    model.IdCliente.Value,
+                    idCliente,
                     DbType.Int32
                 );
 
@@ -686,8 +1003,6 @@ namespace CharlieShop.Controllers
                     DbType.Date
                 );
 
-                // El procedimiento Sprint 3 registra la venta y,
-                // cuando es crédito, crea la cuenta por cobrar.
                 var fila = connection.QuerySingle(
                     @"CALL sp_registrar_venta_sprint3(
                         @p_cliente_id,
@@ -704,7 +1019,8 @@ namespace CharlieShop.Controllers
                 );
 
                 string estado =
-                    Convert.ToString(fila.o_resultado) ?? string.Empty;
+                    Convert.ToString(fila.o_resultado)
+                    ?? string.Empty;
 
                 int? idVenta = fila.o_id_venta == null
                     ? null
@@ -718,16 +1034,18 @@ namespace CharlieShop.Controllers
                     return RedirectToAction(nameof(Crear));
                 }
 
-                // Obtener el código comercial usando el ID interno devuelto
-                // por el procedimiento almacenado.
-                string codigoVenta = connection.ExecuteScalar<string>(
-                    @"
-                    SELECT codigo_venta
-                    FROM venta
-                    WHERE id_venta = @IdVenta;
-                    ",
-                    new { IdVenta = idVenta.Value }
-                ) ?? string.Empty;
+                string codigoVenta =
+                    connection.ExecuteScalar<string>(
+                        @"
+                        SELECT codigo_venta
+                        FROM venta
+                        WHERE id_venta = @IdVenta;
+                        ",
+                        new
+                        {
+                            IdVenta = idVenta.Value
+                        }
+                    ) ?? string.Empty;
 
                 if (string.IsNullOrWhiteSpace(codigoVenta))
                 {
@@ -736,34 +1054,51 @@ namespace CharlieShop.Controllers
                     );
                 }
 
-                TempData["VentaExitosa"] =
-                    model.FormaPago == "CREDITO"
-                        ? $"La venta a crédito #{codigoVenta} se registró correctamente y se creó su cuenta por cobrar."
-                        : $"La venta #{codigoVenta} se registró correctamente.";
+                // Mensaje correspondiente al tipo de venta.
+
+                if (model.VentaMostrador)
+                {
+                    TempData["VentaExitosa"] =
+                        $"La venta de mostrador #{codigoVenta} se registró correctamente.";
+                }
+                else if (model.FormaPago == "CREDITO")
+                {
+                    TempData["VentaExitosa"] =
+                        $"La venta a crédito #{codigoVenta} se registró correctamente y se creó su cuenta por cobrar.";
+                }
+                else
+                {
+                    TempData["VentaExitosa"] =
+                        $"La venta #{codigoVenta} se registró correctamente.";
+                }
 
                 TempData["IdVenta"] = idVenta.Value;
 
-                // El envío del comprobante es independiente del registro de la venta.
-                // Si el correo falla, la venta permanece registrada.
-                try
+                // Las ventas de mostrador no tienen correo asociado.
+
+                if (!model.VentaMostrador)
                 {
-                    await EnviarComprobanteVentaAsync(
-                        connection,
-                        idVenta.Value
-                    );
-                }
-                catch (Exception)
-                {
-                    TempData["AvisoCorreo"] =
-                        "La venta se registró correctamente, pero no fue posible " +
-                        "enviar el comprobante al correo del cliente.";
+                    try
+                    {
+                        await EnviarComprobanteVentaAsync(
+                            connection,
+                            idVenta.Value
+                        );
+                    }
+                    catch (Exception)
+                    {
+                        TempData["AvisoCorreo"] =
+                            "La venta se registró correctamente, pero no fue posible " +
+                            "enviar el comprobante al correo del cliente.";
+                    }
                 }
 
                 return RedirectToAction(nameof(Crear));
             }
             catch (PostgresException ex)
             {
-                TempData["ErrorVenta"] = ex.MessageText;
+                TempData["ErrorVenta"] =
+                    ex.MessageText;
 
                 return RedirectToAction(nameof(Crear));
             }
@@ -779,8 +1114,6 @@ namespace CharlieShop.Controllers
 
         // =====================================================
         // ENVIAR COMPROBANTE DE COMPRA POR CORREO
-        // Utiliza un procedimiento almacenado para obtener
-        // los datos de la venta, cliente y productos.
         // =====================================================
 
         private async Task EnviarComprobanteVentaAsync(
@@ -792,29 +1125,54 @@ namespace CharlieShop.Controllers
                     @p_id_venta,
                     NULL::TEXT
                 )",
-                new { p_id_venta = idVenta },
+                new
+                {
+                    p_id_venta = idVenta
+                },
                 commandType: CommandType.Text
             );
 
-            string? json = Convert.ToString(filaDetalle.o_detalle);
+            string? json =
+                Convert.ToString(filaDetalle.o_detalle);
 
-            if (string.IsNullOrWhiteSpace(json) || json == "null")
+            if (string.IsNullOrWhiteSpace(json) ||
+                json == "null")
+            {
                 throw new InvalidOperationException(
                     "No se encontró el detalle de la venta para generar el comprobante."
                 );
+            }
 
-            using var documento = JsonDocument.Parse(json);
-            JsonElement venta = documento.RootElement;
+            using var documento =
+                JsonDocument.Parse(json);
 
-            string email = ObtenerTexto(venta, "Email");
+            JsonElement venta =
+                documento.RootElement;
+
+            string email =
+                ObtenerTexto(venta, "Email");
+
             if (string.IsNullOrWhiteSpace(email))
+            {
                 throw new InvalidOperationException(
                     "El cliente no tiene un correo electrónico registrado."
                 );
+            }
 
-            // IdVenta sigue siendo el identificador interno.
-            // CodigoVenta es el número comercial que verá el cliente.
-            string codigoVenta = ObtenerTexto(venta, "CodigoVenta");
+            string codigoVenta =
+                ObtenerTexto(venta, "CodigoVenta");
+
+            string codigoComprobante =
+                ObtenerTexto(
+                    venta,
+                    "CodigoComprobante");
+
+            if (string.IsNullOrWhiteSpace(
+                codigoComprobante))
+            {
+                throw new InvalidOperationException(
+                    "No se encontro el codigo comercial del comprobante.");
+            }
 
             if (string.IsNullOrWhiteSpace(codigoVenta))
             {
@@ -827,32 +1185,64 @@ namespace CharlieShop.Controllers
                 ObtenerTexto(venta, "NombreCliente")
             );
 
-            string formaPago = ObtenerTexto(venta, "FormaPago").ToUpperInvariant();
+            string formaPago =
+                ObtenerTexto(
+                    venta,
+                    "FormaPago"
+                ).ToUpperInvariant();
 
-            decimal subtotal = ObtenerDecimal(venta, "Subtotal");
-            decimal descuento = ObtenerDecimal(venta, "Descuento");
-            decimal impuesto = ObtenerDecimal(venta, "Impuesto");
-            decimal total = ObtenerDecimal(venta, "TotalNeto");
-            decimal saldoPendiente = ObtenerDecimal(venta, "SaldoPendiente");
+            decimal subtotal =
+                ObtenerDecimal(venta, "Subtotal");
 
-            DateTime fecha = ObtenerFecha(venta, "Fecha");
+            decimal descuento =
+                ObtenerDecimal(venta, "Descuento");
+
+            decimal impuesto =
+                ObtenerDecimal(venta, "Impuesto");
+
+            decimal total =
+                ObtenerDecimal(venta, "TotalNeto");
+
+            decimal saldoPendiente =
+                ObtenerDecimal(venta, "SaldoPendiente");
+
+            DateTime fecha =
+                ObtenerFecha(venta, "Fecha");
+
             DateTime? fechaVencimiento =
-                ObtenerFechaNullable(venta, "FechaVencimiento");
+                ObtenerFechaNullable(
+                    venta,
+                    "FechaVencimiento"
+                );
 
-            bool esCredito = formaPago == "CREDITO";
+            bool esCredito =
+                formaPago == "CREDITO";
+
             string estadoPago = esCredito
-                ? saldoPendiente <= 0 ? "Pagada" : "Pendiente de pago"
+                ? saldoPendiente <= 0
+                    ? "Pagada"
+                    : "Pendiente de pago"
                 : "Pagada";
 
-            var cultura = CultureInfo.GetCultureInfo("es-CR");
-            string moneda(decimal valor) => valor.ToString("C", cultura);
+            var cultura =
+                CultureInfo.GetCultureInfo("es-CR");
 
-            var filasProductos = new StringBuilder();
+            string moneda(decimal valor) =>
+                valor.ToString("C", cultura);
 
-            if (venta.TryGetProperty("Productos", out JsonElement productos) &&
+            var filasProductos =
+                new StringBuilder();
+
+            if (venta.TryGetProperty(
+                    "Productos",
+                    out JsonElement productos
+                ) &&
                 productos.ValueKind == JsonValueKind.Array)
             {
-                foreach (JsonElement producto in productos.EnumerateArray())
+                foreach (
+                    JsonElement producto
+                    in productos.EnumerateArray()
+                )
                 {
                     string codigo = WebUtility.HtmlEncode(
                         ObtenerTexto(producto, "CodigoProducto")
@@ -862,11 +1252,20 @@ namespace CharlieShop.Controllers
                         ObtenerTexto(producto, "NombreProducto")
                     );
 
-                    decimal cantidad = ObtenerDecimal(producto, "Cantidad");
-                    decimal precio = ObtenerDecimal(producto, "PrecioUnitario");
-                    decimal descuentoProducto = ObtenerDecimal(producto, "Descuento");
-                    decimal impuestoProducto = ObtenerDecimal(producto, "Impuesto");
-                    decimal subtotalProducto = ObtenerDecimal(producto, "Subtotal");
+                    decimal cantidad =
+                        ObtenerDecimal(producto, "Cantidad");
+
+                    decimal precio =
+                        ObtenerDecimal(producto, "PrecioUnitario");
+
+                    decimal descuentoProducto =
+                        ObtenerDecimal(producto, "Descuento");
+
+                    decimal impuestoProducto =
+                        ObtenerDecimal(producto, "Impuesto");
+
+                    decimal subtotalProducto =
+                        ObtenerDecimal(producto, "Subtotal");
 
                     filasProductos.Append($"""
                         <tr>
@@ -885,9 +1284,11 @@ namespace CharlieShop.Controllers
             }
 
             if (filasProductos.Length == 0)
+            {
                 throw new InvalidOperationException(
                     "La venta no contiene productos para generar el comprobante."
                 );
+            }
 
             string detallePago = esCredito
                 ? $"""
@@ -917,17 +1318,21 @@ namespace CharlieShop.Controllers
                             <h1 style="margin:0;font-size:22px;">Charlie Shop</h1>
                             <p style="margin:8px 0 0;color:#d4d4d4;">{tipoCompra}</p>
                         </div>
+
                         <div style="padding:24px;">
                             <p>Hola <strong>{nombreCliente}</strong>,</p>
+
                             <p>Gracias por tu compra. A continuación encontrarás el comprobante con el detalle de tu pedido.</p>
 
                             <div style="padding:14px;background:#f5f5f5;border-radius:8px;margin:20px 0;">
-                                <p style="margin:6px 0;">Número de venta: <strong>#{codigoVenta}</strong></p>
+                                <p style="margin:6px 0;">Comprobante: <strong>#{codigoComprobante}</strong></p>
+                                <p style="margin:6px 0;">N&uacute;mero de venta: <strong>#{codigoVenta}</strong></p>
                                 <p style="margin:6px 0;">Fecha: <strong>{fecha:dd/MM/yyyy HH:mm}</strong></p>
                                 <p style="margin:6px 0;">Forma de pago: <strong>{(esCredito ? "Crédito" : "Contado")}</strong></p>
                             </div>
 
                             <h3 style="margin:24px 0 10px;">Detalle de productos</h3>
+
                             <div style="overflow-x:auto;">
                                 <table style="width:100%;border-collapse:collapse;font-size:13px;">
                                     <thead>
@@ -940,6 +1345,7 @@ namespace CharlieShop.Controllers
                                             <th style="padding:10px 8px;text-align:right;">Subtotal</th>
                                         </tr>
                                     </thead>
+
                                     <tbody>{filasProductos}</tbody>
                                 </table>
                             </div>
@@ -957,8 +1363,10 @@ namespace CharlieShop.Controllers
                             </div>
 
                             <p style="margin-top:26px;">Gracias por confiar en Charlie Shop.</p>
+
                             <p>Saludos,<br><strong>Charlie Shop</strong></p>
                         </div>
+
                         <div style="padding:14px 24px;background:#fafafa;border-top:1px solid #e5e7eb;color:#737373;font-size:12px;">
                             Este correo es un comprobante informativo de compra y no sustituye una factura electrónica tributaria.
                         </div>
@@ -968,40 +1376,65 @@ namespace CharlieShop.Controllers
                 """;
 
             string asunto = esCredito
-                ? $"Charlie Shop - Compra a crédito #{codigoVenta}"
-                : $"Charlie Shop - Comprobante de compra #{codigoVenta}";
+                ? $"Charlie Shop - Compra a crédito #{codigoComprobante}"
+                : $"Charlie Shop - Comprobante de compra #{codigoComprobante}";
 
-            await _emailService.SendAsync(email, asunto, cuerpoCorreo);
+            await _emailService.SendAsync(
+                email,
+                asunto,
+                cuerpoCorreo
+            );
         }
 
-        private static string ObtenerTexto(JsonElement elemento, string propiedad)
+        private static string ObtenerTexto(
+            JsonElement elemento,
+            string propiedad)
         {
-            if (!elemento.TryGetProperty(propiedad, out JsonElement valor) ||
+            if (!elemento.TryGetProperty(
+                    propiedad,
+                    out JsonElement valor
+                ) ||
                 valor.ValueKind == JsonValueKind.Null)
+            {
                 return string.Empty;
+            }
 
             return valor.ValueKind == JsonValueKind.String
                 ? valor.GetString() ?? string.Empty
                 : valor.ToString();
         }
 
-        private static int ObtenerEntero(JsonElement elemento, string propiedad)
+        private static int ObtenerEntero(
+            JsonElement elemento,
+            string propiedad)
         {
-            return elemento.TryGetProperty(propiedad, out JsonElement valor) &&
+            return elemento.TryGetProperty(
+                       propiedad,
+                       out JsonElement valor
+                   ) &&
                    valor.TryGetInt32(out int resultado)
                 ? resultado
                 : 0;
         }
 
-        private static decimal ObtenerDecimal(JsonElement elemento, string propiedad)
+        private static decimal ObtenerDecimal(
+            JsonElement elemento,
+            string propiedad)
         {
-            if (!elemento.TryGetProperty(propiedad, out JsonElement valor) ||
+            if (!elemento.TryGetProperty(
+                    propiedad,
+                    out JsonElement valor
+                ) ||
                 valor.ValueKind == JsonValueKind.Null)
+            {
                 return 0m;
+            }
 
             if (valor.ValueKind == JsonValueKind.Number &&
                 valor.TryGetDecimal(out decimal numero))
+            {
                 return numero;
+            }
 
             return decimal.TryParse(
                 valor.ToString(),
@@ -1011,17 +1444,29 @@ namespace CharlieShop.Controllers
             ) ? resultado : 0m;
         }
 
-        private static DateTime ObtenerFecha(JsonElement elemento, string propiedad)
+        private static DateTime ObtenerFecha(
+            JsonElement elemento,
+            string propiedad)
         {
-            return ObtenerFechaNullable(elemento, propiedad) ?? DateTime.MinValue;
+            return ObtenerFechaNullable(
+                elemento,
+                propiedad
+            ) ?? DateTime.MinValue;
         }
 
-        private static DateTime? ObtenerFechaNullable(JsonElement elemento, string propiedad)
+        private static DateTime? ObtenerFechaNullable(
+            JsonElement elemento,
+            string propiedad)
         {
-            if (!elemento.TryGetProperty(propiedad, out JsonElement valor) ||
+            if (!elemento.TryGetProperty(
+                    propiedad,
+                    out JsonElement valor
+                ) ||
                 valor.ValueKind == JsonValueKind.Null ||
                 string.IsNullOrWhiteSpace(valor.ToString()))
+            {
                 return null;
+            }
 
             return DateTime.TryParse(
                 valor.ToString(),
