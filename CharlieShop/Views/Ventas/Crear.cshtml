@@ -8,7 +8,7 @@
             <div class="sale-page-icon"><i class="bi bi-cart-plus"></i></div>
             <div>
                 <h1>Registrar venta</h1>
-                <p>Agregá productos al carrito y revisá la compra antes de finalizar.</p>
+                <p>Agregue productos al carrito y revise la compra antes de finalizar.</p>
             </div>
         </div>
         <a asp-controller="Ventas" asp-action="Index" class="btn btn-outline-dark sale-back-button">
@@ -28,7 +28,10 @@
         </div>
     }
 
-    <form asp-action="Finalizar" method="post" id="saleForm">
+    <form asp-action="Finalizar" method="post" id="saleForm"
+          data-products-url="@Url.Action("BuscarProductos", "Ventas")"
+          data-clients-url="@Url.Action("BuscarClientes", "Ventas")"
+          data-sales-index-url="@Url.Action("Index", "Ventas")">
         @Html.AntiForgeryToken()
         <input type="hidden" id="ProductosJson" name="ProductosJson" value="[]" />
         <input type="hidden" id="selectedClientId" name="IdCliente" value="" />
@@ -41,24 +44,23 @@
                     <div class="sale-panel-header">
                         <div>
                             <h2>Agregar productos</h2>
-                            <p>Buscá el producto que desea comprar el cliente.</p>
+                            <p>Busque el producto que desea comprar el cliente.</p>
                         </div>
                         <span class="sale-panel-icon"><i class="bi bi-search"></i></span>
                     </div>
-
+                    <br>
                     <div class="sale-panel-body">
-                        <label for="productSearch" class="form-label">Buscar producto</label>
 
                         <div class="input-group sale-search-group">
                             <span class="input-group-text"><i class="bi bi-search"></i></span>
                             <input id="productSearch" type="text" class="form-control"
-                                   placeholder="Ingresá el código o nombre del producto"
+                                   placeholder="Ingrese el código o nombre del producto"
                                    autocomplete="off" />
                             <button class="btn btn-dark" type="button" id="searchButton">Buscar</button>
                         </div>
 
                         <div class="sale-help-text">
-                            Buscá por código o nombre y seleccioná el producto que querés agregar.
+                            Busque por código o nombre y seleccione el producto que desea agregar.
                         </div>
 
                         <div id="searchMessage" class="sale-feedback d-none" role="status"></div>
@@ -95,7 +97,7 @@
 
                         <div class="sale-catalog-heading">
                             <strong>Catálogo de productos</strong>
-                            <span>También podés agregar productos desde esta lista sin escribir una búsqueda.</span>
+                            <span>También puede agregar productos desde esta lista sin escribir una búsqueda.</span>
                         </div>
 
                         <div id="searchResults" class="sale-search-results">
@@ -106,17 +108,23 @@
                             <span id="catalogPageInfo" class="sale-page-info"></span>
                             <div class="sale-page-controls">
                                 <button type="button" class="btn btn-outline-secondary btn-sm"
-                                        id="catalogPrev" disabled>Anterior</button>
+                                        id="catalogPrev" disabled>
+                                    Anterior
+                                </button>
                                 <span id="catalogPageNumber" class="sale-page-number">1</span>
                                 <button type="button" class="btn btn-outline-secondary btn-sm"
-                                        id="catalogNext" disabled>Siguiente</button>
+                                        id="catalogNext" disabled>
+                                    Siguiente
+                                </button>
                             </div>
                         </div>
 
                         <div class="sale-prototype-notice">
                             <i class="bi bi-info-circle"></i>
-                            <span>Seleccioná un producto del catálogo o buscá por código o nombre.
-                                El stock se valida nuevamente al finalizar la venta.</span>
+                            <span>
+                                Seleccione un producto del catálogo o buscá por código o nombre.
+                                El stock se valida nuevamente al finalizar la venta.
+                            </span>
                         </div>
                     </div>
                 </section>
@@ -125,34 +133,34 @@
 
         <div class="sale-detail-layout" id="saleDetailSection">
             <section class="sale-panel sale-cart-panel">
-                    <div class="sale-panel-header">
-                        <div>
-                            <h2>Detalle de la venta</h2>
-                            <p>Productos que se incluirán en la transacción.</p>
-                        </div>
-                        <span class="sale-count-badge" id="cartCount">0 productos</span>
+                <div class="sale-panel-header">
+                    <div>
+                        <h2>Detalle de la venta</h2>
+                        <p>Productos que se incluirán en la transacción.</p>
                     </div>
+                    <span class="sale-count-badge" id="cartCount">0 productos</span>
+                </div>
 
-                    <div class="sale-cart-empty" id="cartEmpty">
-                        <div class="sale-empty-icon"><i class="bi bi-cart3"></i></div>
-                        <strong>El carrito está vacío</strong>
-                        <span>Buscá un producto y agregalo para comenzar la venta.</span>
-                    </div>
+                <div class="sale-cart-empty" id="cartEmpty">
+                    <div class="sale-empty-icon"><i class="bi bi-cart3"></i></div>
+                    <strong>El carrito está vacío</strong>
+                    <span>Busque un producto y agréguelo para comenzar la venta.</span>
+                </div>
 
-                    <div class="table-responsive d-none" id="cartTableWrapper">
-                        <table class="table sale-cart-table mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Producto</th>
-                                    <th>Precio</th>
-                                    <th>Cantidad</th>
-                                    <th>Subtotal</th>
-                                    <th class="text-end">Acción</th>
-                                </tr>
-                            </thead>
-                            <tbody id="cartTableBody"></tbody>
-                        </table>
-                    </div>
+                <div class="table-responsive d-none" id="cartTableWrapper">
+                    <table class="table sale-cart-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Precio</th>
+                                <th>Cantidad</th>
+                                <th>Subtotal</th>
+                                <th class="text-end">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cartTableBody"></tbody>
+                    </table>
+                </div>
             </section>
 
             <aside class="sale-summary-panel" id="saleSummaryPanel">
@@ -160,7 +168,7 @@
                     <div class="sale-summary-icon"><i class="bi bi-receipt"></i></div>
                     <div>
                         <h2>Resumen de venta</h2>
-                        <p>Revisá los datos antes de confirmar.</p>
+                        <p>Revise los datos antes de confirmar.</p>
                     </div>
                 </div>
 
@@ -229,7 +237,7 @@
                         </div>
                         <div id="selectedClientMessage" class="sale-help-text mt-1">Ningún cliente seleccionado.</div>
 
-                        <div class="sale-help-text">Seleccioná el cliente al que corresponde la venta.</div>
+                        <div class="sale-help-text">Seleccione el cliente al que corresponde la venta.</div>
                     </div>
 
                     <label for="paymentMethod" class="form-label">Forma de pago</label>
@@ -237,14 +245,14 @@
                         <option value="CONTADO">Contado</option>
                         <option value="CREDITO">Crédito</option>
                     </select>
-                    <div class="sale-help-text">Seleccioná la forma de pago de la venta.</div>
+                    <div class="sale-help-text">Seleccione la forma de pago de la venta.</div>
 
                     <div class="sale-discount-field d-none" id="creditDueDateField">
                         <label for="FechaVencimiento" class="form-label">Fecha de vencimiento</label>
                         <input id="FechaVencimiento" name="FechaVencimiento" type="date"
                                class="form-control" />
                         <div class="sale-help-text">
-                            Indicá la fecha límite en la que el cliente debe cancelar esta cuenta.
+                            Indique la fecha límite en la que el cliente debe cancelar esta cuenta.
                         </div>
                     </div>
 
@@ -255,7 +263,7 @@
                                    min="0" max="100" step="1" value="0" inputmode="decimal" />
                             <span class="input-group-text">%</span>
                         </div>
-                        <div class="sale-help-text">Opcional. Ingresá un porcentaje entre 0 y 100.</div>
+                        <div class="sale-help-text">Opcional. Ingrese un porcentaje entre 0 y 100.</div>
                     </div>
 
                     <div class="sale-summary-line">
@@ -336,13 +344,29 @@
         </div>
     </div>
 
+    <!-- Modal propio del sistema para eliminar un producto del carrito -->
+    <div class="sale-modal-backdrop d-none" id="removeProductModal" role="presentation">
+        <div class="sale-confirm-modal" role="dialog" aria-modal="true"
+             aria-labelledby="removeProductTitle" aria-describedby="removeProductDescription">
+            <div class="sale-confirm-icon sale-cancel-confirm-icon"><i class="bi bi-trash3"></i></div>
+            <h2 id="removeProductTitle">¿Eliminar producto?</h2>
+            <p id="removeProductDescription">¿Desea eliminar este producto del detalle de la venta?</p>
+            <div class="sale-confirm-actions">
+                <button type="button" class="btn btn-light" id="keepProductButton">Conservar producto</button>
+                <button type="button" class="btn sale-confirm-cancel-button" id="acceptRemoveProductButton">
+                    <i class="bi bi-trash3 me-1"></i> Eliminar producto
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal de confirmación propio del sistema -->
     <div class="sale-modal-backdrop d-none" id="confirmSaleModal" role="presentation">
         <div class="sale-confirm-modal" role="dialog" aria-modal="true"
              aria-labelledby="confirmSaleTitle" aria-describedby="confirmSaleDescription">
             <div class="sale-confirm-icon"><i class="bi bi-receipt-cutoff"></i></div>
             <h2 id="confirmSaleTitle">Confirmar venta</h2>
-            <p id="confirmSaleDescription">¿Deseás finalizar la venta y actualizar el inventario?</p>
+            <p id="confirmSaleDescription">¿Desea finalizar la venta y actualizar el inventario?</p>
 
             <div class="sale-confirm-summary">
                 <div>
@@ -370,8 +394,8 @@
 <style>
     .sale-create-page {
         width: 100%;
-        max-width: 1400px;
-        margin: 0 auto;
+        max-width: none;
+        margin: 0;
         padding-bottom: 100px;
     }
 
@@ -460,16 +484,16 @@
         min-width: 0;
     }
 
-    .sale-live-total-items span {
-        color: #eff8ff;
-        font-size: 11px;
-        font-weight: 650;
-    }
+        .sale-live-total-items span {
+            color: #eff8ff;
+            font-size: 11px;
+            font-weight: 650;
+        }
 
-    .sale-live-total-items small {
-        color: #a9c3d4;
-        font-size: 10px;
-    }
+        .sale-live-total-items small {
+            color: #a9c3d4;
+            font-size: 10px;
+        }
 
     .sale-live-actions {
         display: flex;
@@ -493,12 +517,12 @@
         transition: background .15s ease, transform .15s ease;
     }
 
-    .sale-live-summary-button:hover {
-        border-color: #bae6fd;
-        background: #bae6fd;
-        color: #123047;
-        transform: translateY(-1px);
-    }
+        .sale-live-summary-button:hover {
+            border-color: #bae6fd;
+            background: #bae6fd;
+            color: #123047;
+            transform: translateY(-1px);
+        }
 
     .sale-live-cancel-button {
         flex-shrink: 0;
@@ -515,13 +539,13 @@
         transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
     }
 
-    .sale-live-cancel-button:hover {
-        border-color: #fecaca;
-        background: #8f1d14;
-        color: #fff;
-        transform: translateY(-1px);
-        box-shadow: 0 5px 14px rgba(180, 35, 24, .3);
-    }
+        .sale-live-cancel-button:hover {
+            border-color: #fecaca;
+            background: #8f1d14;
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(180, 35, 24, .3);
+        }
 
     .sale-cancel-confirm-icon {
         background: #fff1f0;
@@ -538,11 +562,11 @@
         font-weight: 700;
     }
 
-    .sale-confirm-cancel-button:hover {
-        border-color: #8f1d14;
-        background: #8f1d14;
-        color: #fff;
-    }
+        .sale-confirm-cancel-button:hover {
+            border-color: #8f1d14;
+            background: #8f1d14;
+            color: #fff;
+        }
 
     .sale-page-header {
         display: flex;
@@ -619,34 +643,32 @@
         isolation: isolate;
     }
 
-    /* Continuidad visual muy sutil debajo del detalle: retícula que se desvanece. */
-    .sale-detail-layout::before {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        pointer-events: none;
-        left: -2.5%;
-        right: -2.5%;
-        top: 0;
-        height: calc(100% + 360px);
-        background-image:
-            linear-gradient(to right, rgba(119, 145, 170, .10) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(119, 145, 170, .10) 1px, transparent 1px);
-        background-size: 56px 56px;
-        background-position: 0 0;
-        -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .34) 0%, rgba(0, 0, 0, .18) 38%, rgba(0, 0, 0, .07) 68%, transparent 100%);
-        mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .34) 0%, rgba(0, 0, 0, .18) 38%, rgba(0, 0, 0, .07) 68%, transparent 100%);
-    }
+        /* Continuidad visual muy sutil debajo del detalle: retícula que se desvanece. */
+        .sale-detail-layout::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            pointer-events: none;
+            left: -2.5%;
+            right: -2.5%;
+            top: 0;
+            height: calc(100% + 360px);
+            background-image: linear-gradient(to right, rgba(119, 145, 170, .10) 1px, transparent 1px), linear-gradient(to bottom, rgba(119, 145, 170, .10) 1px, transparent 1px);
+            background-size: 56px 56px;
+            background-position: 0 0;
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .34) 0%, rgba(0, 0, 0, .18) 38%, rgba(0, 0, 0, .07) 68%, transparent 100%);
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .34) 0%, rgba(0, 0, 0, .18) 38%, rgba(0, 0, 0, .07) 68%, transparent 100%);
+        }
 
-    .sale-detail-layout .sale-cart-panel,
-    .sale-detail-layout .sale-summary-panel {
-        min-width: 0;
-    }
+        .sale-detail-layout .sale-cart-panel,
+        .sale-detail-layout .sale-summary-panel {
+            min-width: 0;
+        }
 
-    .sale-detail-layout .sale-summary-panel {
-        position: sticky;
-        top: 150px;
-    }
+        .sale-detail-layout .sale-summary-panel {
+            position: sticky;
+            top: 150px;
+        }
 
     .sale-panel,
     .sale-summary-panel {
@@ -666,20 +688,20 @@
         border-bottom: 1px solid #eee;
     }
 
-    .sale-panel-header h2,
-    .sale-summary-header h2 {
-        margin: 0;
-        color: #171717;
-        font-size: 16px;
-        font-weight: 700;
-    }
+        .sale-panel-header h2,
+        .sale-summary-header h2 {
+            margin: 0;
+            color: #171717;
+            font-size: 16px;
+            font-weight: 700;
+        }
 
-    .sale-panel-header p,
-    .sale-summary-header p {
-        margin: 5px 0 0;
-        color: #858585;
-        font-size: 12px;
-    }
+        .sale-panel-header p,
+        .sale-summary-header p {
+            margin: 5px 0 0;
+            color: #858585;
+            font-size: 12px;
+        }
 
     .sale-panel-icon,
     .sale-summary-icon {
@@ -717,11 +739,11 @@
         box-shadow: none;
     }
 
-    .sale-create-page .form-control:focus,
-    .sale-create-page .form-select:focus {
-        border-color: #777;
-        box-shadow: 0 0 0 3px rgba(0, 0, 0, .05);
-    }
+        .sale-create-page .form-control:focus,
+        .sale-create-page .form-select:focus {
+            border-color: #777;
+            box-shadow: 0 0 0 3px rgba(0, 0, 0, .05);
+        }
 
     .sale-search-group .input-group-text {
         display: flex;
@@ -766,9 +788,9 @@
         color: #315b83 !important;
     }
 
-    .sale-prototype-notice i {
-        color: #3979b9 !important;
-    }
+        .sale-prototype-notice i {
+            color: #3979b9 !important;
+        }
 
     .sale-search-results {
         display: grid;
@@ -788,10 +810,10 @@
         transition: border-color .15s ease, box-shadow .15s ease;
     }
 
-    .sale-product-card:hover {
-        border-color: #c9c9c9;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, .045);
-    }
+        .sale-product-card:hover {
+            border-color: #c9c9c9;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, .045);
+        }
 
     .sale-product-image {
         display: flex;
@@ -804,11 +826,11 @@
         font-size: 30px;
     }
 
-    .sale-product-image img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
+        .sale-product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
 
     .sale-product-card-body {
         display: flex;
@@ -870,10 +892,10 @@
         gap: 8px;
     }
 
-    .sale-page-controls .btn {
-        border-radius: 8px;
-        font-size: 11px;
-    }
+        .sale-page-controls .btn {
+            border-radius: 8px;
+            font-size: 11px;
+        }
 
     .sale-page-number {
         min-width: 26px;
@@ -891,15 +913,15 @@
         font-size: 12px;
     }
 
-    .sale-catalog-heading strong {
-        color: #222;
-    }
+        .sale-catalog-heading strong {
+            color: #222;
+        }
 
-    .sale-catalog-heading span,
-    .sale-catalog-loading {
-        color: #777;
-        font-size: 11px;
-    }
+        .sale-catalog-heading span,
+        .sale-catalog-loading {
+            color: #777;
+            font-size: 11px;
+        }
 
     .sale-catalog-loading {
         padding: 12px 0;
@@ -930,15 +952,15 @@
         min-width: 0;
     }
 
-    .sale-search-result-info strong {
-        color: #222;
-        font-size: 12px;
-    }
+        .sale-search-result-info strong {
+            color: #222;
+            font-size: 12px;
+        }
 
-    .sale-search-result-info span {
-        color: #777;
-        font-size: 11px;
-    }
+        .sale-search-result-info span {
+            color: #777;
+            font-size: 11px;
+        }
 
     .sale-search-result .btn {
         flex-shrink: 0;
@@ -968,9 +990,9 @@
         font-size: 16px;
     }
 
-    .sale-remove-button:hover {
-        color: #b42318;
-    }
+        .sale-remove-button:hover {
+            color: #b42318;
+        }
 
     .sale-demo-product {
         display: flex;
@@ -989,17 +1011,17 @@
         transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
     }
 
-    .sale-demo-product.has-selection {
-        border-style: solid;
-        border-color: #b8d8f4;
-        background: #f4f9ff;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, .06);
-    }
+        .sale-demo-product.has-selection {
+            border-style: solid;
+            border-color: #b8d8f4;
+            background: #f4f9ff;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, .06);
+        }
 
-    .sale-demo-product.has-selection .sale-product-symbol {
-        background: #e2efff;
-        color: #245b91;
-    }
+            .sale-demo-product.has-selection .sale-product-symbol {
+                background: #e2efff;
+                color: #245b91;
+            }
 
     .sale-product-symbol {
         width: 40px;
@@ -1022,15 +1044,15 @@
         min-width: 0;
     }
 
-    .sale-product-data strong {
-        color: #333;
-        font-size: 12px;
-    }
+        .sale-product-data strong {
+            color: #333;
+            font-size: 12px;
+        }
 
-    .sale-product-data span {
-        color: #888;
-        font-size: 11px;
-    }
+        .sale-product-data span {
+            color: #888;
+            font-size: 11px;
+        }
 
     .sale-product-placeholder {
         color: #777;
@@ -1060,15 +1082,15 @@
         padding-bottom: 11px;
     }
 
-    .sale-stock-placeholder span {
-        color: #888;
-        font-size: 11px;
-    }
+        .sale-stock-placeholder span {
+            color: #888;
+            font-size: 11px;
+        }
 
-    .sale-stock-placeholder strong {
-        color: #555;
-        font-size: 14px;
-    }
+        .sale-stock-placeholder strong {
+            color: #555;
+            font-size: 14px;
+        }
 
     .sale-add-button {
         min-height: 43px;
@@ -1081,11 +1103,11 @@
         white-space: nowrap;
     }
 
-    .sale-add-button:hover,
-    .sale-finish-button:hover {
-        background: #303030;
-        border-color: #303030;
-    }
+        .sale-add-button:hover,
+        .sale-finish-button:hover {
+            background: #303030;
+            border-color: #303030;
+        }
 
     .sale-prototype-notice {
         display: flex;
@@ -1100,11 +1122,11 @@
         line-height: 1.55;
     }
 
-    .sale-prototype-notice i {
-        color: #555;
-        font-size: 15px;
-        flex-shrink: 0;
-    }
+        .sale-prototype-notice i {
+            color: #555;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
 
     .sale-modal-backdrop {
         position: fixed;
@@ -1118,9 +1140,9 @@
         backdrop-filter: blur(3px);
     }
 
-    .sale-modal-backdrop.d-none {
-        display: none !important;
-    }
+        .sale-modal-backdrop.d-none {
+            display: none !important;
+        }
 
     .sale-confirm-modal {
         width: 100%;
@@ -1171,22 +1193,22 @@
         background: #f8fafc;
     }
 
-    .sale-confirm-summary div {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        font-size: 13px;
-    }
+        .sale-confirm-summary div {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+        }
 
-    .sale-confirm-summary span {
-        color: #64748b;
-    }
+        .sale-confirm-summary span {
+            color: #64748b;
+        }
 
-    .sale-confirm-summary strong {
-        color: #111827;
-        font-weight: 700;
-    }
+        .sale-confirm-summary strong {
+            color: #111827;
+            font-weight: 700;
+        }
 
     .sale-confirm-actions {
         display: flex;
@@ -1195,15 +1217,22 @@
         flex-wrap: wrap;
     }
 
-    .sale-confirm-actions .btn {
-        padding: 10px 13px;
-        border-radius: 9px;
-        font-size: 12px;
-    }
+        .sale-confirm-actions .btn {
+            padding: 10px 13px;
+            border-radius: 9px;
+            font-size: 12px;
+        }
 
     @@keyframes saleModalIn {
-        from { opacity: 0; transform: translateY(6px) scale(.985); }
-        to { opacity: 1; transform: translateY(0) scale(1); }
+        from {
+            opacity: 0;
+            transform: translateY(6px) scale(.985);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
     }
 
     .sale-count-badge {
@@ -1253,21 +1282,21 @@
         font-size: 12px;
     }
 
-    .sale-cart-table thead th {
-        padding: 13px 15px;
-        background: #fafafa;
-        color: #777;
-        border-bottom: 1px solid #eee;
-        font-size: 10px;
-        font-weight: 700;
-        white-space: nowrap;
-    }
+        .sale-cart-table thead th {
+            padding: 13px 15px;
+            background: #fafafa;
+            color: #777;
+            border-bottom: 1px solid #eee;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
 
-    .sale-cart-table tbody td {
-        padding: 14px 15px;
-        vertical-align: middle;
-        color: #444;
-    }
+        .sale-cart-table tbody td {
+            padding: 14px 15px;
+            vertical-align: middle;
+            color: #444;
+        }
 
     .sale-summary-header {
         display: flex;
@@ -1281,9 +1310,9 @@
         padding: 22px;
     }
 
-    .sale-summary-body .form-select {
-        margin-bottom: 0;
-    }
+        .sale-summary-body .form-select {
+            margin-bottom: 0;
+        }
 
     .sale-client-field {
         position: relative;
@@ -1333,33 +1362,33 @@
         transition: background-color .15s ease, box-shadow .15s ease;
     }
 
-    .sale-client-result:last-child {
-        border-bottom: 0;
-    }
+        .sale-client-result:last-child {
+            border-bottom: 0;
+        }
 
-    .sale-client-result:hover,
-    .sale-client-result:focus-visible {
-        background: #f5f7fa;
-        outline: none;
-        box-shadow: inset 3px 0 0 #222;
-    }
+        .sale-client-result:hover,
+        .sale-client-result:focus-visible {
+            background: #f5f7fa;
+            outline: none;
+            box-shadow: inset 3px 0 0 #222;
+        }
 
-    .sale-client-result strong {
-        display: block;
-        color: #202124;
-        font-size: 13px;
-        font-weight: 600;
-        line-height: 1.35;
-        overflow-wrap: anywhere;
-    }
+        .sale-client-result strong {
+            display: block;
+            color: #202124;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
 
-    .sale-client-result span {
-        display: block;
-        color: #747b85;
-        font-size: 11px;
-        line-height: 1.4;
-        overflow-wrap: anywhere;
-    }
+        .sale-client-result span {
+            display: block;
+            color: #747b85;
+            font-size: 11px;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
 
     .sale-client-dropdown {
         max-height: 240px;
@@ -1379,9 +1408,9 @@
         box-shadow: 0 12px 28px rgba(15, 23, 42, .12);
     }
 
-    .sale-client-dropdown.d-none {
-        display: none !important;
-    }
+        .sale-client-dropdown.d-none {
+            display: none !important;
+        }
 
     .sale-client-empty {
         display: flex;
@@ -1395,26 +1424,26 @@
         line-height: 1.45;
     }
 
-    .sale-client-empty i {
-        margin-bottom: 2px;
-        color: #5b8fc9;
-        font-size: 21px;
-    }
+        .sale-client-empty i {
+            margin-bottom: 2px;
+            color: #5b8fc9;
+            font-size: 21px;
+        }
 
-    .sale-client-empty strong {
-        color: #374151;
-        font-size: 12px;
-    }
+        .sale-client-empty strong {
+            color: #374151;
+            font-size: 12px;
+        }
 
     .sale-discount-field {
         margin-top: 18px;
     }
 
-    .sale-discount-field .input-group-text {
-        background: #f7f7f7;
-        border-color: #dedede;
-        color: #555;
-    }
+        .sale-discount-field .input-group-text {
+            background: #f7f7f7;
+            border-color: #dedede;
+            color: #555;
+        }
 
     .sale-summary-line {
         display: flex;
@@ -1426,10 +1455,10 @@
         font-size: 12px;
     }
 
-    .sale-summary-line strong {
-        color: #333;
-        font-weight: 600;
-    }
+        .sale-summary-line strong {
+            color: #333;
+            font-weight: 600;
+        }
 
     .sale-summary-total {
         display: flex;
@@ -1444,10 +1473,10 @@
         font-weight: 700;
     }
 
-    .sale-summary-total strong {
-        color: #111;
-        font-size: 22px;
-    }
+        .sale-summary-total strong {
+            color: #111;
+            font-size: 22px;
+        }
 
     .sale-finish-button {
         width: 100%;
@@ -1478,11 +1507,11 @@
         line-height: 1.5;
     }
 
-    .sale-secure-note i {
-        color: #555;
-        font-size: 14px;
-        flex-shrink: 0;
-    }
+        .sale-secure-note i {
+            color: #555;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
 
     @@media (max-width: 1000px) {
         .sale-search-results {
@@ -1525,9 +1554,9 @@
             grid-template-columns: 1fr;
         }
 
-        .sale-detail-layout .sale-summary-panel {
-            position: static;
-        }
+            .sale-detail-layout .sale-summary-panel {
+                position: static;
+            }
 
         .sale-live-total-bar {
             top: 70px;
@@ -1670,65 +1699,313 @@
 
 
     /* Rediseño compacto de Registrar venta: catálogo y carrito a la izquierda,
-       resumen fijo en la columna derecha. */
-    .sale-create-page { max-width: 1500px; padding: 0 8px 32px; }
-    #saleForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 350px); gap: 18px; align-items: start; }
-    #saleForm > .sale-layout { display: contents; }
-    #saleForm .sale-main-column { grid-column: 1; grid-row: 1; min-width: 0; }
-    #saleForm > .sale-detail-layout { display: contents; }
-    #saleForm .sale-cart-panel { grid-column: 1; grid-row: 2; min-width: 0; }
-    #saleForm .sale-summary-panel { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 104px); overflow-y: auto; }
-    .sale-page-header { margin: 4px 0 18px; padding: 0 2px; }
-    .sale-page-header h1 { margin-bottom: 3px; }
-    .sale-page-header p { margin: 0; }
-    .sale-page-icon { width: 48px; height: 48px; }
-    .sale-panel, .sale-summary-panel { border: 1px solid #e6eaf0; border-radius: 13px; box-shadow: 0 3px 14px rgba(15,23,42,.045); }
-    .sale-panel-header { padding: 17px 18px 12px; }
-    .sale-panel-body { padding: 0 18px 18px; }
-    .sale-demo-product, .sale-quantity-row { display: none !important; }
-    .sale-catalog-heading { margin-top: 18px; }
-    .sale-search-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 12px; }
-    .sale-product-card { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px; border: 1px solid #e5e9ef; border-radius: 11px; background: #fff; transition: border-color .15s ease, box-shadow .15s ease; }
-    .sale-product-card:hover { border-color: #cbd5e1; box-shadow: 0 5px 16px rgba(15,23,42,.06); }
-    .sale-product-image { width: 72px; height: 78px; flex: 0 0 72px; overflow: hidden; border-radius: 8px; background: #f3f5f7; }
-    .sale-product-image img { width: 100%; height: 100%; object-fit: contain; }
-    .sale-product-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
-    .sale-product-card-title { font-weight: 700; color: #182230; line-height: 1.25; }
-    .sale-product-card-code { font-size: 12px; color: #748094; }
-    .sale-product-card-price { font-size: 15px; font-weight: 750; color: #172033; }
-    .sale-product-card-stock { font-size: 12px; color: #64748b; }
-    .sale-card-quantity-controls { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
-    .sale-card-quantity-label { margin: 0; font-size: 12px; color: #64748b; }
-    .sale-card-quantity-group { display: inline-flex; align-items: center; gap: 4px; }
-    .sale-card-quantity-button { width: 28px; height: 28px; border: 1px solid #dbe1e8; border-radius: 7px; background: #f8fafc; color: #273449; font-weight: 700; }
-    .sale-card-quantity-button:disabled { opacity: .4; cursor: not-allowed; }
-    .sale-card-quantity-input { width: 42px; height: 28px; border: 1px solid #dbe1e8; border-radius: 7px; text-align: center; font-size: 13px; font-weight: 650; }
-    .sale-card-add-button { min-height: 34px; border-radius: 7px; font-size: 12px; font-weight: 650; }
-    .sale-card-add-button:disabled { opacity: .45; cursor: not-allowed; }
-    .sale-product-card-footer { display: flex; flex-direction: column; gap: 8px; margin-top: 5px; }
-    .sale-summary-header { padding: 17px 18px 12px; }
-    .sale-summary-body { padding: 0 16px 17px; }
-    .sale-summary-body .form-label { margin-bottom: 5px; font-size: 13px; font-weight: 650; }
-    .sale-summary-line { padding: 9px 0; }
-    .sale-summary-total { margin-top: 8px; padding: 13px; border-radius: 9px; background: #edf5fc; }
-    .sale-finish-button, .sale-cancel-button { min-height: 42px; border-radius: 8px; font-weight: 650; }
-    .sale-live-total-bar { display: none !important; }
-    .sale-prototype-notice { margin-top: 14px; }
+           resumen fijo en la columna derecha. */
+    .sale-create-page {
+        max-width: 1500px;
+        padding: 0 8px 32px;
+    }
+
+    #saleForm {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 350px);
+        gap: 18px;
+        align-items: start;
+    }
+
+        #saleForm > .sale-layout {
+            display: contents;
+        }
+
+        #saleForm .sale-main-column {
+            grid-column: 1;
+            grid-row: 1;
+            min-width: 0;
+        }
+
+        #saleForm > .sale-detail-layout {
+            display: contents;
+        }
+
+        #saleForm .sale-cart-panel {
+            grid-column: 1;
+            grid-row: 2;
+            min-width: 0;
+        }
+
+        #saleForm .sale-summary-panel {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            position: sticky;
+            top: 84px;
+            align-self: start;
+            max-height: calc(100vh - 104px);
+            overflow-y: auto;
+        }
+
+    .sale-page-header {
+        margin: 4px 0 18px;
+        padding: 0 2px;
+    }
+
+        .sale-page-header h1 {
+            margin-bottom: 3px;
+        }
+
+        .sale-page-header p {
+            margin: 0;
+        }
+
+    .sale-page-icon {
+        width: 48px;
+        height: 48px;
+    }
+
+    .sale-panel, .sale-summary-panel {
+        border: 1px solid #e6eaf0;
+        border-radius: 13px;
+        box-shadow: 0 3px 14px rgba(15,23,42,.045);
+    }
+
+    .sale-panel-header {
+        padding: 17px 18px 12px;
+    }
+
+    .sale-panel-body {
+        padding: 0 18px 18px;
+    }
+
+    .sale-demo-product, .sale-quantity-row {
+        display: none !important;
+    }
+
+    .sale-catalog-heading {
+        margin-top: 18px;
+    }
+
+    .sale-search-results {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+        gap: 12px;
+    }
+
+    .sale-product-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid #e5e9ef;
+        border-radius: 11px;
+        background: #fff;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+        .sale-product-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 5px 16px rgba(15,23,42,.06);
+        }
+
+    .sale-product-image {
+        width: 72px;
+        height: 78px;
+        flex: 0 0 72px;
+        overflow: hidden;
+        border-radius: 8px;
+        background: #f3f5f7;
+    }
+
+        .sale-product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+    .sale-product-card-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    .sale-product-card-title {
+        font-weight: 700;
+        color: #182230;
+        line-height: 1.25;
+    }
+
+    .sale-product-card-code {
+        font-size: 12px;
+        color: #748094;
+    }
+
+    .sale-product-card-price {
+        font-size: 15px;
+        font-weight: 750;
+        color: #172033;
+    }
+
+    .sale-product-card-stock {
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .sale-card-quantity-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 7px;
+    }
+
+    .sale-card-quantity-label {
+        margin: 0;
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .sale-card-quantity-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .sale-card-quantity-button {
+        width: 28px;
+        height: 28px;
+        border: 1px solid #dbe1e8;
+        border-radius: 7px;
+        background: #f8fafc;
+        color: #273449;
+        font-weight: 700;
+    }
+
+        .sale-card-quantity-button:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+    .sale-card-quantity-input {
+        width: 42px;
+        height: 28px;
+        border: 1px solid #dbe1e8;
+        border-radius: 7px;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 650;
+    }
+
+    .sale-card-add-button {
+        min-height: 34px;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+        .sale-card-add-button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+    .sale-product-card-footer {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 5px;
+    }
+
+    .sale-summary-header {
+        padding: 17px 18px 12px;
+    }
+
+    .sale-summary-body {
+        padding: 0 16px 17px;
+    }
+
+        .sale-summary-body .form-label {
+            margin-bottom: 5px;
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+    .sale-summary-line {
+        padding: 9px 0;
+    }
+
+    .sale-summary-total {
+        margin-top: 8px;
+        padding: 13px;
+        border-radius: 9px;
+        background: #edf5fc;
+    }
+
+    .sale-finish-button, .sale-cancel-button {
+        min-height: 42px;
+        border-radius: 8px;
+        font-weight: 650;
+    }
+
+    .sale-live-total-bar {
+        display: none !important;
+    }
+
+    .sale-prototype-notice {
+        margin-top: 14px;
+    }
+
     @@media (max-width: 1050px) {
-        #saleForm { grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; }
-        .sale-search-results { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+        #saleForm {
+            grid-template-columns: minmax(0, 1fr) 300px;
+            gap: 12px;
+        }
+
+        .sale-search-results {
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        }
     }
+
     @@media (max-width: 800px) {
-        #saleForm { display: flex; flex-direction: column; }
-        #saleForm .sale-main-column, #saleForm .sale-cart-panel, #saleForm .sale-summary-panel { width: 100%; position: static; max-height: none; }
-        #saleForm .sale-summary-panel { order: 3; }
-        .sale-search-results { grid-template-columns: 1fr; }
-        .sale-page-header { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+        #saleForm {
+            display: flex;
+            flex-direction: column;
+        }
+
+            #saleForm .sale-main-column, #saleForm .sale-cart-panel, #saleForm .sale-summary-panel {
+                width: 100%;
+                position: static;
+                max-height: none;
+            }
+
+            #saleForm .sale-summary-panel {
+                order: 3;
+            }
+
+        .sale-search-results {
+            grid-template-columns: 1fr;
+        }
+
+        .sale-page-header {
+            align-items: flex-start;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
     }
+
     @@media (max-width: 480px) {
-        .sale-product-card { align-items: flex-start; }
-        .sale-product-image { width: 60px; height: 68px; flex-basis: 60px; }
-        .sale-card-quantity-controls { align-items: flex-start; flex-direction: column; }
+        .sale-product-card {
+            align-items: flex-start;
+        }
+
+        .sale-product-image {
+            width: 60px;
+            height: 68px;
+            flex-basis: 60px;
+        }
+
+        .sale-card-quantity-controls {
+            align-items: flex-start;
+            flex-direction: column;
+        }
     }
 
 
@@ -1742,8 +2019,7 @@
         border: 1px solid #e5e7eb;
         border-radius: 12px;
         background: #fafafa;
-        transition: background .2s ease,
-                    border-color .2s ease;
+        transition: background .2s ease, border-color .2s ease;
     }
 
     .counter-sale-heading {
@@ -1792,58 +2068,58 @@
         background: #e9e9e9;
     }
 
-    .counter-sale-track span {
-        position: absolute;
-        padding: 0 40px;
-        color: #666;
-        font-size: 11px;
-        font-weight: 600;
-        text-align: center;
-        pointer-events: none;
-    }
+        .counter-sale-track span {
+            position: absolute;
+            padding: 0 40px;
+            color: #666;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            pointer-events: none;
+        }
 
-    .counter-sale-track input {
-        position: relative;
-        appearance: none;
-        -webkit-appearance: none;
-        width: calc(100% - 8px);
-        height: 38px;
-        margin: 0;
-        outline: none;
-        background: transparent;
-        cursor: pointer;
-        touch-action: pan-y;
-    }
+        .counter-sale-track input {
+            position: relative;
+            appearance: none;
+            -webkit-appearance: none;
+            width: calc(100% - 8px);
+            height: 38px;
+            margin: 0;
+            outline: none;
+            background: transparent;
+            cursor: pointer;
+            touch-action: pan-y;
+        }
 
-    .counter-sale-track input:active {
-        cursor: pointer;
-    }
+            .counter-sale-track input:active {
+                cursor: pointer;
+            }
 
-    .counter-sale-track input:focus-visible {
-        outline: 2px solid #2563eb;
-        outline-offset: -2px;
-        border-radius: 25px;
-    }
+            .counter-sale-track input:focus-visible {
+                outline: 2px solid #2563eb;
+                outline-offset: -2px;
+                border-radius: 25px;
+            }
 
-    .counter-sale-track input::-webkit-slider-thumb {
-        appearance: none;
-        -webkit-appearance: none;
-        width: 38px;
-        height: 38px;
-        border: 2px solid #fff;
-        border-radius: 50%;
-        background: #171717;
-        box-shadow: 0 2px 6px rgba(0,0,0,.15);
-    }
+            .counter-sale-track input::-webkit-slider-thumb {
+                appearance: none;
+                -webkit-appearance: none;
+                width: 38px;
+                height: 38px;
+                border: 2px solid #fff;
+                border-radius: 50%;
+                background: #171717;
+                box-shadow: 0 2px 6px rgba(0,0,0,.15);
+            }
 
-    .counter-sale-track input::-moz-range-thumb {
-        width: 34px;
-        height: 34px;
-        border: 2px solid #fff;
-        border-radius: 50%;
-        background: #171717;
-        box-shadow: 0 2px 6px rgba(0,0,0,.15);
-    }
+            .counter-sale-track input::-moz-range-thumb {
+                width: 34px;
+                height: 34px;
+                border: 2px solid #fff;
+                border-radius: 50%;
+                background: #171717;
+                box-shadow: 0 2px 6px rgba(0,0,0,.15);
+            }
 
     .counter-sale-help {
         display: block;
@@ -1858,35 +2134,35 @@
         border-color: #bbdfc5;
     }
 
-    .counter-sale-panel.is-active .counter-sale-icon {
-        background: #dcfce7;
-        color: #166534;
-    }
+        .counter-sale-panel.is-active .counter-sale-icon {
+            background: #dcfce7;
+            color: #166534;
+        }
 
-    .counter-sale-panel.is-active .counter-sale-track {
-        background: #d4edda;
-        border-color: #b7d9bf;
-    }
+        .counter-sale-panel.is-active .counter-sale-track {
+            background: #d4edda;
+            border-color: #b7d9bf;
+        }
 
-    .counter-sale-panel.is-active .counter-sale-track span {
-        color: #166534;
-    }
+            .counter-sale-panel.is-active .counter-sale-track span {
+                color: #166534;
+            }
 
-    .counter-sale-panel.is-active input::-webkit-slider-thumb {
-        background: #166534;
-    }
+        .counter-sale-panel.is-active input::-webkit-slider-thumb {
+            background: #166534;
+        }
 
-    .counter-sale-panel.is-active input::-moz-range-thumb {
-        background: #166534;
-    }
+        .counter-sale-panel.is-active input::-moz-range-thumb {
+            background: #166534;
+        }
 
     .counter-sale-panel.is-disabled {
         opacity: .6;
     }
 
-    .counter-sale-panel.is-disabled input {
-        cursor: not-allowed;
-    }
+        .counter-sale-panel.is-disabled input {
+            cursor: not-allowed;
+        }
 
 
     /* MOSTRADOR_COMPACTO_INICIO */
@@ -1950,85 +2226,784 @@
         transition: background .2s ease;
     }
 
-    .counter-sale-track span {
-        display: none;
-    }
+        .counter-sale-track span {
+            display: none;
+        }
 
-    .counter-sale-track input {
-        width: calc(100% - 6px);
-        height: 22px;
-        padding: 0;
-        margin: 0;
-        cursor: pointer;
-        background: transparent;
-    }
+        .counter-sale-track input {
+            width: calc(100% - 6px);
+            height: 22px;
+            padding: 0;
+            margin: 0;
+            cursor: pointer;
+            background: transparent;
+        }
 
-    .counter-sale-track input:active {
-        cursor: pointer;
-    }
+            .counter-sale-track input:active {
+                cursor: pointer;
+            }
 
-    .counter-sale-track input::-webkit-slider-thumb {
-        appearance: none;
-        -webkit-appearance: none;
-        width: 22px;
-        height: 22px;
-        border: none;
-        border-radius: 50%;
-        background: #ffffff;
-        box-shadow: 0 1px 4px rgba(0,0,0,.18);
-    }
+            .counter-sale-track input::-webkit-slider-thumb {
+                appearance: none;
+                -webkit-appearance: none;
+                width: 22px;
+                height: 22px;
+                border: none;
+                border-radius: 50%;
+                background: #ffffff;
+                box-shadow: 0 1px 4px rgba(0,0,0,.18);
+            }
 
-    .counter-sale-track input::-moz-range-thumb {
-        width: 22px;
-        height: 22px;
-        border: none;
-        border-radius: 50%;
-        background: #ffffff;
-        box-shadow: 0 1px 4px rgba(0,0,0,.18);
-    }
+            .counter-sale-track input::-moz-range-thumb {
+                width: 22px;
+                height: 22px;
+                border: none;
+                border-radius: 50%;
+                background: #ffffff;
+                box-shadow: 0 1px 4px rgba(0,0,0,.18);
+            }
 
     .counter-sale-panel.is-active {
         background: transparent;
         border-color: #eeeeee;
     }
 
-    .counter-sale-panel.is-active .counter-sale-icon {
-        background: transparent;
-        color: #168044;
-    }
+        .counter-sale-panel.is-active .counter-sale-icon {
+            background: transparent;
+            color: #168044;
+        }
 
-    .counter-sale-panel.is-active .counter-sale-heading strong {
-        color: #168044;
-    }
+        .counter-sale-panel.is-active .counter-sale-heading strong {
+            color: #168044;
+        }
 
-    .counter-sale-panel.is-active .counter-sale-track {
-        background: #168044;
-        border-color: #168044;
-    }
+        .counter-sale-panel.is-active .counter-sale-track {
+            background: #168044;
+            border-color: #168044;
+        }
 
-    .counter-sale-panel.is-active input::-webkit-slider-thumb {
-        background: #ffffff;
-    }
+        .counter-sale-panel.is-active input::-webkit-slider-thumb {
+            background: #ffffff;
+        }
 
-    .counter-sale-panel.is-active input::-moz-range-thumb {
-        background: #ffffff;
-    }
+        .counter-sale-panel.is-active input::-moz-range-thumb {
+            background: #ffffff;
+        }
 
     .counter-sale-panel.is-disabled {
         opacity: .45;
     }
 
-    .counter-sale-panel.is-disabled input {
-        cursor: not-allowed;
-    }
+        .counter-sale-panel.is-disabled input {
+            cursor: not-allowed;
+        }
 
     /* MOSTRADOR_COMPACTO_FIN */
+
+
+    /* Ajustes de presentación Charlie Shop */
+    .sale-create-page {
+        max-width: none;
+        width: 100%;
+        color: #243244;
+    }
+
+    .sale-panel, .sale-summary-panel {
+        border-color: #dfe4ea;
+    }
+
+    .sale-page-icon, .sale-panel-header, .sale-summary-header {
+        background-color: #10243a;
+    }
+
+        .sale-panel-header h2, .sale-summary-header h2 {
+            color: #10243a;
+        }
+
+    .sale-create-page :is(input, select, textarea, button, a):focus-visible {
+        outline: 3px solid #c6a15b;
+        outline-offset: 2px;
+    }
+
+    .sale-create-page .form-control:focus,
+    .sale-create-page .form-select:focus {
+        border-color: #c6a15b;
+        box-shadow: 0 0 0 3px rgba(198,161,91,.2);
+    }
+
+    .sale-live-total-bar {
+        border-color: rgba(198,161,91,.55);
+        background: rgba(16,36,58,.94);
+        color: #fff;
+    }
+
+    .sale-live-total-icon {
+        background: rgba(198,161,91,.18);
+        color: #e2c17d;
+        border-color: rgba(198,161,91,.35);
+    }
+
+    .sale-live-total-label, .sale-live-total-items small {
+        color: #d5deea;
+    }
+
+    .sale-live-summary-button {
+        background: #f7f1e5;
+        border-color: #c6a15b;
+        color: #10243a;
+    }
+
+        .sale-live-summary-button:hover {
+            background: #ead9b6;
+            color: #10243a;
+        }
+
+    @@media (max-width: 1100px) {
+        .sale-live-total-bar {
+            left: 50%;
+            width: calc(100vw - 32px);
+            max-width: 900px;
+        }
+    }
+
+    @@media (max-width: 700px) {
+        .sale-live-total-bar {
+            top: auto;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            width: auto;
+            transform: none;
+            flex-wrap: wrap;
+            padding: 10px;
+            gap: 9px;
+        }
+
+        .sale-live-total-info {
+            flex: 1 1 100%;
+        }
+
+        .sale-live-actions {
+            width: 100%;
+        }
+
+            .sale-live-actions button {
+                flex: 1 1 50%;
+            }
+
+        .sale-create-page {
+            padding-bottom: 150px;
+        }
+    }
+    /* Aprovechar mejor el ancho disponible del catálogo en pantallas grandes. */
+    .sale-search-results {
+        grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    }
+
+    @@media (max-width: 1100px) {
+        .sale-search-results {
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        }
+    }
+
+    @@media (max-width: 800px) {
+        .sale-search-results {
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .sale-create-page *, .sale-create-page *::before, .sale-create-page *::after {
+            scroll-behavior: auto !important;
+            animation-duration: .01ms !important;
+            transition-duration: .01ms !important;
+        }
+    }
+
+
+    /* Ajustes de alineación y distribución del catálogo. */
+    .sale-create-page,
+    .sale-create-page .sale-panel,
+    .sale-create-page .sale-panel-body {
+        text-align: left;
+    }
+
+        .sale-create-page .sale-panel-header {
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+        }
+
+            .sale-create-page .sale-panel-header > div {
+                flex: 1 1 auto;
+                min-width: 0;
+                text-align: left;
+            }
+
+            .sale-create-page .sale-panel-header h2,
+            .sale-create-page .sale-panel-header p,
+            .sale-create-page .sale-catalog-heading,
+            .sale-create-page .sale-catalog-heading strong,
+            .sale-create-page .sale-catalog-heading span,
+            .sale-create-page .sale-help-text,
+            .sale-create-page .sale-page-info {
+                text-align: left;
+            }
+
+        .sale-create-page .sale-search-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+            align-items: stretch;
+            justify-items: stretch;
+            width: 100%;
+        }
+
+        .sale-create-page .sale-product-card {
+            align-items: stretch;
+            text-align: left;
+            min-width: 0;
+        }
+
+        .sale-create-page .sale-product-card-body,
+        .sale-create-page .sale-product-card-title,
+        .sale-create-page .sale-product-card-code,
+        .sale-create-page .sale-product-card-price,
+        .sale-create-page .sale-product-card-stock {
+            text-align: left;
+        }
+
+        .sale-create-page .sale-product-card-footer {
+            width: 100%;
+            align-items: stretch;
+        }
+
+        .sale-create-page .sale-card-quantity-controls {
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .sale-create-page .sale-pagination {
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sale-create-page .sale-page-controls {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            width: auto;
+            height: auto;
+        }
+
+        .sale-create-page .sale-catalog-loading {
+            grid-column: 1 / -1;
+            text-align: left;
+            padding: 12px 0;
+        }
+
+    @@media (min-width: 1200px) {
+        .sale-create-page .sale-search-results {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 800px) {
+        .sale-create-page .sale-search-results {
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        }
+    }
+
+
+    /* Alineación consistente de textos y estados del catálogo. */
+    .sale-create-page .sale-panel-header,
+    .sale-create-page .sale-panel-heading,
+    .sale-create-page .sale-panel-body,
+    .sale-create-page .sale-help-text,
+    .sale-create-page .sale-catalog-loading,
+    .sale-create-page .sale-product-card,
+    .sale-create-page .sale-product-card-body {
+        text-align: left;
+    }
+
+    .sale-create-page .sale-search-results {
+        align-items: stretch;
+        justify-items: stretch;
+    }
+
+    .sale-create-page .sale-product-card {
+        min-width: 0;
+    }
+
+    .sale-create-page .sale-product-card-title,
+    .sale-create-page .sale-product-card-code,
+    .sale-create-page .sale-product-card-stock {
+        overflow-wrap: anywhere;
+    }
+
+    .sale-create-page .sale-product-card-footer {
+        align-items: stretch;
+    }
+
+    .sale-create-page .sale-catalog-loading {
+        width: 100%;
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+    }
+
+
+    /* Distribución final: ocho productos por página y uso completo del espacio. */
+    .sale-create-page {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    #saleForm {
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 330px);
+        gap: 14px;
+    }
+
+    #saleForm .sale-main-column,
+    #saleForm .sale-cart-panel,
+    #saleForm .sale-summary-panel {
+        min-width: 0;
+    }
+
+    #saleForm .sale-summary-panel {
+        max-height: calc(100vh - 88px);
+        top: 76px;
+    }
+
+    .sale-create-page .sale-panel-body {
+        padding: 0 16px 16px;
+    }
+
+    .sale-create-page .sale-catalog-heading {
+        margin-top: 14px;
+        margin-bottom: 7px;
+    }
+
+    .sale-create-page .sale-search-results {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 9px;
+        width: 100%;
+        margin-top: 9px;
+        align-items: stretch;
+    }
+
+    .sale-create-page .sale-product-card {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        min-width: 0;
+        padding: 9px;
+        min-height: 0;
+    }
+
+    .sale-create-page .sale-product-image {
+        width: 100%;
+        height: 76px;
+        flex: 0 0 76px;
+        margin-bottom: 7px;
+        border-radius: 7px;
+    }
+
+    .sale-create-page .sale-product-card-body {
+        display: flex;
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 3px;
+        padding: 0;
+    }
+
+    .sale-create-page .sale-product-card-title {
+        min-height: 30px;
+        font-size: 11px;
+        line-height: 1.3;
+    }
+
+    .sale-create-page .sale-product-card-code,
+    .sale-create-page .sale-product-card-stock {
+        font-size: 10px;
+        line-height: 1.25;
+    }
+
+    .sale-create-page .sale-product-card-price {
+        font-size: 13px;
+        line-height: 1.25;
+    }
+
+    .sale-create-page .sale-product-card-footer {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: auto;
+        padding-top: 7px;
+    }
+
+    .sale-create-page .sale-card-quantity-controls {
+        justify-content: space-between;
+        gap: 4px;
+    }
+
+    .sale-create-page .sale-card-quantity-label {
+        font-size: 10px;
+    }
+
+    .sale-create-page .sale-card-quantity-button {
+        width: 25px;
+        height: 26px;
+    }
+
+    .sale-create-page .sale-card-quantity-input {
+        width: 36px;
+        height: 26px;
+        font-size: 12px;
+    }
+
+    .sale-create-page .sale-card-add-button {
+        min-height: 30px;
+        padding: 4px 7px;
+        font-size: 10px;
+    }
+
+    .sale-create-page .sale-pagination {
+        margin-top: 10px;
+        padding-top: 9px;
+    }
+
+    .sale-create-page .sale-panel-header {
+        padding: 14px 16px 11px;
+    }
+
+    .sale-create-page .sale-panel-header h2,
+    .sale-create-page .sale-panel-header p,
+    .sale-create-page .sale-catalog-heading,
+    .sale-create-page .sale-catalog-heading span,
+    .sale-create-page .sale-help-text,
+    .sale-create-page .sale-page-info {
+        text-align: left;
+    }
+
+    @@media (min-width: 1500px) {
+        #saleForm {
+            grid-template-columns: minmax(0, 1fr) 340px;
+            gap: 16px;
+        }
+
+        .sale-create-page .sale-search-results {
+            gap: 11px;
+        }
+    }
+
+    @@media (max-width: 1200px) {
+        .sale-create-page .sale-search-results {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 900px) {
+        #saleForm {
+            display: flex;
+            flex-direction: column;
+        }
+
+        #saleForm .sale-main-column,
+        #saleForm .sale-cart-panel,
+        #saleForm .sale-summary-panel {
+            width: 100%;
+            max-height: none;
+            position: static;
+        }
+
+        #saleForm .sale-summary-panel {
+            order: 3;
+        }
+
+        .sale-create-page .sale-search-results {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 520px) {
+        .sale-create-page .sale-search-results {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .sale-create-page .sale-product-card {
+            display: grid;
+            grid-template-columns: 68px minmax(0, 1fr);
+            gap: 9px;
+        }
+
+        .sale-create-page .sale-product-image {
+            width: 68px;
+            height: 68px;
+            margin: 0;
+        }
+
+        .sale-create-page .sale-product-card-footer {
+            grid-column: 1 / -1;
+        }
+    }
+
+
+
+    /* Ajustes finales: máximo ocho tarjetas visibles y tipografía de alto contraste. */
+    .sale-create-page .sale-search-results {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        align-items: stretch;
+    }
+
+    .sale-create-page .sale-product-card-title {
+        color: #10243a !important;
+        font-weight: 700;
+    }
+
+    .sale-create-page .sale-product-card-code,
+    .sale-create-page .sale-product-card-stock,
+    .sale-create-page .sale-help-text,
+    .sale-create-page .sale-page-info,
+    .sale-create-page .sale-catalog-heading span {
+        color: #344b63 !important;
+    }
+
+    .sale-create-page .sale-product-card-price {
+        color: #071a2e !important;
+        font-weight: 800;
+    }
+
+    .sale-create-page .sale-panel-header p,
+    .sale-create-page .sale-panel-header .text-muted {
+        color: #d8e5f0 !important;
+    }
+
+    @@media (max-width: 1100px) {
+        .sale-create-page .sale-search-results {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+    }
+
+    @@media (max-width: 560px) {
+        .sale-create-page .sale-search-results {
+            grid-template-columns: minmax(0, 1fr) !important;
+        }
+    }
+
+
+    /* Ajuste visual final: textos centrados, paleta uniforme y controles de cantidad consistentes. */
+    .sale-create-page .sale-panel-header,
+    .sale-create-page .sale-summary-header {
+        justify-content: center !important;
+        text-align: center !important;
+    }
+
+    .sale-create-page .sale-panel-header > div,
+    .sale-create-page .sale-summary-header > div {
+        text-align: center !important;
+        width: 100%;
+    }
+
+    .sale-create-page .sale-panel-header h2,
+    .sale-create-page .sale-panel-header p,
+    .sale-create-page .sale-panel-header .text-muted,
+    .sale-create-page .sale-summary-header h2,
+    .sale-create-page .sale-summary-header p,
+    .sale-create-page .sale-summary-header .text-muted {
+        color: #f4f7fb !important;
+        text-align: center !important;
+    }
+
+    .sale-create-page .sale-catalog-heading,
+    .sale-create-page .sale-catalog-heading strong,
+    .sale-create-page .sale-catalog-heading span,
+    .sale-create-page .sale-help-text,
+    .sale-create-page .sale-page-info {
+        color: #10243a !important;
+        text-align: center !important;
+    }
+
+    .sale-create-page .sale-product-card,
+    .sale-create-page .sale-product-card-body,
+    .sale-create-page .sale-product-card-title,
+    .sale-create-page .sale-product-card-code,
+    .sale-create-page .sale-product-card-price,
+    .sale-create-page .sale-product-card-stock,
+    .sale-create-page .sale-card-quantity-label {
+        color: #10243a !important;
+        text-align: center !important;
+    }
+
+    .sale-create-page .sale-product-card-body {
+        align-items: center !important;
+    }
+
+    .sale-create-page .sale-product-card-title,
+    .sale-create-page .sale-product-card-code,
+    .sale-create-page .sale-product-card-price,
+    .sale-create-page .sale-product-card-stock {
+        width: 100%;
+    }
+
+    .sale-create-page .sale-product-card-footer {
+        width: 100%;
+        align-items: center !important;
+    }
+
+    .sale-create-page .sale-card-quantity-controls {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 34px 48px 34px !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 5px !important;
+        width: 100%;
+    }
+
+    .sale-create-page .sale-card-quantity-label {
+        margin: 0 !important;
+        white-space: nowrap;
+        font-size: 11px !important;
+        font-weight: 600;
+    }
+
+    .sale-create-page .sale-card-quantity-group {
+        display: contents !important;
+    }
+
+    .sale-create-page .sale-card-quantity-button {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 34px !important;
+        min-width: 34px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        padding: 0 !important;
+        line-height: 1 !important;
+        font-size: 17px !important;
+        box-sizing: border-box !important;
+    }
+
+    .sale-create-page .sale-card-quantity-input {
+        display: block !important;
+        width: 48px !important;
+        min-width: 48px !important;
+        max-width: 48px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        margin: 0 !important;
+        padding: 4px !important;
+        text-align: center !important;
+        color: #10243a !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        box-sizing: border-box !important;
+    }
+
+    .sale-create-page .sale-card-add-button {
+        width: 100%;
+        min-height: 34px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    @@media (max-width: 520px) {
+        .sale-create-page .sale-card-quantity-controls {
+            grid-template-columns: minmax(0, 1fr) 34px 48px 34px !important;
+        }
+    }
+
+
+
+    /* Corrección puntual de la etiqueta de búsqueda y del encabezado del resumen. */
+    .sale-create-page .sale-panel-body > label[for="productSearch"] {
+        display: block !important;
+        width: 100%;
+        margin: 0 0 8px !important;
+        padding: 0 !important;
+        color: #10243a !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        line-height: 1.4 !important;
+        text-align: left !important;
+        letter-spacing: .01em;
+    }
+
+    .sale-create-page .sale-summary-header {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 12px !important;
+        min-width: 0 !important;
+        padding: 14px 16px !important;
+        text-align: left !important;
+    }
+
+    .sale-create-page .sale-summary-header .sale-summary-icon {
+        display: inline-flex !important;
+        flex: 0 0 40px !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 40px !important;
+        min-width: 40px !important;
+        max-width: 40px !important;
+        height: 40px !important;
+        min-height: 40px !important;
+        margin: 0 !important;
+    }
+
+    .sale-create-page .sale-summary-header > div:not(.sale-summary-icon) {
+        flex: 1 1 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        text-align: left !important;
+    }
+
+    .sale-create-page .sale-summary-header h2 {
+        margin: 0 0 3px !important;
+        font-size: 16px !important;
+        line-height: 1.25 !important;
+        white-space: normal !important;
+        overflow-wrap: normal !important;
+        text-align: left !important;
+    }
+
+    .sale-create-page .sale-summary-header p {
+        margin: 0 !important;
+        font-size: 11px !important;
+        line-height: 1.35 !important;
+        text-align: left !important;
+    }
+
+    @@media (max-width: 420px) {
+        .sale-create-page .sale-summary-header {
+            gap: 9px !important;
+            padding-inline: 12px !important;
+        }
+
+        .sale-create-page .sale-summary-header h2 {
+            font-size: 15px !important;
+        }
+    }
 
 </style>
 
 @section Scripts {
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
+        function initializeSalePage() {
             const searchInput = document.getElementById("productSearch");
             const searchButton = document.getElementById("searchButton");
             const searchResults = document.getElementById("searchResults");
@@ -2062,14 +3037,14 @@
             const keepSaleButton = document.getElementById("keepSaleButton");
             const acceptCancelSale = document.getElementById("acceptCancelSale");
             const saleSummaryPanel = document.querySelector(".sale-summary-panel");
-            const mainMenuUrl = '@Url.Action("Index", "Ventas")';
+            const saleForm = document.getElementById("saleForm");
+            const mainMenuUrl = saleForm.dataset.salesIndexUrl;
             const discountPercentage = document.getElementById("discountPercentage");
             const discountPercentageHidden = document.getElementById("DescuentoPorcentaje");
             const paymentMethod = document.getElementById("paymentMethod");
             const creditDueDateField = document.getElementById("creditDueDateField");
             const dueDateInput = document.getElementById("FechaVencimiento");
             const productsJson = document.getElementById("ProductosJson");
-            const saleForm = document.getElementById("saleForm");
             const finishSaleButton = document.getElementById("finishSaleButton");
             const clientSearchInput = document.getElementById("clientSearchInput");
             const clientSearchToggle = document.getElementById("clientSearchToggle");
@@ -2081,6 +3056,55 @@
             const acceptConfirmSale = document.getElementById("acceptConfirmSale");
 
             let saleSubmissionApproved = false;
+
+            // Confirmación interna para eliminar productos; nunca usar diálogos del navegador.
+            const removeProductModal = document.getElementById("removeProductModal");
+            const removeProductDescription = document.getElementById("removeProductDescription");
+            const keepProductButton = document.getElementById("keepProductButton");
+            const acceptRemoveProductButton = document.getElementById("acceptRemoveProductButton");
+            let pendingRemoveAction = null;
+            let previousRemoveFocus = null;
+
+            function openRemoveProductModal(productName, action) {
+                pendingRemoveAction = action;
+                previousRemoveFocus = document.activeElement;
+                removeProductDescription.textContent =
+                    `¿Desea eliminar "${productName}" del detalle de la venta?`;
+                removeProductModal.classList.remove("d-none");
+                document.body.style.overflow = "hidden";
+                keepProductButton.focus();
+            }
+
+            function closeRemoveProductModal() {
+                removeProductModal.classList.add("d-none");
+                document.body.style.overflow = "";
+                pendingRemoveAction = null;
+                if (previousRemoveFocus && typeof previousRemoveFocus.focus === "function") {
+                    previousRemoveFocus.focus();
+                }
+            }
+
+            keepProductButton.addEventListener("click", closeRemoveProductModal);
+            removeProductModal.addEventListener("click", function (event) {
+                if (event.target === removeProductModal) {
+                    closeRemoveProductModal();
+                }
+            });
+
+            acceptRemoveProductButton.addEventListener("click", function () {
+                const action = pendingRemoveAction;
+                closeRemoveProductModal();
+                if (typeof action === "function") {
+                    action();
+                }
+            });
+
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && !removeProductModal.classList.contains("d-none")) {
+                    event.preventDefault();
+                    closeRemoveProductModal();
+                }
+            });
 
             // La fecha de vencimiento solo aplica a las ventas a crédito.
             function updateCreditDueDateVisibility() {
@@ -2122,7 +3146,7 @@
             // Selector conectado al módulo de clientes.
             const selectedClientId = document.getElementById("selectedClientId");
             const selectedClientMessage = document.getElementById("selectedClientMessage");
-            const clientsSearchUrl = '@Url.Action("BuscarClientes", "Ventas")';
+            const clientsSearchUrl = saleForm.dataset.clientsUrl;
             let clientSearchTimer = null;
             let clientsRequestId = 0;
 
@@ -2210,36 +3234,36 @@
 
             counterSaleSlider.addEventListener("pointerdown", function (event) {
 
-    event.preventDefault();
+                event.preventDefault();
 
-    if (counterSaleSlider.disabled) {
-        return;
-    }
+                if (counterSaleSlider.disabled) {
+                    return;
+                }
 
-    counterSaleSlider.focus();
-    setCounterSale(!isCounterSale());
+                counterSaleSlider.focus();
+                setCounterSale(!isCounterSale());
 
-});
+            });
 
-counterSaleSlider.addEventListener("keydown", function (event) {
+            counterSaleSlider.addEventListener("keydown", function (event) {
 
-    if (event.key === " " || event.key === "Enter") {
+                if (event.key === " " || event.key === "Enter") {
 
-        event.preventDefault();
+                    event.preventDefault();
 
-        if (!counterSaleSlider.disabled) {
-            setCounterSale(!isCounterSale());
-        }
-    }
-});
+                    if (!counterSaleSlider.disabled) {
+                        setCounterSale(!isCounterSale());
+                    }
+                }
+            });
 
-counterSaleSlider.addEventListener("input", function () {
+            counterSaleSlider.addEventListener("input", function () {
 
-    counterSaleSlider.value =
-        isCounterSale() ? "100" : "0";
+                counterSaleSlider.value =
+                    isCounterSale() ? "100" : "0";
 
-});
-function updateCounterSaleAvailability() {
+            });
+            function updateCounterSaleAvailability() {
 
                 const isCredit =
                     paymentMethod.value === "CREDITO";
@@ -2341,14 +3365,14 @@ function updateCounterSaleAvailability() {
                 if (!event.target.closest(".sale-client-field")) clientSearchDropdown.classList.add("d-none");
             });
 
-            const searchUrl = '@Url.Action("BuscarProductos", "Ventas")';
+            const searchUrl = saleForm.dataset.productsUrl;
 
             let selectedProduct = null;
             let cart = [];
             let catalogProducts = [];
             let catalogPage = 1;
 
-            const catalogPageSize = 6;
+            const catalogPageSize = 8; // Límite estricto: ocho productos por página.
 
             const currency = new Intl.NumberFormat("es-CR", {
                 style: "currency",
@@ -2447,8 +3471,8 @@ function updateCounterSaleAvailability() {
                 const startIndex = (catalogPage - 1) * catalogPageSize;
                 const pageProducts = catalogProducts.slice(
                     startIndex,
-                    startIndex + catalogPageSize
-                );
+                    startIndex + 8
+                ).slice(0, 8);
 
                 pageProducts.forEach(product => {
                     const card = document.createElement("article");
@@ -2601,21 +3625,45 @@ function updateCounterSaleAvailability() {
                 clearSearchMessage();
 
                 try {
-                    const response = await fetch(
-                        `${searchUrl}?busqueda=${encodeURIComponent(term)}`,
-                        {
-                            headers: {
-                                "X-Requested-With": "XMLHttpRequest"
-                            }
-                        }
-                    );
+                    if (!searchUrl) {
+                        throw new Error("No se configuró la dirección del catálogo de productos en la vista.");
+                    }
 
-                    const payload = await response.json().catch(() => null);
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 15000);
+                    let response;
+                    try {
+                        const requestUrl = new URL(searchUrl, window.location.origin);
+                        requestUrl.searchParams.set("busqueda", term);
+
+                        response = await fetch(
+                            requestUrl.toString(),
+                            {
+                                headers: {
+                                    "X-Requested-With": "XMLHttpRequest",
+                                    "Accept": "application/json"
+                                },
+                                signal: controller.signal
+                            }
+                        );
+                    } finally {
+                        clearTimeout(timeoutId);
+                    }
+
+                    const responseText = await response.text();
+                    let payload = null;
+
+                    try {
+                        payload = responseText ? JSON.parse(responseText) : null;
+                    } catch {
+                        payload = null;
+                    }
 
                     if (!response.ok) {
                         throw new Error(
                             payload?.mensaje ||
-                            `Error HTTP ${response.status} al consultar el catálogo.`
+                            payload?.message ||
+                            `Error HTTP ${response.status} al consultar el catálogo. ${responseText.slice(0, 250)}`
                         );
                     }
 
@@ -2645,10 +3693,10 @@ function updateCounterSaleAvailability() {
                 } catch (error) {
                     catalogProducts = [];
                     renderCatalogPage();
-                    showSearchMessage(
-                        error.message || "Ocurrió un error al buscar productos.",
-                        true
-                    );
+                    const message = error.name === "AbortError"
+                        ? "La consulta de productos tardó demasiado. Verifique el servidor e inténtelo nuevamente."
+                        : (error.message || "Ocurrió un error al buscar productos.");
+                    showSearchMessage(message, true);
                 } finally {
                     searchButton.disabled = false;
                     searchButton.textContent = "Buscar";
@@ -2739,26 +3787,17 @@ function updateCounterSaleAvailability() {
 
                         // Ingresar cero permite solicitar la eliminación del producto.
                         if (rawQuantity !== "" && next === 0) {
-                            const confirmar = window.confirm(
-                                `¿Deseás eliminar "${item.nombre}" del detalle de la venta?`
-                            );
-
-                            if (confirmar) {
+                            openRemoveProductModal(item.nombre, function () {
                                 cart = cart.filter(
                                     producto => producto.idProducto !== item.idProducto
                                 );
-
                                 clearCartActionMessage();
                                 renderCart();
-
                                 showCartActionMessage(
                                     `Se eliminó "${item.nombre}" del detalle de la venta.`
                                 );
-                            } else {
-                                // Restaurar la cantidad anterior si se cancela.
-                                renderCart();
-                            }
-
+                            });
+                            renderCart();
                             return;
                         }
 
@@ -2825,23 +3864,15 @@ function updateCounterSaleAvailability() {
                             return;
                         }
 
-                        const confirmar = window.confirm(
-                            `¿Deseás eliminar "${item.nombre}" del detalle de la venta?`
-                        );
-
-                        if (!confirmar) {
-                            return;
-                        }
-
-                        cart = cart.filter(
-                            producto => producto.idProducto !== item.idProducto
-                        );
-
-                        renderCart();
-
-                        showCartActionMessage(
-                            `Se eliminó "${item.nombre}" del detalle de la venta.`
-                        );
+                        openRemoveProductModal(item.nombre, function () {
+                            cart = cart.filter(
+                                producto => producto.idProducto !== item.idProducto
+                            );
+                            renderCart();
+                            showCartActionMessage(
+                                `Se eliminó "${item.nombre}" del detalle de la venta.`
+                            );
+                        });
                     });
 
                     actionCell.appendChild(removeButton);
@@ -3048,7 +4079,7 @@ function updateCounterSaleAvailability() {
 
                 if (!isCounterSale() &&
                     (!selectedClientId.value ||
-                     Number(selectedClientId.value) <= 0)) {
+                        Number(selectedClientId.value) <= 0)) {
                     clientSearchInput.setCustomValidity("Seleccioná un cliente de la lista.");
                     clientSearchInput.reportValidity();
                     clientSearchInput.focus();
@@ -3149,6 +4180,40 @@ function updateCounterSaleAvailability() {
             // Mostrar todo el catálogo al abrir la pantalla.
             // El campo de búsqueda permite filtrar por código o nombre.
             searchProducts();
-        });
+        }
+
+        function startCharlieShopSalePage() {
+            try {
+                initializeSalePage();
+            } catch (error) {
+                console.error("[Charlie Shop] No se pudo inicializar Registrar venta:", error);
+                const results = document.getElementById("searchResults");
+                const message = document.getElementById("searchMessage");
+
+                if (results) {
+                    results.innerHTML = "";
+                    const errorBox = document.createElement("div");
+                    errorBox.className = "sale-catalog-loading";
+                    errorBox.textContent = "No fue posible iniciar el catálogo. Revise la consola del navegador o comuníquese con soporte.";
+                    results.appendChild(errorBox);
+                }
+
+                if (message) {
+                    message.textContent = error?.message
+                        ? `Error de inicialización: ${error.message}`
+                        : "Error de inicialización del módulo de ventas.";
+                    message.classList.remove("d-none");
+                    message.setAttribute("role", "alert");
+                }
+            }
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", startCharlieShopSalePage, { once: true });
+        } else {
+            startCharlieShopSalePage();
+        }
+
+
     </script>
 }

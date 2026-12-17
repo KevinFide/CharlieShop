@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Collections.Concurrent;
+using System.Threading;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -6,11 +8,20 @@ using CharlieShop.Data;
 using CharlieShop.Models;
 using CharlieShop.Services.Tools;
 using Microsoft.Extensions.Logging;
+using CharlieShop.Services.Chatbot_Analytics;
 
 namespace CharlieShop.Services
 {
     public class AsistenteConversationService
     {
+        // Serializa los mensajes de una misma conversación incluso si el servicio
+        // está registrado como Scoped/Transient y existen varias instancias.
+        // Se conserva la entrada por conversación para evitar carreras al liberar
+        // y recrear semáforos mientras otra solicitud espera.
+        private static readonly ConcurrentDictionary<int, SemaphoreSlim>
+            BloqueosPorConversacion = new();
+
+        private const int LongitudMaximaMensaje = 5000;
         private readonly AsistenteRepository _repository;
         private readonly AsistenteService _asistenteService;
         private readonly DatabaseSchemaService _databaseSchemaService;
@@ -27,6 +38,10 @@ namespace CharlieShop.Services
         private readonly UsuarioTools _usuarioTools;
         private readonly RespaldoTools _respaldoTools;
         private readonly ReportesTools _reportesTools;
+
+        private readonly AnaliticaIntentService _analiticaIntentService;
+        private readonly AnaliticaTools _analiticaTools;
+        private readonly AnaliticaResponseService _analiticaResponseService;
 
         private readonly ILogger<AsistenteConversationService> _logger;
 
@@ -82,6 +97,9 @@ namespace CharlieShop.Services
             ReportesTools reportesTools,
             DatabaseSchemaService databaseSchemaService,
             DynamicQueryService dynamicQueryService,
+            AnaliticaIntentService analiticaIntentService,
+            AnaliticaTools analiticaTools,
+            AnaliticaResponseService analiticaResponseService,
             ILogger<AsistenteConversationService> logger)
         {
             _repository = repository;
@@ -99,6 +117,11 @@ namespace CharlieShop.Services
             _usuarioTools = usuarioTools;
             _respaldoTools = respaldoTools;
             _reportesTools = reportesTools;
+
+            _analiticaIntentService = analiticaIntentService;
+            _analiticaTools = analiticaTools;
+            _analiticaResponseService = analiticaResponseService;
+
             _logger = logger;
         }
 
@@ -115,6 +138,15 @@ namespace CharlieShop.Services
             int usuarioId,
             string mensaje)
         {
+            if (conversacionId <= 0 || usuarioId <= 0)
+            {
+                return new AsistenteResponse
+                {
+                    Exito = false,
+                    Error = "La conversación o el usuario indicado no es válido."
+                };
+            }
+
             if (string.IsNullOrWhiteSpace(mensaje))
             {
                 return new AsistenteResponse
@@ -124,6 +156,43 @@ namespace CharlieShop.Services
                 };
             }
 
+            mensaje = mensaje.Trim();
+
+            if (mensaje.Length > LongitudMaximaMensaje)
+            {
+                return new AsistenteResponse
+                {
+                    Exito = false,
+                    Error = $"El mensaje supera el límite de {LongitudMaximaMensaje} caracteres."
+                };
+            }
+
+            SemaphoreSlim bloqueo = BloqueosPorConversacion.GetOrAdd(
+                conversacionId,
+                static _ => new SemaphoreSlim(1, 1)
+            );
+
+            await bloqueo.WaitAsync();
+
+            try
+            {
+                return await EnviarMensajeInternoAsync(
+                    conversacionId,
+                    usuarioId,
+                    mensaje
+                );
+            }
+            finally
+            {
+                bloqueo.Release();
+            }
+        }
+
+        private async Task<AsistenteResponse> EnviarMensajeInternoAsync(
+            int conversacionId,
+            int usuarioId,
+            string mensaje)
+        {
             bool pertenece = await _repository
                 .ConversacionPerteneceAUsuarioAsync(
                     conversacionId,
@@ -166,6 +235,235 @@ namespace CharlieShop.Services
                     )
                 ).ToList();
 
+                // Bloqueo de seguridad previo a cualquier interpretación de Qwen,
+                // herramienta especializada o consulta SQL dinámica.
+                if (EsSolicitudDeCredenciales(mensaje))
+                {
+                    const string respuestaSeguridad =
+                        "No puedo mostrar, consultar ni revelar contraseñas, hashes, tokens, claves o credenciales de los usuarios. " +
+                        "Esa información está protegida y no está disponible para consultas del asistente.";
+
+                    _logger.LogWarning(
+                        "Se bloqueó una solicitud de información de autenticación. Conversación: {ConversacionId}; Mensaje: {MensajeId}",
+                        conversacionId,
+                        mensajeId);
+
+                    return await GuardarRespuestaAsync(
+                        conversacionId,
+                        mensajeId,
+                        respuestaSeguridad);
+                }
+
+                // Conteo determinista de ventas por estado.
+                // Evita que preguntas por EN_PROCESO reciban el resumen general
+                // de ventas FINALIZADAS.
+                if (IntentarDetectarConteoVentasPorEstado(
+                    mensaje,
+                    historial,
+                    out string estadoConteo,
+                    out DateTime? fechaInicioConteo,
+                    out DateTime? fechaFinConteo,
+                    out string? periodoConteo))
+                {
+                    int cantidadVentas = await _ventaTools.ContarVentasPorEstadoAsync(
+                        estadoConteo,
+                        fechaInicioConteo,
+                        fechaFinConteo);
+
+                    string estadoLegible = estadoConteo switch
+                    {
+                        "EN_PROCESO" => "en proceso",
+                        "FINALIZADA" => "finalizadas",
+                        "CANCELADA" => "canceladas",
+                        _ => estadoConteo.Replace('_', ' ').ToLowerInvariant()
+                    };
+
+                    string alcance = string.IsNullOrWhiteSpace(periodoConteo)
+                        ? "en todo el historial"
+                        : $"en {periodoConteo.ToLowerInvariant()}";
+
+                    string respuestaConteo = cantidadVentas == 0
+                        ? $"No se registran ventas {estadoLegible} {alcance}."
+                        : $"Se registran {cantidadVentas} {(cantidadVentas == 1 ? "venta" : "ventas")} {estadoLegible} {alcance}.";
+
+                    _logger.LogInformation(
+                        "CONTEO DE VENTAS POR ESTADO RESUELTO DIRECTAMENTE. Estado: {Estado}; Cantidad: {Cantidad}; Periodo: {Periodo}",
+                        estadoConteo,
+                        cantidadVentas,
+                        periodoConteo ?? "Historial completo");
+
+                    return await GuardarRespuestaAsync(
+                        conversacionId,
+                        mensajeId,
+                        respuestaConteo);
+                }
+
+                // Consulta determinista: clientes que tienen cuentas por cobrar con saldo.
+                // También cubre seguimientos como "¿qué clientes están ligados a estas cuentas?"
+                // y evita buscar literalmente "saldo pendiente" dentro del nombre del cliente.
+                if (EsConsultaClientesConSaldoPendiente(mensaje))
+                {
+                    var clientesConSaldo = (await _cuentaPorCobrarTools
+                        .ConsultarClientesConSaldoPendienteAsync()).ToList();
+
+                    string respuestaCuentasClientes;
+
+                    if (clientesConSaldo.Count == 0)
+                    {
+                        respuestaCuentasClientes =
+                            "Actualmente no hay clientes con cuentas por cobrar que tengan saldo pendiente.";
+                    }
+                    else
+                    {
+                        var cultura = CultureInfo.GetCultureInfo("es-CR");
+                        decimal saldoTotal = clientesConSaldo.Sum(x => x.SaldoPendiente);
+                        int totalCuentas = clientesConSaldo.Sum(x => x.CantidadCuentasPendientes);
+
+                        string detalleClientes = string.Join("\n", clientesConSaldo.Select(x =>
+                            $"- {x.NombreCompleto}: {x.CantidadCuentasPendientes} " +
+                            $"{(x.CantidadCuentasPendientes == 1 ? "cuenta" : "cuentas")}, " +
+                            $"saldo {x.SaldoPendiente.ToString("C2", cultura)}" +
+                            (string.IsNullOrWhiteSpace(x.NumerosCuentas)
+                                ? string.Empty
+                                : $" (cuenta(s): {x.NumerosCuentas})")));
+
+                        respuestaCuentasClientes =
+                            $"Actualmente hay {clientesConSaldo.Count} " +
+                            $"{(clientesConSaldo.Count == 1 ? "cliente" : "clientes")} " +
+                            $"con {totalCuentas} {(totalCuentas == 1 ? "cuenta pendiente" : "cuentas pendientes")}. " +
+                            $"El saldo pendiente total es {saldoTotal.ToString("C2", cultura)}.\n\n" +
+                            detalleClientes;
+                    }
+
+                    _logger.LogInformation(
+                        "CONSULTA DE CLIENTES CON SALDO PENDIENTE RESUELTA DIRECTAMENTE. Clientes: {Cantidad}",
+                        clientesConSaldo.Count);
+
+                    return await GuardarRespuestaAsync(
+                        conversacionId,
+                        mensajeId,
+                        respuestaCuentasClientes);
+                }
+
+                // Consultas de precio de un producto concreto: pertenecen al catálogo,
+                // no al módulo de inventario. Se resuelven directamente con ProductoTools.
+                if (IntentarExtraerCriterioPrecioProducto(mensaje, out string criterioPrecio))
+                {
+                    var productosPrecio = (await _productoTools.BuscarProductosAsync(criterioPrecio)).ToList();
+
+                    string criterioNormalizado = NormalizarTexto(criterioPrecio);
+                    var productoExacto = productosPrecio.FirstOrDefault(p =>
+                        string.Equals(NormalizarTexto(p.Nombre ?? string.Empty), criterioNormalizado, StringComparison.Ordinal) ||
+                        string.Equals(NormalizarTexto(p.Codigo ?? string.Empty), criterioNormalizado, StringComparison.Ordinal));
+
+                    if (productoExacto != null)
+                    {
+                        string precio = Convert.ToDecimal(productoExacto.PrecioVenta, CultureInfo.InvariantCulture)
+                            .ToString("C2", CultureInfo.GetCultureInfo("es-CR"));
+
+                        string respuestaPrecio = $"{productoExacto.Nombre} ({productoExacto.Codigo}) tiene un precio de venta de {precio}.";
+
+                        _logger.LogInformation(
+                            "CONSULTA DE PRECIO RESUELTA DIRECTAMENTE. Criterio: {Criterio}; Producto: {Codigo}",
+                            criterioPrecio,
+                            productoExacto.Codigo);
+
+                        return await GuardarRespuestaAsync(conversacionId, mensajeId, respuestaPrecio);
+                    }
+
+                    if (productosPrecio.Count == 1)
+                    {
+                        var producto = productosPrecio[0];
+                        string precio = Convert.ToDecimal(producto.PrecioVenta, CultureInfo.InvariantCulture)
+                            .ToString("C2", CultureInfo.GetCultureInfo("es-CR"));
+
+                        return await GuardarRespuestaAsync(
+                            conversacionId,
+                            mensajeId,
+                            $"{producto.Nombre} ({producto.Codigo}) tiene un precio de venta de {precio}.");
+                    }
+
+                    if (productosPrecio.Count > 1)
+                    {
+                        string opcionesPrecio = string.Join("\n", productosPrecio.Take(8).Select(p =>
+                            $"- {p.Nombre} ({p.Codigo})"));
+
+                        return await GuardarRespuestaAsync(
+                            conversacionId,
+                            mensajeId,
+                            "Encontré varios productos que coinciden. ¿Cuál deseas consultar?\n" + opcionesPrecio);
+                    }
+
+                    return await GuardarRespuestaAsync(
+                        conversacionId,
+                        mensajeId,
+                        $"No encontré un producto activo que coincida con \"{criterioPrecio}\". Verifica el nombre o código e inténtalo nuevamente.");
+                }
+
+                // Consultas de existencias de un producto concreto: se resuelven
+                // directamente con el texto del usuario, sin depender de Qwen.
+                if (IntentarExtraerCriterioProductoInventario(mensaje, out string criterioInventario))
+                {
+                    var coincidenciasInventario = (await _inventarioTools
+                        .ConsultarExistenciasAsync(criterioInventario)).ToList();
+
+                    if (coincidenciasInventario.Count == 0)
+                    {
+                        return await GuardarRespuestaAsync(
+                            conversacionId,
+                            mensajeId,
+                            $"No encontré un producto activo que coincida con \"{criterioInventario}\". Verifica el nombre o código e inténtalo nuevamente."
+                        );
+                    }
+
+                    var coincidenciasJson = coincidenciasInventario
+                        .Select(x => JsonSerializer.SerializeToElement(x)).ToList();
+
+                    var coincidenciaExacta = coincidenciasJson.FirstOrDefault(x =>
+                        string.Equals(
+                            NormalizarTexto(ObtenerPropiedadTexto(x, "Nombre") ?? string.Empty),
+                            NormalizarTexto(criterioInventario),
+                            StringComparison.Ordinal));
+
+                    if (coincidenciasInventario.Count > 1 && coincidenciaExacta.ValueKind != JsonValueKind.Object)
+                    {
+                        string opciones = string.Join("\n", coincidenciasJson.Take(8).Select(x =>
+                        {
+                            string nombre = ObtenerPropiedadTexto(x, "Nombre") ?? "Producto sin nombre";
+                            string codigo = ObtenerPropiedadTexto(x, "Codigo") ?? "Sin código";
+                            string stock = ObtenerPropiedadTexto(x, "StockActual") ?? "0";
+                            return $"- {nombre} ({codigo}): {stock} unidades";
+                        }));
+
+                        return await GuardarRespuestaAsync(
+                            conversacionId,
+                            mensajeId,
+                            "Encontré varios productos que coinciden. ¿Cuál deseas consultar?\n" + opciones
+                        );
+                    }
+
+                    JsonElement productoInventario = coincidenciaExacta.ValueKind == JsonValueKind.Object
+                        ? coincidenciaExacta
+                        : coincidenciasJson[0];
+
+                    string nombreProducto = ObtenerPropiedadTexto(productoInventario, "Nombre") ?? "Producto";
+                    string codigoProducto = ObtenerPropiedadTexto(productoInventario, "Codigo") ?? "Sin código";
+                    string stockActual = FormatearCantidadInventario(ObtenerPropiedadTexto(productoInventario, "StockActual"));
+                    string stockMinimo = FormatearCantidadInventario(ObtenerPropiedadTexto(productoInventario, "StockMinimo"));
+                    string estadoStock = ObtenerEstadoStock(stockActual, stockMinimo);
+                    string ubicacion = ObtenerPropiedadTexto(productoInventario, "Ubicacion") ?? string.Empty;
+
+                    string respuestaInventario = $"{nombreProducto} ({codigoProducto}) tiene {stockActual} unidades en existencia. " +
+                        $"Stock mínimo configurado: {stockMinimo}. Estado: {estadoStock}." +
+                        (string.IsNullOrWhiteSpace(ubicacion) ? string.Empty : $" Ubicación: {ubicacion}.");
+
+                    _logger.LogInformation(
+                        "CONSULTA DE EXISTENCIAS POR PRODUCTO RESUELTA DIRECTAMENTE. Criterio: {Criterio}; Coincidencias: {Cantidad}",
+                        criterioInventario,
+                        coincidenciasInventario.Count);
+
+                    return await GuardarRespuestaAsync(conversacionId, mensajeId, respuestaInventario);
+                }
 
                 // Consultas inequívocas de precio y existencias: se ejecutan directamente
                 // contra PostgreSQL para no depender de que el modelo interprete el esquema.
@@ -287,6 +585,46 @@ namespace CharlieShop.Services
                     );
                 }
 
+                // ======================================================
+                // MOTOR DE ANALÍTICA: CONSULTAS PREPARADAS
+                // ======================================================
+                // Se ejecuta después de las consultas directas de producto/inventario
+                // ya existentes y antes de delegar preguntas analíticas a Qwen.
+                var intencionAnalitica = _analiticaIntentService.Detectar(mensaje);
+
+                if (intencionAnalitica != null)
+                {
+                    _logger.LogInformation(
+                        "CONSULTA ANALÍTICA DETECTADA: {Consulta}; Período: {Periodo}",
+                        intencionAnalitica.Consulta,
+                        intencionAnalitica.Periodo
+                    );
+
+                    var resultadosAnaliticos = await _analiticaTools.EjecutarAsync(
+                        intencionAnalitica.Consulta,
+                        intencionAnalitica.FechaInicio,
+                        intencionAnalitica.FechaFin,
+                        intencionAnalitica.Limite
+                    );
+
+                    string respuestaAnalitica = _analiticaResponseService.Formatear(
+                        intencionAnalitica,
+                        resultadosAnaliticos
+                    );
+
+                    _logger.LogInformation(
+                        "CONSULTA ANALÍTICA COMPLETADA: {Consulta}; Filas: {Cantidad}",
+                        intencionAnalitica.Consulta,
+                        resultadosAnaliticos.Count
+                    );
+
+                    return await GuardarRespuestaAsync(
+                        conversacionId,
+                        mensajeId,
+                        respuestaAnalitica
+                    );
+                }
+
                 // Conteos de clientes: se resuelven directamente en PostgreSQL.
                 // Así no dependemos de que Qwen seleccione correctamente activa=true/false.
                 if (IntentarDetectarConsultaAgregadaClientes(mensaje, out string tipoConsultaCliente))
@@ -307,52 +645,16 @@ namespace CharlieShop.Services
                         _ => $"Hay {cantidadClientes} clientes registrados en la base de datos."
                     };
 
-                    object datosCliente = new
-                    {
-                        Herramienta = "consulta_clientes_agregada",
-                        Operacion = "Conteo de clientes",
-                        EstadoConsultado = tipoConsultaCliente switch
-                        {
-                            "cantidad_activos" => "Activos",
-                            "cantidad_inactivos" => "Inactivos",
-                            _ => "Todos"
-                        },
-                        CantidadClientes = cantidadClientes
-                    };
 
                     _logger.LogInformation(
                         "CONSULTA AGREGADA DE CLIENTES RESUELTA EN POSTGRESQL: {Tipo}",
                         tipoConsultaCliente
                     );
 
-                    string contextoCliente = JsonSerializer.Serialize(
-                        datosCliente,
-                        new JsonSerializerOptions { WriteIndented = true }
-                    );
-
-                    var respuestaIACliente = await _asistenteService.EnviarMensajeAsync(
-                        historial,
-                        contextoCliente
-                    );
-
-                    if (!respuestaIACliente.Exito ||
-                        string.IsNullOrWhiteSpace(respuestaIACliente.Respuesta))
-                    {
-                        _logger.LogWarning(
-                            "Qwen no pudo redactar la respuesta del conteo de clientes. Se utilizará el resultado directo."
-                        );
-
-                        return await GuardarRespuestaAsync(
-                            conversacionId,
-                            mensajeId,
-                            respuestaCliente
-                        );
-                    }
-
                     return await GuardarRespuestaAsync(
                         conversacionId,
                         mensajeId,
-                        respuestaIACliente.Respuesta
+                        respuestaCliente
                     );
                 }
 
@@ -361,7 +663,6 @@ namespace CharlieShop.Services
                 if (IntentarDetectarConsultaAgregadaProductos(mensaje, out string tipoConsulta))
                 {
                     string respuestaProducto;
-                    object datosProducto;
 
                     if (tipoConsulta == "promedio_activos" ||
                         tipoConsulta == "promedio_todos")
@@ -376,15 +677,6 @@ namespace CharlieShop.Services
                             : soloActivos
                                 ? "No hay productos activos con un precio disponible para calcular el promedio."
                                 : "No hay productos con un precio disponible para calcular el promedio.";
-
-                        datosProducto = new
-                        {
-                            Herramienta = "consulta_productos_agregada",
-                            Operacion = "Promedio de precio",
-                            EstadoConsultado = soloActivos ? "Activos" : "Todos",
-                            PrecioPromedio = promedio,
-                            Moneda = "CRC"
-                        };
                     }
                     else
                     {
@@ -403,19 +695,6 @@ namespace CharlieShop.Services
                             "cantidad_inactivos" => $"Hay {cantidadProductos} productos inactivos en la base de datos.",
                             _ => $"Hay {cantidadProductos} productos en total en la base de datos."
                         };
-
-                        datosProducto = new
-                        {
-                            Herramienta = "consulta_productos_agregada",
-                            Operacion = "Conteo de productos",
-                            EstadoConsultado = tipoConsulta switch
-                            {
-                                "cantidad_activos" => "Activos",
-                                "cantidad_inactivos" => "Inactivos",
-                                _ => "Todos"
-                            },
-                            CantidadProductos = cantidadProductos
-                        };
                     }
 
                     _logger.LogInformation(
@@ -423,37 +702,12 @@ namespace CharlieShop.Services
                         tipoConsulta
                     );
 
-                    // PostgreSQL proporciona el dato exacto; Qwen redacta la respuesta.
-                    // No se le pide al modelo que vuelva a calcular el resultado.
-                    string contextoProducto = JsonSerializer.Serialize(
-                        datosProducto,
-                        new JsonSerializerOptions { WriteIndented = true }
-                    );
-
-                    var respuestaIA = await _asistenteService.EnviarMensajeAsync(
-                        historial,
-                        contextoProducto
-                    );
-
-                    if (!respuestaIA.Exito ||
-                        string.IsNullOrWhiteSpace(respuestaIA.Respuesta))
-                    {
-                        _logger.LogWarning(
-                            "Qwen no pudo redactar la respuesta de la consulta {Tipo}. Se utilizará el resultado directo.",
-                            tipoConsulta
-                        );
-
-                        return await GuardarRespuestaAsync(
-                            conversacionId,
-                            mensajeId,
-                            respuestaProducto
-                        );
-                    }
-
+                    // La consulta ya produjo un resultado determinista: no se realiza
+                    // una segunda llamada al modelo para reformular un número exacto.
                     return await GuardarRespuestaAsync(
                         conversacionId,
                         mensajeId,
-                        respuestaIA.Respuesta
+                        respuestaProducto
                     );
                 }
 
@@ -588,6 +842,33 @@ namespace CharlieShop.Services
                     REGLAS DE INTERPRETACIÓN:
 
                     REGLA PRIORITARIA DE MÓDULOS:
+                    Antes de elegir una acción, identifica si la pregunta pertenece
+                    a un solo módulo o si necesita cruzar información de varios módulos.
+                    No intercambies módulos ni respondas con una herramienta que solo
+                    cubra una parte de lo solicitado.
+
+                    REGLA OBLIGATORIA PARA PREGUNTAS MULTIMÓDULO:
+                    - Si la pregunta combina inventario/stock con ventas/unidades vendidas,
+                      utiliza consulta_dinamica. No utilices inventario_bajo, inventario_agotado,
+                      inventario_buscar ni reporte_inventario como sustituto.
+                    - Ejemplos: "productos con mucho inventario pero pocas ventas",
+                      "stock disponible frente a unidades vendidas" o "qué artículos
+                      tienen más existencias y menor rotación".
+                    - Cruza public.producto con public.inventario, public.detalle_venta
+                      y public.venta mediante sus relaciones reales.
+                    - Para ventas, considera únicamente ventas con estado FINALIZADA.
+                    - No inventes un umbral para "mucho inventario". Si no existe un umbral
+                      configurado, compara/rankea por stock_actual y unidades vendidas,
+                      explicando que se trata de una comparación relativa.
+                    - Si una herramienta especializada responde solo una parte de la pregunta,
+                      no la uses como respuesta final; utiliza consulta_dinamica para el cruce.
+
+                    REGLA PARA PREGUNTAS POR COLABORADOR:
+                    - "Qué colaborador generó más ingresos", "quién vendió más" o
+                      "cuántas ventas hizo cada colaborador" deben usar ventas_por_colaborador.
+                    - Si se menciona una persona concreta, utiliza ventas_colaborador.
+                    - No respondas estas preguntas con ventas_resumen.
+
                     Antes de elegir una acción, identifica el módulo exacto
                     al que pertenece la pregunta. No intercambies módulos.
                     - Productos, catálogo, artículos o nombres/códigos de artículos:
@@ -602,10 +883,11 @@ namespace CharlieShop.Services
                     - Colaboradores, usuarios, accesos o roles: USUARIOS Y ROLES.
                     - Copias de seguridad: RESPALDOS.
                     - Informes solicitados como reportes: REPORTES.
-                    Una pregunta sobre productos nunca debe usar una acción de clientes,
-                    usuarios, ventas u otro módulo, aunque el historial mencione esos módulos.
-                    Usa el último mensaje para identificar el módulo y el historial
-                    únicamente para resolver referencias como "ese producto".
+                    Una pregunta de un solo módulo debe usar su herramienta correspondiente.
+                    Excepción: cuando el usuario solicite explícitamente cruzar dos o más módulos,
+                    utiliza consulta_dinamica y consulta todas las tablas necesarias. Usa el último
+                    mensaje para identificar la solicitud y el historial únicamente para resolver
+                    referencias como "ese producto".
 
                     DEFINICIONES DE PRODUCTOS E INVENTARIO:
                     - Precio del producto significa producto.precio_venta y está en CRC.
@@ -753,21 +1035,19 @@ namespace CharlieShop.Services
                     24. Si el mensaje no requiere consultar datos,
                         utiliza general.
 
-                    24A. UTILIZA consulta_dinamica PARA ANÁLISIS Y PREGUNTAS ABIERTAS:
-                         - Conteos, sumas, promedios, máximos, mínimos y porcentajes.
-                         - Rankings, comparaciones, tendencias, agrupaciones y desgloses.
-                         - Preguntas que relacionen dos o más áreas, como productos y ventas,
-                           clientes y compras, ventas y colaboradores, o productos e inventario.
-                         - Preguntas como "¿qué productos generan más ingresos?",
-                           "¿cuáles son los clientes que más compran?",
-                           "¿qué se vendió más este mes?" o "compara ventas e inventario".
-                         - Utiliza consulta_dinamica aunque exista una herramienta especializada
-                           para listar registros, si el usuario solicita un cálculo, ranking,
-                           comparación o análisis que esa herramienta no devuelve directamente.
-                         - Conserva las herramientas especializadas para búsquedas puntuales,
-                           detalles de un registro, consultas operativas ya cubiertas y reportes
-                           específicos que devuelvan exactamente lo solicitado.
-                         - No generes SQL en esta etapa; únicamente selecciona la acción.
+                    24A. PRIORIDAD DE CONSULTAS PREPARADAS:
+                         - Utiliza siempre primero las acciones y herramientas especializadas.
+                         - ventas_resumen y ventas_por_colaborador cubren totales y desglose por colaborador.
+                         - clientes_resumen, cuentas_resumen, pagos_resumen y movimientos_resumen
+                           cubren los resúmenes de sus respectivos módulos.
+                         - reporte_productos_vendidos cubre el ranking de productos vendidos.
+                         - inventario_bajo e inventario_agotado cubren los estados de stock.
+                         - No uses consulta_dinamica para repetir datos que una herramienta ya devuelve.
+                         - Reserva consulta_dinamica para una pregunta analítica concreta que no
+                           esté cubierta por las herramientas preparadas. Prioriza consultas de
+                           un solo módulo; usa cruces entre módulos solo cuando sean necesarios.
+                         - Nunca generes ni propongas SQL durante la interpretación; únicamente
+                           selecciona la acción y sus parámetros.
 
                     25. Las fechas deben utilizar formato YYYY-MM-DD.
 
@@ -825,11 +1105,7 @@ namespace CharlieShop.Services
                     );
                 }
 
-                // Registrar la respuesta original de Ollama.
-                _logger.LogInformation(
-                    "RESPUESTA ORIGINAL DE OLLAMA: {Respuesta}",
-                    interpretacion.Respuesta
-                );
+                _logger.LogDebug("Interpretación recibida de Ollama para mensaje {MensajeId}.", mensajeId);
 
                 if (!IntentarObtenerInterpretacion(
                     interpretacion.Respuesta,
@@ -900,12 +1176,8 @@ namespace CharlieShop.Services
                         esquema
                     );
 
-                    // Registrar el SQL generado para diagnosticar consultas dinámicas.
-                    // No se ejecuta ni se modifica desde este punto.
-                    _logger.LogInformation(
-                        "SQL GENERADO POR CHARLIE: {SQL}",
-                        respuestaSql.Respuesta
-                    );
+                    // No se registra el SQL generado porque puede contener datos del usuario.
+                    _logger.LogDebug("Consulta dinámica generada para mensaje {MensajeId}.", mensajeId);
 
                     if (!respuestaSql.Exito ||
                         string.IsNullOrWhiteSpace(respuestaSql.Respuesta))
@@ -2004,6 +2276,132 @@ namespace CharlieShop.Services
         }
 
 
+        private static bool IntentarExtraerCriterioPrecioProducto(
+            string mensaje,
+            out string criterio)
+        {
+            criterio = string.Empty;
+            if (string.IsNullOrWhiteSpace(mensaje))
+                return false;
+
+            string normalizado = NormalizarTexto(mensaje);
+
+            // Evitar que consultas generales de ranking o promedio se interpreten
+            // como una búsqueda del precio de un producto individual.
+            if (Regex.IsMatch(normalizado,
+                @"\b(promedio|mas caro|mas cara|mas caros|mas caras|mas barato|mas barata|mas baratos|mas baratas|catalogo|productos?)\b") &&
+                !Regex.IsMatch(normalizado, @"\b(cuesta|vale|precio de|precio del|precio tiene)\b"))
+                return false;
+
+            const RegexOptions opciones = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+            string[] patrones =
+            {
+                @"\b(?:cu[aá]nto\s+(?:cuesta|vale|cuestan|valen))\s+(?:el|la|los|las)?\s*(?<producto>.+)$",
+                @"\b(?:cu[aá]nto\s+(?:cuesta|vale|cuestan|valen))\s+(?<producto>.+)$",
+                @"\b(?:cu[aá]nto\s+(?:es\s+)?el\s+precio\s+de)\s+(?:el|la|los|las)?\s*(?<producto>.+)$",
+                @"\b(?:precio\s+(?:de|del|de la|de los|de las))\s+(?<producto>.+)$",
+                @"\b(?:qu[eé]\s+precio\s+(?:tiene|tienen|cuesta))\s+(?:el|la|los|las)?\s*(?<producto>.+)$",
+                @"\b(?:a\s+cu[aá]nto\s+(?:est[aá]|est[aá]n))\s+(?:el|la|los|las)?\s*(?<producto>.+)$"
+            };
+
+            foreach (string patron in patrones)
+            {
+                Match match = Regex.Match(mensaje.Trim(), patron, opciones);
+                if (!match.Success)
+                    continue;
+
+                string candidato = Regex.Replace(
+                    match.Groups["producto"].Value,
+                    @"[?¿!¡.,;:]+$",
+                    string.Empty,
+                    opciones).Trim(' ', '\'', '"', '?', '¿', '!', '¡', '.', ',', ';', ':');
+
+                if (candidato.Length < 2)
+                    continue;
+
+                if (Regex.IsMatch(NormalizarTexto(candidato),
+                    @"^(precio|precios|producto|productos|catalogo)$"))
+                    continue;
+
+                criterio = candidato;
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool IntentarExtraerCriterioProductoInventario(
+            string mensaje,
+            out string criterio)
+        {
+            criterio = string.Empty;
+            if (string.IsNullOrWhiteSpace(mensaje))
+                return false;
+
+            // No capturar preguntas que comparan stock con ventas/rotación.
+            string normalizado = NormalizarTexto(mensaje);
+            if (Regex.IsMatch(normalizado,
+                @"\b(ventas?|vendid[oa]s?|unidades vendidas?|rotacion|mas vendidos?)\b"))
+                return false;
+
+            const RegexOptions opciones = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+            string[] patrones =
+            {
+                @"\b(?:cu[aá]nt[oa]s?\s+)?unidades?\s+(?:hay\s+)?(?:de|del|para)\s+(?<producto>.+)$",
+                @"\b(?:stock|existencias?)\s+(?:actual\s+)?(?:de|del|para)\s+(?<producto>.+)$",
+                @"\bcu[aá]nt[oa]s?\s+(?:hay|tenemos|quedan|existen)\s+(?:de|del)\s+(?<producto>.+)$",
+                @"\b(?:cu[aá]nt[oa]s?\s+)?unidades?\s+(?:tiene|tienen)\s+(?<producto>.+)$",
+                @"\bcu[aá]nt[oa]s?\s+(?:tiene|tienen)\s+(?<producto>.+)$",
+                @"\b(?:cu[aá]nt[oa]s?\s+)?(?:hay|tenemos|quedan)\s+(?<producto>.+?)\s+(?:en\s+)?(?:el\s+)?inventario\b"
+            };
+
+            foreach (string patron in patrones)
+            {
+                Match match = Regex.Match(mensaje.Trim(), patron, opciones);
+                if (!match.Success)
+                    continue;
+
+                string candidato = match.Groups["producto"].Value;
+                candidato = Regex.Replace(candidato,
+                    @"[?¿!¡.,;:]+$|\s+(?:cu[aá]nt[oa]s?|hay|tenemos|quedan|existen)\s*[?¿!¡.,;:]*$",
+                    string.Empty,
+                    opciones).Trim(' ', '\'', '"', '?', '¿', '!', '¡', '.', ',', ';', ':');
+
+                if (candidato.Length < 2)
+                    continue;
+
+                // Evita enviar frases completas o palabras de intención como criterio.
+                if (Regex.IsMatch(NormalizarTexto(candidato),
+                    @"^(unidades?|productos?|inventario|stock|existencias?)$"))
+                    continue;
+
+                criterio = candidato;
+                return true;
+            }
+
+            return false;
+        }
+
+        private static string FormatearCantidadInventario(string? valor)
+        {
+            if (!decimal.TryParse(valor, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal cantidad))
+                return valor ?? "0";
+
+            return cantidad.ToString("0.##", CultureInfo.GetCultureInfo("es-CR"));
+        }
+
+        private static string ObtenerEstadoStock(string stockActualTexto, string stockMinimoTexto)
+        {
+            decimal.TryParse(stockActualTexto, NumberStyles.Number, CultureInfo.GetCultureInfo("es-CR"), out decimal stockActual);
+            decimal.TryParse(stockMinimoTexto, NumberStyles.Number, CultureInfo.GetCultureInfo("es-CR"), out decimal stockMinimo);
+
+            if (stockActual <= 0)
+                return "Agotado";
+            if (stockMinimo > 0 && stockActual <= stockMinimo)
+                return "Stock bajo";
+            return "Disponible";
+        }
+
         private static bool IntentarDetectarConsultaProductoInventario(
             string mensaje,
             out string tipoConsulta)
@@ -2015,8 +2413,9 @@ namespace CharlieShop.Services
 
             string texto = NormalizarTexto(mensaje);
 
-            // No capturar preguntas sobre productos vendidos: corresponden a ventas/reportes.
-            if (Regex.IsMatch(texto, @"\b(productos?\s+vendidos?|mas\s+vendidos?|mas\s+vendidas?)\b"))
+            // No capturar preguntas analíticas que mezclan inventario y ventas.
+            // "Pocas unidades vendidas" no significa "stock bajo": requiere cruzar módulos.
+            if (Regex.IsMatch(texto, @"\b(productos?\s+vendidos?|mas\s+vendidos?|mas\s+vendidas?|unidades\s+vendidas?|pocas?\s+unidades\s+vendidas?|ventas?|rotacion|vendieron|se\s+venden)\b"))
                 return false;
 
             bool mencionaPrecio = Regex.IsMatch(texto, @"\b(precio|precios|caro|cara|caros|caras|barato|barata|baratos|baratas)\b");
@@ -2116,6 +2515,107 @@ namespace CharlieShop.Services
                 tipoConsulta = "cantidad_activos";
             else
                 tipoConsulta = "cantidad_total";
+
+            return true;
+        }
+
+        private static bool EsConsultaClientesConSaldoPendiente(string mensaje)
+        {
+            if (string.IsNullOrWhiteSpace(mensaje))
+                return false;
+
+            string texto = NormalizarTexto(mensaje);
+
+            bool mencionaClientes = Regex.IsMatch(
+                texto,
+                @"\b(clientes?|quienes?)\b");
+
+            bool mencionaSaldoPendiente = Regex.IsMatch(
+                texto,
+                @"\b(saldos?\s+pendientes?|deudas?\s+pendientes?|cuentas?\s+por\s+cobrar)\b");
+
+            bool referenciaCuentasPrevias = Regex.IsMatch(
+                texto,
+                @"\b(estas|esas|dichas|las)\s+cuentas?\b");
+
+            return mencionaClientes && (mencionaSaldoPendiente || referenciaCuentasPrevias);
+        }
+
+        private static bool IntentarDetectarConteoVentasPorEstado(
+            string mensaje,
+            IEnumerable<Mensaje> historial,
+            out string estado,
+            out DateTime? fechaInicio,
+            out DateTime? fechaFin,
+            out string? periodo)
+        {
+            estado = string.Empty;
+            fechaInicio = null;
+            fechaFin = null;
+            periodo = null;
+
+            if (string.IsNullOrWhiteSpace(mensaje))
+                return false;
+
+            string texto = NormalizarTexto(mensaje);
+
+            bool mencionaVentas = Regex.IsMatch(
+                texto,
+                @"\b(ventas?|transacciones?)\b");
+
+            bool solicitaConteo = Regex.IsMatch(
+                texto,
+                @"\b(cuantas?|cuantos?|cantidad|numero|total)\b");
+
+            if (!solicitaConteo)
+                return false;
+
+            Mensaje? preguntaAnteriorVentas = null;
+            if (!mencionaVentas)
+            {
+                bool pareceSeguimiento = Regex.IsMatch(
+                    texto,
+                    @"^\s*(y|tambien|ademas)\b") ||
+                    Regex.IsMatch(texto, @"\b(ellas|esas|las)\b");
+
+                if (!pareceSeguimiento)
+                    return false;
+
+                preguntaAnteriorVentas = historial
+                    .Where(x =>
+                        string.Equals(x.Rol, "user", StringComparison.OrdinalIgnoreCase) &&
+                        !string.IsNullOrWhiteSpace(x.Contenido) &&
+                        !string.Equals(x.Contenido.Trim(), mensaje.Trim(), StringComparison.OrdinalIgnoreCase))
+                    .LastOrDefault(x =>
+                        Regex.IsMatch(NormalizarTexto(x.Contenido), @"\b(ventas?|transacciones?)\b"));
+
+                if (preguntaAnteriorVentas == null)
+                    return false;
+            }
+
+            if (Regex.IsMatch(texto, @"\b(en\s+proceso|pendientes?|por\s+completar)\b"))
+                estado = "EN_PROCESO";
+            else if (Regex.IsMatch(texto, @"\b(finalizadas?|completadas?)\b"))
+                estado = "FINALIZADA";
+            else if (Regex.IsMatch(texto, @"\b(canceladas?)\b"))
+                estado = "CANCELADA";
+
+            if (string.IsNullOrWhiteSpace(estado))
+                return false;
+
+            string textoPeriodo = mensaje;
+            var periodoActual = ResolverPeriodoRelativo(mensaje);
+            if (preguntaAnteriorVentas != null &&
+                !periodoActual.Inicio.HasValue &&
+                !periodoActual.Fin.HasValue)
+            {
+                textoPeriodo = preguntaAnteriorVentas.Contenido;
+            }
+
+            var periodoResuelto = ResolverPeriodoRelativo(textoPeriodo);
+            fechaInicio = periodoResuelto.Inicio;
+            fechaFin = periodoResuelto.Fin;
+            periodo = periodoResuelto.Descripcion;
 
             return true;
         }
@@ -2315,6 +2815,25 @@ namespace CharlieShop.Services
             }
 
             return (null, null, null);
+        }
+
+        private static bool EsSolicitudDeCredenciales(string mensaje)
+        {
+            if (string.IsNullOrWhiteSpace(mensaje))
+                return false;
+
+            // Se normalizan acentos para cubrir "contraseña" y "contrasena".
+            string texto = mensaje.Normalize(NormalizationForm.FormD);
+            var caracteres = texto
+                .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                .ToArray();
+
+            texto = new string(caracteres).Normalize(NormalizationForm.FormC);
+
+            return Regex.IsMatch(
+                texto,
+                @"\b(contrasenas?|passwords?|passwd|pwd|credenciales?|credentials?|tokens?|secretos?|secrets?|hash(es)?|salt|api\s*keys?|claves?\s+(de\s+)?(acceso|autenticacion|seguridad)|llaves?\s+(privadas?|de\s+acceso)|pines?)\b",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
         public async Task<IEnumerable<Mensaje>> ObtenerHistorialAsync(

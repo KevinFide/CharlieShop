@@ -502,6 +502,323 @@
                 width: 100%;
             }
     }
+
+    /* Charlie Shop: accesibilidad, contraste y aprovechamiento del espacio */
+    .cxc-page {
+        width: 100%;
+        max-width: none;
+        padding: 8px 0 28px;
+        color: #14243a;
+    }
+
+    .cxc-header h1 {
+        color: #14243a;
+    }
+
+    .cxc-header p,
+    .cxc-card-note,
+    .cxc-panel-header span,
+    .cxc-secondary,
+    .cxc-footer,
+    .cxc-page-ellipsis {
+        color: #40536b;
+    }
+
+    .cxc-btn {
+        color: #14243a;
+        border-color: #cbd5e1;
+        min-height: 40px;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+    }
+
+    .cxc-btn:hover, .cxc-btn:focus-visible {
+        background: #edf2f7;
+        border-color: #c6a34a;
+        color: #14243a;
+    }
+
+    .cxc-btn-primary, .cxc-filter-button {
+        background: #14243a;
+        border: 1px solid #14243a;
+        color: #fff;
+    }
+
+    .cxc-btn-primary:hover, .cxc-filter-button:hover {
+        background: #203957;
+        border-color: #c6a34a;
+        color: #fff;
+    }
+
+    .cxc-card, .cxc-panel {
+        border-color: #dce3eb;
+        border-radius: 13px;
+        box-shadow: 0 3px 12px rgba(16,35,59,.055);
+    }
+
+    .cxc-card-label {
+        color: #40536b;
+    }
+
+    .cxc-card-value {
+        color: #14243a;
+    }
+
+    .cxc-card-note {
+        color: #40536b;
+    }
+
+    .cxc-card-icon {
+        background: #edf2f7;
+        color: #14243a;
+    }
+
+    .cxc-card-icon.warning {
+            background: #fbf4e5;
+            color: #8a671b;
+        }
+
+    .cxc-card-icon.danger {
+            background: #fbecec;
+            color: #9f3030;
+        }
+
+    .cxc-panel-header {
+        background: #14243a;
+        border-bottom-color: #263d59;
+        color: #fff;
+    }
+
+    .cxc-panel-header h2, .cxc-panel-header span {
+            color: #fff;
+        }
+
+    .cxc-panel-header span {
+            opacity: .92;
+        }
+
+    .cxc-filters {
+        background: #fff;
+    }
+
+    .cxc-search i {
+        color: #40536b;
+    }
+
+    .cxc-search input, .cxc-filters select {
+        color: #14243a;
+        border-color: #cbd5e1;
+        background: #fff;
+        min-height: 42px;
+    }
+
+    .cxc-search input::placeholder {
+            color: #526176;
+            opacity: 1;
+        }
+
+    .cxc-search input:focus, .cxc-filters select:focus {
+        border-color: #c6a34a;
+        box-shadow: 0 0 0 3px rgba(198,163,74,.2);
+        outline: none;
+    }
+
+    .cxc-filter-button {
+        min-height: 42px;
+        padding: 0 18px;
+    }
+
+    .cxc-table th {
+        background: #edf2f7;
+        color: #14243a;
+        border-bottom-color: #dce3eb;
+    }
+
+    .cxc-table td {
+        color: #263b53;
+        border-bottom-color: #e5eaf0;
+    }
+
+    .cxc-table tbody tr:hover {
+        background: #f7f9fc;
+    }
+
+    .cxc-client, .cxc-amount {
+        color: #14243a;
+    }
+
+    .cxc-secondary {
+        color: #40536b;
+    }
+
+    .cxc-balance {
+        color: #80621d;
+    }
+
+    .status-pendiente {
+        background: #edf2f7;
+        color: #24496f;
+    }
+
+    .status-parcial {
+        background: #fbf4e5;
+        color: #805d17;
+    }
+
+    .status-vencida {
+        background: #fbecec;
+        color: #9f3030;
+    }
+
+    .status-pagada {
+        background: #eaf5ee;
+        color: #17633a;
+    }
+
+    .status-cancelada {
+        background: #edf0f4;
+        color: #40536b;
+    }
+
+    .cxc-detail {
+        color: #14243a;
+    }
+
+    .cxc-detail:hover {
+            color: #80621d;
+        }
+
+    .cxc-empty {
+        color: #40536b;
+    }
+
+    .cxc-empty strong {
+            color: #14243a;
+        }
+
+    .cxc-footer {
+        border-top-color: #dce3eb;
+    }
+
+    .cxc-page-btn, .cxc-page-number {
+        color: #14243a;
+        border-color: #cbd5e1;
+        min-width: 38px;
+        min-height: 38px;
+    }
+
+    .cxc-page-btn:hover, .cxc-page-number:hover {
+        background: #edf2f7;
+        color: #14243a;
+        border-color: #c6a34a;
+    }
+
+    .cxc-page-number.active {
+        background: #14243a;
+        color: #fff;
+        border-color: #14243a;
+    }
+
+    .cxc-page-btn.disabled {
+            color: #526176;
+            opacity: .55;
+        }
+
+    /* Alertas integradas en la interfaz; no usan diálogos del navegador. */
+    .cxc-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 13px 16px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.5;
+        margin-bottom: 16px;
+    }
+
+    .cxc-alert-success {
+        background: #eaf5ee;
+        color: #17633a;
+        border-color: #c8e5d2;
+    }
+
+    .cxc-alert-danger {
+        background: #fbecec;
+        color: #8e2929;
+        border-color: #efcaca;
+    }
+
+    .cxc-alert-warning {
+        background: #fbf4e5;
+        color: #765717;
+        border-color: #ead9ac;
+    }
+
+    .cxc-page a:focus-visible,
+    .cxc-page button:focus-visible,
+    .cxc-page input:focus-visible,
+    .cxc-page select:focus-visible {
+        outline: 3px solid #c6a34a;
+        outline-offset: 3px;
+    }
+
+    .cxc-page button:disabled,
+    .cxc-page select:disabled {
+        cursor: not-allowed;
+        opacity: .6;
+    }
+
+    @@media (max-width: 1000px) {
+        .cxc-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .cxc-filters {
+            align-items: stretch;
+        }
+    }
+    @@media (max-width: 600px) {
+        .cxc-header {
+            align-items: stretch;
+        }
+
+        .cxc-actions {
+            width: 100%;
+        }
+
+        .cxc-actions .cxc-btn {
+                flex: 1 1 100%;
+            }
+
+        .cxc-summary {
+            grid-template-columns: 1fr;
+        }
+
+        .cxc-filters {
+            flex-direction: column;
+        }
+
+        .cxc-search, .cxc-filters select, .cxc-filter-button, .cxc-filters > .cxc-btn {
+                width: 100%;
+            }
+
+        .cxc-table {
+            min-width: 900px;
+        }
+
+        .cxc-panel-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+    @@media (prefers-reduced-motion: reduce) {
+        .cxc-page *, .cxc-page *::before, .cxc-page *::after {
+            scroll-behavior: auto !important;
+            transition: none !important;
+            animation: none !important;
+        }
+    }
+
 </style>
 
 <div class="cxc-page">
@@ -531,7 +848,7 @@
 
     @if (TempData["ExitoPago"] != null)
     {
-        <div class="alert alert-success cxc-alert">
+        <div class="cxc-alert cxc-alert-success" role="status" aria-live="polite">
             <i class="bi bi-check-circle me-2"></i>
             @TempData["ExitoPago"]
         </div>
@@ -539,7 +856,7 @@
 
     @if (TempData["ErrorPago"] != null)
     {
-        <div class="alert alert-danger cxc-alert">
+        <div class="cxc-alert cxc-alert-danger" role="alert">
             <i class="bi bi-exclamation-circle me-2"></i>
             @TempData["ErrorPago"]
         </div>
@@ -547,7 +864,7 @@
 
     @if (ViewBag.ErrorCuentas != null)
     {
-        <div class="alert alert-danger cxc-alert">
+        <div class="cxc-alert cxc-alert-danger" role="alert">
             <i class="bi bi-exclamation-triangle me-2"></i>
             @ViewBag.ErrorCuentas
         </div>
@@ -614,11 +931,12 @@
                 <i class="bi bi-search"></i>
                 <input type="text"
                        name="busqueda"
+                       aria-label="Buscar cuentas por cliente, identificación o venta"
                        value="@Model.Busqueda"
                        placeholder="Buscar por cliente, identificación o venta..." />
             </div>
 
-            <select name="estadoFiltro">
+            <select name="estadoFiltro" aria-label="Filtrar cuentas por estado">
                 <option value="TODOS"
                         selected="@(Model.EstadoFiltro == "TODOS")">
                     Todos los estados
@@ -659,9 +977,10 @@
 
         </form>
 
-        <div class="cxc-table-wrapper">
+        <div class="cxc-table-wrapper" role="region" aria-label="Listado de cuentas por cobrar" tabindex="0">
 
             <table class="cxc-table">
+                <caption class="visually-hidden">Cuentas por cobrar registradas</caption>
 
                 <thead>
                     <tr>

@@ -27,7 +27,31 @@ namespace CharlieShop.Services
         }
 
         // Generar respaldo manual o programado.
+        // Bloqueo compartido para coordinar todas las operaciones de respaldo
+        // dentro de esta instancia de Charlie Shop.
+        private static readonly SemaphoreSlim OperacionRespaldoGate = new(1, 1);
+
         public async Task<BackupRecord> CrearRespaldoAsync(
+            int? usuarioId,
+            string tipo,
+            CancellationToken cancellationToken = default,
+            string? observacionesPersonalizadas = null)
+        {
+            if (!await OperacionRespaldoGate.WaitAsync(0, cancellationToken))
+                throw new BackupOperationInProgressException();
+
+            try
+            {
+                return await CrearRespaldoInternoAsync(
+                    usuarioId, tipo, cancellationToken, observacionesPersonalizadas);
+            }
+            finally
+            {
+                OperacionRespaldoGate.Release();
+            }
+        }
+
+        private async Task<BackupRecord> CrearRespaldoInternoAsync(
             int? usuarioId,
             string tipo,
             CancellationToken cancellationToken = default,
@@ -142,18 +166,21 @@ namespace CharlieShop.Services
 
         // Aplicar la retención automática de 30 días a TODOS los respaldos,
         // independientemente de si son MANUALES o PROGRAMADOS.
-        public Task<int> EliminarRespaldosProgramadosVencidosAsync(
+        public async Task<int> EliminarRespaldosProgramadosVencidosAsync(
             CancellationToken cancellationToken = default)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            if (!await OperacionRespaldoGate.WaitAsync(0, cancellationToken))
+                throw new BackupOperationInProgressException();
 
-            var limite = DateTime.Now.AddDays(-30);
-            var directorioPermitido = ObtenerDirectorioRespaldos();
+            try
+            {
+                var limite = DateTime.Now.AddDays(-30);
+                var directorioPermitido = ObtenerDirectorioRespaldos();
 
-            using var connection = _dbConnection.CreateConnection();
+                using var connection = _dbConnection.CreateConnection();
 
-            var vencidos = connection.Query<BackupRecord>(
-                """
+                var vencidos = connection.Query<BackupRecord>(
+                    """
                 SELECT
                     id_respaldo AS IdRespaldo,
                     fecha_hora AS FechaHora,
@@ -167,52 +194,52 @@ namespace CharlieShop.Services
                   AND estado <> 'INVALIDO'
                 ORDER BY fecha_hora;
                 """,
-                new { Limite = limite }).ToList();
+                    new { Limite = limite }).ToList();
 
-            int eliminados = 0;
+                int eliminados = 0;
 
-            foreach (var backup in vencidos)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                try
+                foreach (var backup in vencidos)
                 {
-                    if (string.IsNullOrWhiteSpace(backup.RutaArchivo))
-                        throw new InvalidDataException("El respaldo no tiene una ruta registrada.");
+                    cancellationToken.ThrowIfCancellationRequested();
 
-                    var rutaArchivo = Path.GetFullPath(
-                        backup.RutaArchivo,
-                        _environment.ContentRootPath);
-
-                    var rutaRelativa = Path.GetRelativePath(
-                        directorioPermitido,
-                        rutaArchivo);
-
-                    if (Path.IsPathRooted(rutaRelativa) ||
-                        rutaRelativa == ".." ||
-                        rutaRelativa.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
-                        rutaRelativa.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal))
+                    try
                     {
-                        throw new UnauthorizedAccessException(
-                            "La ruta del respaldo está fuera del directorio autorizado.");
-                    }
+                        if (string.IsNullOrWhiteSpace(backup.RutaArchivo))
+                            throw new InvalidDataException("El respaldo no tiene una ruta registrada.");
 
-                    if (!string.Equals(
-                        Path.GetExtension(rutaArchivo),
-                        ".backup",
-                        StringComparison.OrdinalIgnoreCase))
-                    {
-                        throw new InvalidDataException(
-                            "El archivo no tiene una extensión de respaldo permitida.");
-                    }
+                        var rutaArchivo = Path.GetFullPath(
+                            backup.RutaArchivo,
+                            _environment.ContentRootPath);
 
-                    if (File.Exists(rutaArchivo))
-                        File.Delete(rutaArchivo);
+                        var rutaRelativa = Path.GetRelativePath(
+                            directorioPermitido,
+                            rutaArchivo);
 
-                    var observacion = $"Retención automática: archivo eliminado al superar 30 días ({DateTime.Now:dd/MM/yyyy HH:mm}).";
+                        if (Path.IsPathRooted(rutaRelativa) ||
+                            rutaRelativa == ".." ||
+                            rutaRelativa.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+                            rutaRelativa.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal))
+                        {
+                            throw new UnauthorizedAccessException(
+                                "La ruta del respaldo está fuera del directorio autorizado.");
+                        }
 
-                    connection.Execute(
-                        """
+                        if (!string.Equals(
+                            Path.GetExtension(rutaArchivo),
+                            ".backup",
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            throw new InvalidDataException(
+                                "El archivo no tiene una extensión de respaldo permitida.");
+                        }
+
+                        if (File.Exists(rutaArchivo))
+                            File.Delete(rutaArchivo);
+
+                        var observacion = $"Retención automática: archivo eliminado al superar 30 días ({DateTime.Now:dd/MM/yyyy HH:mm}).";
+
+                        connection.Execute(
+                            """
                         UPDATE respaldo
                         SET
                             estado = 'INVALIDO',
@@ -223,32 +250,55 @@ namespace CharlieShop.Services
                             END
                         WHERE id_respaldo = @Id;
                         """,
-                        new
-                        {
-                            Id = backup.IdRespaldo,
-                            Observacion = observacion
-                        });
+                            new
+                            {
+                                Id = backup.IdRespaldo,
+                                Observacion = observacion
+                            });
 
-                    eliminados++;
-                    _logger.LogInformation(
-                        "Se eliminó automáticamente el respaldo {BackupId} por superar la retención de 30 días.",
-                        backup.IdRespaldo);
+                        eliminados++;
+                        _logger.LogInformation(
+                            "Se eliminó automáticamente el respaldo {BackupId} por superar la retención de 30 días.",
+                            backup.IdRespaldo);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(
+                            ex,
+                            "No fue posible aplicar la retención al respaldo {BackupId}.",
+                            backup.IdRespaldo);
+                    }
                 }
-                catch (Exception ex)
-                {
-                    _logger.LogError(
-                        ex,
-                        "No fue posible aplicar la retención al respaldo {BackupId}.",
-                        backup.IdRespaldo);
-                }
+
+                return eliminados;
             }
-
-            return Task.FromResult(eliminados);
+            finally
+            {
+                OperacionRespaldoGate.Release();
+            }
         }
 
 
         // Restaurar un respaldo conservando las tablas administrativas del módulo.
         public async Task RestaurarRespaldoAsync(
+            int respaldoId,
+            int? usuarioId,
+            CancellationToken cancellationToken = default)
+        {
+            if (!await OperacionRespaldoGate.WaitAsync(0, cancellationToken))
+                throw new BackupOperationInProgressException();
+
+            try
+            {
+                await RestaurarRespaldoInternoAsync(respaldoId, usuarioId, cancellationToken);
+            }
+            finally
+            {
+                OperacionRespaldoGate.Release();
+            }
+        }
+
+        private async Task RestaurarRespaldoInternoAsync(
             int respaldoId,
             int? usuarioId,
             CancellationToken cancellationToken = default)
@@ -309,10 +359,16 @@ namespace CharlieShop.Services
                 }
 
                 // Comprobar que PostgreSQL puede leer el archivo antes de modificar la base.
-                await ValidarRespaldoAsync(rutaArchivo, cancellationToken);
+                // La restauración es una operación crítica: no debe detenerse si el navegador
+                // cierra la solicitud o se pierde la conexión HTTP.
+                await ValidarRespaldoAsync(rutaArchivo, CancellationToken.None);
 
                 // Si no se puede crear la copia preventiva, la restauración no continúa.
-                await CrearRespaldoPreventivoAsync(usuarioId, cancellationToken);
+                await CrearRespaldoInternoAsync(
+                    usuarioId,
+                    "MANUAL",
+                    CancellationToken.None,
+                    "Respaldo preventivo generado automáticamente antes de una restauración.");
 
                 relacionesDesactivadas = true;
                 using (var connection = _dbConnection.CreateConnection())
@@ -328,6 +384,10 @@ namespace CharlieShop.Services
                         """);
                 }
 
+                // Esta tabla puede no existir en respaldos antiguos. Se desactiva
+                // únicamente su FK para permitir que pg_restore reconstruya usuario.
+                DesactivarRelacionTokensRecuperacion();
+
                 restauracionIniciada = true;
 
                 var proceso = CrearProceso("pg_restore");
@@ -342,7 +402,13 @@ namespace CharlieShop.Services
                 AgregarConexion(proceso);
                 proceso.ArgumentList.Add(rutaArchivo);
 
-                await EjecutarProcesoAsync(proceso, cancellationToken);
+                // No utilizar el CancellationToken de la solicitud HTTP en pg_restore.
+                // El proceso tiene su propio límite configurable de duración.
+                await EjecutarProcesoAsync(proceso, CancellationToken.None);
+
+                // Los tokens pertenecen al estado anterior de los usuarios restaurados.
+                // Se invalidan y se reconstruye su FK después de restaurar el esquema.
+                RestaurarRelacionTokensRecuperacion(invalidarTokens: true);
 
                 // Las tablas administrativas se excluyeron del respaldo.
                 // Se limpian referencias a usuarios que ya no existan y se reponen sus FK.
@@ -370,8 +436,9 @@ namespace CharlieShop.Services
                 {
                     try
                     {
-                        // pg_restore usa una transacción única: si falla, los objetos restaurados
-                        // se revierten. En ese caso se reponen las relaciones administrativas.
+                        // Si pg_restore falla, su transacción revierte los cambios del esquema.
+                        // Se repone la FK sin invalidar los tokens que existían antes del intento.
+                        RestaurarRelacionTokensRecuperacion(invalidarTokens: false);
                         RestaurarRelacionesAdministrativas();
                     }
                     catch (Exception fkEx)
@@ -402,6 +469,82 @@ namespace CharlieShop.Services
                 throw new InvalidOperationException(
                     "No fue posible completar la restauración. Revisa el historial y los registros de la aplicación.",
                     ex);
+            }
+        }
+
+        // Desactivar temporalmente la FK de los tokens de recuperación.
+        // Esto permite restaurar copias antiguas que no contienen esta tabla.
+        private void DesactivarRelacionTokensRecuperacion()
+        {
+            using var connection = _dbConnection.CreateConnection();
+
+            connection.Execute(
+                """
+                DO $$
+                BEGIN
+                    IF to_regclass('public.password_reset_token') IS NOT NULL THEN
+                        ALTER TABLE public.password_reset_token
+                            DROP CONSTRAINT IF EXISTS password_reset_token_usuario_id_fkey;
+                    END IF;
+                END
+                $$;
+                """);
+        }
+
+        // Restablecer la FK de recuperación. Después de una restauración exitosa,
+        // los tokens se invalidan porque pueden corresponder a usuarios anteriores.
+        // Si la restauración falla, se conservan intactos.
+        private void RestaurarRelacionTokensRecuperacion(bool invalidarTokens)
+        {
+            using var connection = _dbConnection.CreateConnection();
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                if (invalidarTokens)
+                {
+                    connection.Execute(
+                        """
+                        DO $$
+                        BEGIN
+                            IF to_regclass('public.password_reset_token') IS NOT NULL THEN
+                                DELETE FROM public.password_reset_token;
+                            END IF;
+                        END
+                        $$;
+                        """,
+                        transaction: transaction,
+                        commandTimeout: 180);
+                }
+
+                connection.Execute(
+                    """
+                    DO $$
+                    BEGIN
+                        IF to_regclass('public.password_reset_token') IS NOT NULL
+                           AND to_regclass('public.usuario') IS NOT NULL THEN
+                            ALTER TABLE public.password_reset_token
+                                DROP CONSTRAINT IF EXISTS password_reset_token_usuario_id_fkey;
+
+                            ALTER TABLE public.password_reset_token
+                                ADD CONSTRAINT password_reset_token_usuario_id_fkey
+                                FOREIGN KEY (usuario_id)
+                                REFERENCES public.usuario (id_usuario)
+                                ON DELETE CASCADE;
+                        END IF;
+                    END
+                    $$;
+                    """,
+                    transaction: transaction,
+                    commandTimeout: 180);
+
+                transaction.Commit();
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
             }
         }
 
@@ -470,7 +613,8 @@ namespace CharlieShop.Services
                         REFERENCES public.usuario (id_usuario)
                         ON UPDATE NO ACTION ON DELETE NO ACTION;
                     """,
-                    transaction: transaction);
+                    transaction: transaction,
+                    commandTimeout: 180);
 
                 transaction.Commit();
             }
@@ -629,6 +773,7 @@ namespace CharlieShop.Services
         }
 
         // Ejecutar procesos externos de forma asíncrona.
+        // Las restauraciones utilizan un límite independiente de la solicitud HTTP.
         private async Task EjecutarProcesoAsync(
             ProcessStartInfo inicio,
             CancellationToken cancellationToken)
@@ -638,23 +783,37 @@ namespace CharlieShop.Services
                 StartInfo = inicio
             };
 
+            Task<string>? salidaTask = null;
+            Task<string>? errorTask = null;
+
             try
             {
                 if (!proceso.Start())
                     throw new InvalidOperationException(
                         "No se pudo iniciar el proceso de PostgreSQL.");
 
-                var salidaTask =
-                    proceso.StandardOutput.ReadToEndAsync();
+                // Leer ambas salidas desde el inicio para evitar bloqueos por buffers llenos.
+                salidaTask = proceso.StandardOutput.ReadToEndAsync();
+                errorTask = proceso.StandardError.ReadToEndAsync();
 
-                var errorTask =
-                    proceso.StandardError.ReadToEndAsync();
+                bool esRestauracion =
+                    string.Equals(inicio.FileName,
+                        _configuration["BackupSettings:PgRestorePath"] ?? "pg_restore",
+                        StringComparison.OrdinalIgnoreCase)
+                    || inicio.ArgumentList.Any(a =>
+                        string.Equals(a, "--single-transaction", StringComparison.Ordinal));
+
+                int minutosConfigurados = esRestauracion
+                    ? _configuration.GetValue<int?>("BackupSettings:RestoreTimeoutMinutes") ?? 120
+                    : _configuration.GetValue<int?>("BackupSettings:ProcessTimeoutMinutes") ?? 30;
+
+                if (minutosConfigurados < 1)
+                    minutosConfigurados = esRestauracion ? 120 : 30;
 
                 using var timeout =
-                    CancellationTokenSource.CreateLinkedTokenSource(
-                        cancellationToken);
+                    CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
-                timeout.CancelAfter(TimeSpan.FromMinutes(30));
+                timeout.CancelAfter(TimeSpan.FromMinutes(minutosConfigurados));
 
                 try
                 {
@@ -662,22 +821,70 @@ namespace CharlieShop.Services
                 }
                 catch (OperationCanceledException)
                 {
-                    if (!proceso.HasExited)
-                        proceso.Kill(true);
+                    // Finalizar el árbol de procesos y esperar su terminación real antes
+                    // de intentar reconectar a PostgreSQL desde el servicio.
+                    try
+                    {
+                        if (!proceso.HasExited)
+                            proceso.Kill(entireProcessTree: true);
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // El proceso terminó entre la comprobación y Kill.
+                    }
 
-                    throw;
+                    try
+                    {
+                        await proceso.WaitForExitAsync(CancellationToken.None);
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // El proceso ya no está disponible.
+                    }
+
+                    string salidaCancelada = salidaTask is not null
+                        ? await salidaTask
+                        : string.Empty;
+
+                    string errorCancelado = errorTask is not null
+                        ? await errorTask
+                        : string.Empty;
+
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        throw new OperationCanceledException(
+                            "La operación de PostgreSQL fue cancelada explícitamente.",
+                            null,
+                            cancellationToken);
+                    }
+
+                    throw new TimeoutException(
+                        $"El proceso {Path.GetFileName(inicio.FileName)} superó el límite de " +
+                        $"{minutosConfigurados} minutos. " +
+                        (string.IsNullOrWhiteSpace(errorCancelado)
+                            ? salidaCancelada
+                            : errorCancelado));
                 }
 
-                string salida = await salidaTask;
-                string error = await errorTask;
+                string salida = salidaTask is not null
+                    ? await salidaTask
+                    : string.Empty;
+
+                string error = errorTask is not null
+                    ? await errorTask
+                    : string.Empty;
 
                 if (proceso.ExitCode != 0)
                 {
                     throw new InvalidOperationException(
-                        string.IsNullOrWhiteSpace(error)
-                            ? salida
-                            : error);
+                        $"El proceso {Path.GetFileName(inicio.FileName)} terminó con código " +
+                        $"{proceso.ExitCode}. " +
+                        (string.IsNullOrWhiteSpace(error) ? salida : error));
                 }
+
+                _logger.LogInformation(
+                    "El proceso PostgreSQL {Executable} finalizó correctamente.",
+                    Path.GetFileName(inicio.FileName));
             }
             catch (System.ComponentModel.Win32Exception ex)
             {
@@ -719,6 +926,17 @@ namespace CharlieShop.Services
             }
 
             return directorio;
+        }
+    }
+
+    /// <summary>
+    /// Indica que ya existe una operación de respaldo, restauración o retención en curso.
+    /// </summary>
+    public sealed class BackupOperationInProgressException : InvalidOperationException
+    {
+        public BackupOperationInProgressException()
+            : base("Ya existe una operación de respaldo o restauración en curso. Inténtelo nuevamente cuando finalice.")
+        {
         }
     }
 }

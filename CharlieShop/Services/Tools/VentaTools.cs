@@ -103,6 +103,49 @@ namespace CharlieShop.Services.Tools
             };
         }
 
+        // Cuenta ventas por estado sin traer todos los registros.
+        public async Task<int> ContarVentasPorEstadoAsync(
+            string estado,
+            DateTime? fechaInicio = null,
+            DateTime? fechaFin = null)
+        {
+            if (string.IsNullOrWhiteSpace(estado))
+                throw new ArgumentException("Debe indicar un estado de venta.", nameof(estado));
+
+            if (fechaInicio.HasValue && fechaFin.HasValue &&
+                fechaInicio.Value.Date > fechaFin.Value.Date)
+            {
+                throw new ArgumentException(
+                    "La fecha inicial no puede ser posterior a la fecha final.");
+            }
+
+            string estadoNormalizado = NormalizarEstadoVenta(estado)
+                ?? throw new ArgumentException("El estado de venta no es válido.", nameof(estado));
+
+            using var connection = _dbConnection.CreateConnection();
+
+            const string sql = """
+                SELECT COUNT(*)::int
+                FROM venta
+                WHERE UPPER(COALESCE(estado, '')) = @Estado
+                  AND fecha >= COALESCE(
+                      CAST(@FechaInicio AS timestamp),
+                      '-infinity'::timestamp
+                  )
+                  AND fecha < COALESCE(
+                      CAST(@FechaFinExclusiva AS timestamp),
+                      'infinity'::timestamp
+                  );
+                """;
+
+            return await connection.QuerySingleAsync<int>(sql, new
+            {
+                Estado = estadoNormalizado,
+                FechaInicio = fechaInicio?.Date,
+                FechaFinExclusiva = fechaFin?.Date.AddDays(1)
+            });
+        }
+
         // Consultar una venta específica por su ID.
         public async Task<object?> ObtenerVentaPorIdAsync(int idVenta)
         {

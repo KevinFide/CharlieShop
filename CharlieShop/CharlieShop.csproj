@@ -5,7 +5,8 @@
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<RootNamespace>CharlieShop</RootNamespace>
-	</PropertyGroup>
+	  <UserSecretsId>b6cec662-ddb8-4178-9f91-53750c2d9a11</UserSecretsId>
+  </PropertyGroup>
 
 	<ItemGroup>
 		<PackageReference Include="Dapper" Version="2.1.89" />

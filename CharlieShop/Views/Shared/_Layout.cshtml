@@ -44,12 +44,6 @@
           href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
 
 
-    <!-- Estilos principales -->
-
-    <link rel="stylesheet"
-          href="~/css/homepage.css"
-          asp-append-version="true" />
-
     <link rel="stylesheet" href="~/css/charlie-chat.css" asp-append-version="true" />
 
 
@@ -60,8 +54,8 @@
     <style>
 
         /* =========================================================
-                                                       USER MENU
-                                                       ========================================================= */
+                                                               USER MENU
+                                                               ========================================================= */
 
         .user-menu {
             position: relative;
@@ -105,8 +99,8 @@
 
 
             /* =========================================================
-                                                       DROPDOWN
-                                                       ========================================================= */
+                                                               DROPDOWN
+                                                               ========================================================= */
 
             .user-menu .user-dropdown {
                 position: absolute;
@@ -134,8 +128,8 @@
 
 
         /* =========================================================
-                                                       INFORMACIÓN DEL USUARIO
-                                                       ========================================================= */
+                                                               INFORMACIÓN DEL USUARIO
+                                                               ========================================================= */
 
         .user-dropdown-header {
             display: flex;
@@ -176,8 +170,8 @@
 
 
         /* =========================================================
-                                                       DIVISOR
-                                                       ========================================================= */
+                                                               DIVISOR
+                                                               ========================================================= */
 
         .user-dropdown-divider {
             height: 1px;
@@ -187,8 +181,8 @@
 
 
         /* =========================================================
-                                                       OPCIONES
-                                                       ========================================================= */
+                                                               OPCIONES
+                                                               ========================================================= */
 
         .user-dropdown-item {
             width: 100%;
@@ -236,8 +230,8 @@
 
 
         /* =========================================================
-                                                       LOGOUT
-                                                       ========================================================= */
+                                                               LOGOUT
+                                                               ========================================================= */
 
         .user-dropdown .logout-item {
             color: #c62828;
@@ -268,8 +262,8 @@
 
 
         /* =========================================================
-                                           CENTRO DE NOTIFICACIONES
-                                        ========================================================= */
+                                                   CENTRO DE NOTIFICACIONES
+                                                ========================================================= */
         .notification-menu {
             position: relative;
             display: flex;
@@ -509,8 +503,1270 @@
             }
         }
 
-    </style>
+        /* Estilos principales integrados para evitar dependencia de homepage.css */
+        :root {
+            --primary: #c99a32;
+            --primary-dark: #a8791f;
+            --primary-light: #f8f1e2;
+            --black: #101e30;
+            --black-soft: #1a2b40;
+            --text: #1f2937;
+            --secondary: #667085;
+            --muted: #98a2b3;
+            --border: #e5e7eb;
+            --background: #f4f5f7;
+            --white: #ffffff;
+            --success: #23845e;
+            --purple: #7b6a9f;
+            --orange: #c48625;
+        }
 
+
+        /* =====================================================
+           GENERAL
+           ===================================================== */
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+        }
+
+        body {
+            font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+
+        /* =====================================================
+           APP
+           ===================================================== */
+
+        .app-shell {
+            min-height: 100vh;
+        }
+
+
+        /* =====================================================
+           SIDEBAR
+           ===================================================== */
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 248px;
+            display: flex;
+            flex-direction: column;
+            background: var(--black);
+            border-right: 1px solid #26384e;
+            z-index: 100;
+        }
+
+
+        /* =====================================================
+           SIDEBAR BRAND
+           ===================================================== */
+
+        .sidebar-brand {
+            height: 82px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 0 22px;
+            border-bottom: 1px solid #26384e;
+        }
+
+
+        /* =====================================================
+           LOGO
+           ===================================================== */
+
+        .brand-logo {
+            width: 37px !important;
+            height: 37px !important;
+            min-width: 37px;
+            min-height: 37px;
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            background: var(--white);
+            border: 1px solid #dedede;
+            color: var(--black);
+            font-size: 19px;
+            font-weight: 700;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, .25);
+        }
+
+
+            /* Imagen del logo */
+
+            .brand-logo img {
+                display: block !important;
+                width: 29px !important;
+                height: 29px !important;
+                min-width: 0 !important;
+                min-height: 0 !important;
+                max-width: 29px !important;
+                max-height: 29px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                object-fit: contain !important;
+                position: static !important;
+                transform: none !important;
+            }
+
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+            .brand-text strong {
+                color: white;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+            .brand-text span {
+                margin-top: 2px;
+                color: #969696;
+                font-size: 8.5px;
+            }
+
+
+        /* =====================================================
+           SIDEBAR TITLE
+           ===================================================== */
+
+        .sidebar-title {
+            padding: 26px 23px 10px;
+            color: #777777;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+        }
+
+
+        /* =====================================================
+           SIDEBAR MENU
+           ===================================================== */
+
+        .sidebar-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            padding: 0 12px;
+        }
+
+        .menu-item {
+            min-height: 43px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            border-radius: 8px;
+            color: #b7b7b7;
+            font-size: 13px;
+            font-weight: 500;
+            transition: .18s ease;
+        }
+
+            .menu-item i:first-child {
+                width: 20px;
+                text-align: center;
+                font-size: 16px;
+            }
+
+            .menu-item:hover {
+                background: #1a2b40;
+                color: white;
+            }
+
+            .menu-item.active {
+                background: #1a2b40;
+                color: white;
+                font-weight: 600;
+                box-shadow: inset 3px 0 0 var(--primary);
+            }
+
+        .ai-badge {
+            margin-left: auto;
+            padding: 2px 6px;
+            border-radius: 10px;
+            background: var(--primary);
+            color: white;
+            font-size: 8px;
+            font-weight: 700;
+        }
+
+
+        /* =====================================================
+           SIDEBAR BOTTOM
+           ===================================================== */
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding: 0 12px 17px;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            margin: 0 5px 10px;
+            background: #26384e;
+        }
+
+        .logout:hover {
+            color: #ff8585;
+            background: #2b2020;
+        }
+
+
+        /* =====================================================
+           MAIN
+           ===================================================== */
+
+        .main-content {
+            margin-left: 248px;
+            min-height: 100vh;
+        }
+
+
+        /* =====================================================
+           TOPBAR
+           ===================================================== */
+
+        .topbar {
+            height: 68px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            background: rgba(255, 255, 255, .98);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0;
+            color: var(--secondary);
+            font-size: 13px;
+        }
+
+            .breadcrumb span {
+                color: #a0a6af;
+            }
+
+            .breadcrumb i {
+                color: #b7bcc4;
+                font-size: 9px;
+            }
+
+            .breadcrumb strong {
+                color: var(--text);
+                font-weight: 600;
+            }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .notification-button {
+            width: 38px;
+            height: 38px;
+            position: relative;
+            border: none;
+            border-radius: 9px;
+            background: transparent;
+            color: #616b79;
+            font-size: 17px;
+        }
+
+            .notification-button:hover {
+                background: #f3f4f6;
+            }
+
+            .notification-button span {
+                width: 7px;
+                height: 7px;
+                position: absolute;
+                top: 8px;
+                right: 8px;
+                border-radius: 50%;
+                background: var(--primary);
+                border: 2px solid white;
+            }
+
+        .topbar-line {
+            width: 1px;
+            height: 28px;
+            background: var(--border);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #eeeeee;
+            color: #333333;
+        }
+
+        .user-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+            .user-details strong {
+                color: #242424;
+                font-size: 12px;
+            }
+
+            .user-details span {
+                margin-top: 2px;
+                color: var(--muted);
+                font-size: 10px;
+            }
+
+        .user-profile > i {
+            color: #9aa1ab;
+            font-size: 9px;
+        }
+
+
+        /* =====================================================
+           CONTENT
+           ===================================================== */
+
+        .home-content {
+            max-width: 1500px;
+            margin: auto;
+            padding: 35px 35px 25px;
+        }
+
+
+        /* =====================================================
+           HERO
+           ===================================================== */
+
+        .hero {
+            min-height: 390px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            padding: 50px 58px;
+            border-radius: 16px;
+            background: linear-gradient(120deg, #ffffff 0%, #fbfaf7 58%, #f5eedf 100%);
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 30px rgba(15, 23, 42, .045);
+        }
+
+        .hero-content {
+            width: 55%;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-label {
+            color: var(--primary);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        .hero h1 {
+            margin: 14px 0 0;
+            font-size: 43px;
+            line-height: 1.12;
+            letter-spacing: -1.5px;
+            font-weight: 700;
+            color: #171717;
+        }
+
+            .hero h1 span {
+                color: var(--primary);
+            }
+
+        .hero p {
+            max-width: 530px;
+            margin: 18px 0 0;
+            color: var(--secondary);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 27px;
+        }
+
+        .primary-button,
+        .secondary-button {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 17px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            transition: .18s ease;
+        }
+
+        .primary-button {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, .16);
+        }
+
+            .primary-button:hover {
+                background: #26384e;
+                color: white;
+                transform: translateY(-1px);
+            }
+
+        .secondary-button {
+            color: var(--black);
+            border: 1px solid #d9dde3;
+            background: white;
+        }
+
+            .secondary-button:hover {
+                background: #f5f6f7;
+                border-color: #cbd0d7;
+            }
+
+
+        /* =====================================================
+           HERO VISUAL
+           ===================================================== */
+
+        .hero-visual {
+            width: 45%;
+            height: 100%;
+            position: absolute;
+            right: 0;
+            top: 0;
+        }
+
+        .hero-circle {
+            position: absolute;
+            border-radius: 50%;
+        }
+
+        .circle-one {
+            width: 390px;
+            height: 390px;
+            right: -100px;
+            top: -80px;
+            background: rgba(21, 87, 166, .045);
+        }
+
+        .circle-two {
+            width: 270px;
+            height: 270px;
+            right: 70px;
+            top: 55px;
+            border: 1px solid rgba(21, 87, 166, .10);
+        }
+
+
+        /* =====================================================
+           DASHBOARD PREVIEW
+           ===================================================== */
+
+        .dashboard-preview {
+            width: 300px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-35%, -50%) rotate(-3deg);
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, .13);
+            overflow: hidden;
+            border: 1px solid #e2e5e9;
+        }
+
+        .preview-top {
+            height: 35px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 13px;
+            background: #f5f5f5;
+            color: #707780;
+            font-size: 9px;
+            border-bottom: 1px solid #e9eaec;
+        }
+
+        .preview-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+            .preview-dots span {
+                width: 5px;
+                height: 5px;
+                border-radius: 50%;
+                background: #c8cdd3;
+            }
+
+        .preview-content {
+            padding: 20px;
+        }
+
+        .preview-title {
+            color: #7c838c;
+            font-size: 9px;
+        }
+
+        .preview-number {
+            margin-top: 4px;
+            font-size: 23px;
+            font-weight: 700;
+            color: #171717;
+        }
+
+        .preview-label {
+            color: #9aa1aa;
+            font-size: 8px;
+        }
+
+        .preview-bars {
+            height: 95px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            margin-top: 20px;
+            border-bottom: 1px solid #edf0f4;
+        }
+
+            .preview-bars span {
+                width: 20px;
+                border-radius: 4px 4px 0 0;
+                background: #d8dee5;
+            }
+
+                .preview-bars span:last-child {
+                    background: var(--primary);
+                }
+
+
+        /* =====================================================
+           SECTIONS
+           ===================================================== */
+
+        .section {
+            margin-top: 42px;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            margin-bottom: 17px;
+        }
+
+            .section-heading span {
+                color: var(--primary);
+                font-size: 8px;
+                font-weight: 700;
+                letter-spacing: 1.3px;
+            }
+
+            .section-heading h2 {
+                margin: 4px 0 0;
+                font-size: 21px;
+                letter-spacing: -.4px;
+                color: #171717;
+            }
+
+            .section-heading p {
+                margin: 0;
+                color: var(--muted);
+                font-size: 11px;
+            }
+
+
+        /* =====================================================
+           QUICK ACCESS
+           ===================================================== */
+
+        .quick-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        .quick-card {
+            min-height: 104px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 17px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, .035);
+            transition: .18s ease;
+        }
+
+            .quick-card:hover {
+                transform: translateY(-2px);
+                border-color: #cfd4db;
+                box-shadow: 0 9px 25px rgba(15, 23, 42, .07);
+            }
+
+        .quick-icon {
+            width: 37px;
+            height: 37px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            font-size: 16px;
+        }
+
+            .quick-icon.blue {
+                background: #edf5ff;
+                color: var(--primary);
+            }
+
+            .quick-icon.green {
+                background: #eef8f4;
+                color: var(--success);
+            }
+
+            .quick-icon.purple {
+                background: #f2efff;
+                color: var(--purple);
+            }
+
+            .quick-icon.orange {
+                background: #fff5e5;
+                color: var(--orange);
+            }
+
+        .quick-card > div:nth-child(2) {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .quick-card strong {
+            color: #202020;
+            font-size: 11px;
+        }
+
+        .quick-card span {
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 9px;
+        }
+
+        .quick-card > i {
+            color: #a9b0b9;
+            font-size: 11px;
+        }
+
+
+        /* =====================================================
+           MODULES
+           ===================================================== */
+
+        .modules-section {
+            margin-top: 42px;
+        }
+
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        .module-card {
+            min-height: 145px;
+            position: relative;
+            padding: 19px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            transition: .18s ease;
+        }
+
+            .module-card:hover {
+                border-color: #cfd4db;
+                box-shadow: 0 8px 25px rgba(15, 23, 42, .055);
+                transform: translateY(-1px);
+            }
+
+        .module-icon {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 13px;
+            border-radius: 8px;
+            background: #f0f2f4;
+            color: var(--black);
+            font-size: 15px;
+        }
+
+        .module-card h3 {
+            margin: 0;
+            color: #202020;
+            font-size: 13px;
+        }
+
+        .module-card p {
+            max-width: 190px;
+            margin: 6px 0 0;
+            color: var(--secondary);
+            font-size: 9px;
+            line-height: 1.5;
+        }
+
+        .module-arrow {
+            position: absolute;
+            right: 17px;
+            bottom: 17px;
+            color: #a6adb6;
+            font-size: 11px;
+        }
+
+
+        /* =====================================================
+           INFO BANNER
+           ===================================================== */
+
+        .info-banner {
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 42px;
+            padding: 20px 23px;
+            border-radius: 11px;
+            background: linear-gradient(120deg, #171717, #292929);
+            color: white;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, .12);
+        }
+
+        .info-icon {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 11px;
+            background: rgba(255, 255, 255, .10);
+            color: #ffffff;
+            font-size: 18px;
+        }
+
+        .info-banner > div:nth-child(2) {
+            flex: 1;
+        }
+
+        .info-banner span {
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            opacity: .65;
+        }
+
+        .info-banner h3 {
+            margin: 3px 0 0;
+            font-size: 14px;
+        }
+
+        .info-banner p {
+            margin: 4px 0 0;
+            color: rgba(255, 255, 255, .62);
+            font-size: 9px;
+        }
+
+        .info-banner button {
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            border: 1px solid rgba(255, 255, 255, .20);
+            border-radius: 7px;
+            background: rgba(255, 255, 255, .08);
+            color: white;
+            font-size: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .18s ease;
+        }
+
+            .info-banner button:hover {
+                background: rgba(255, 255, 255, .15);
+            }
+
+
+        /* =====================================================
+           FOOTER
+           ===================================================== */
+
+        .home-footer {
+            display: flex;
+            justify-content: space-between;
+            padding: 23px 2px 3px;
+            color: #a0a6af;
+            font-size: 9px;
+        }
+
+
+        /* =====================================================
+           RESPONSIVE
+           ===================================================== */
+
+        @@media (max-width: 1200px) {
+
+            .quick-grid,
+            .module-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .hero-content {
+                width: 65%;
+            }
+
+            .hero-visual {
+                opacity: .35;
+            }
+        }
+
+
+        @@media (max-width: 850px) {
+
+            .sidebar {
+                width: 72px;
+            }
+
+            .brand-text,
+            .sidebar-title,
+            .menu-item span,
+            .ai-badge {
+                display: none;
+            }
+
+            .sidebar-brand {
+                justify-content: center;
+                padding: 0;
+            }
+
+            .menu-item {
+                justify-content: center;
+                padding: 0;
+            }
+
+            .main-content {
+                margin-left: 72px;
+            }
+
+            .home-content {
+                padding: 25px 20px;
+            }
+
+            .hero {
+                padding: 40px;
+            }
+
+            .hero-content {
+                width: 100%;
+            }
+
+            .hero-visual {
+                display: none;
+            }
+
+            .section-heading {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 8px;
+            }
+        }
+
+
+        @@media (max-width: 600px) {
+
+            .topbar {
+                padding: 0 15px;
+            }
+
+            .user-details,
+            .user-profile > i,
+            .topbar-line {
+                display: none;
+            }
+
+            .hero {
+                min-height: auto;
+                padding: 32px 25px;
+            }
+
+                .hero h1 {
+                    font-size: 32px;
+                }
+
+            .hero-actions {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .primary-button,
+            .secondary-button {
+                justify-content: center;
+            }
+
+            .quick-grid,
+            .module-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .info-banner {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+                .info-banner button {
+                    width: 100%;
+                    justify-content: center;
+                }
+
+            .home-footer {
+                flex-direction: column;
+                gap: 6px;
+            }
+        }
+
+
+        /* =====================================================
+           CHARLIE SHOP - AJUSTES GENERALES Y ACCESIBILIDAD
+           ===================================================== */
+        :focus-visible {
+            outline: 3px solid #c99a32 !important;
+            outline-offset: 3px;
+        }
+
+        button, a, input, select, textarea {
+            touch-action: manipulation;
+        }
+
+        button, .menu-item, .user-dropdown-item {
+            min-height: 42px;
+        }
+
+        img {
+            max-width: 100%;
+        }
+
+        .home-content {
+            width: 100%;
+            padding: 24px clamp(14px, 2vw, 30px);
+        }
+
+        .hero {
+            min-height: 270px;
+            padding: clamp(24px, 4vw, 48px);
+        }
+
+            .hero h1 {
+                font-size: clamp(1.75rem, 3vw, 2.65rem);
+            }
+
+        .hero-label, .section-label {
+            color: #8a641b;
+        }
+
+        .primary-button {
+            background: #101e30;
+        }
+
+            .primary-button:hover, .primary-button:focus-visible {
+                background: #1a2b40;
+            }
+
+        .ai-badge {
+            background: #c99a32;
+            color: #101e30;
+        }
+
+        .sidebar {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        .sidebar-overlay {
+            display: none;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            width: 42px;
+            height: 42px;
+            flex: 0 0 42px;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #fff;
+            color: #101e30;
+            font-size: 1.2rem;
+        }
+
+        .topbar-start {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .breadcrumb {
+            min-width: 0;
+            flex-wrap: wrap;
+        }
+
+            .breadcrumb a {
+                color: #667085;
+                text-decoration: none;
+            }
+
+                .breadcrumb a:hover {
+                    color: #8a641b;
+                }
+
+        @@media (max-width: 900px) {
+            .sidebar {
+                width: 270px;
+                transform: translateX(-100%);
+                transition: transform .25s ease;
+                box-shadow: 12px 0 35px rgba(16,30,48,.18);
+            }
+
+            body.sidebar-open {
+                overflow: hidden;
+            }
+
+                body.sidebar-open .sidebar {
+                    transform: translateX(0);
+                }
+
+            .sidebar-overlay {
+                display: block;
+                position: fixed;
+                inset: 0;
+                z-index: 90;
+                background: rgba(10,20,34,.52);
+                opacity: 0;
+                visibility: hidden;
+                transition: opacity .2s ease, visibility .2s ease;
+            }
+
+            body.sidebar-open .sidebar-overlay {
+                opacity: 1;
+                visibility: visible;
+            }
+
+            .brand-text, .sidebar-title, .menu-item span, .ai-badge {
+                display: initial;
+            }
+
+            .sidebar-title {
+                display: block;
+            }
+
+            .menu-item {
+                justify-content: flex-start;
+                padding: 0 12px;
+            }
+
+            .sidebar-brand {
+                justify-content: flex-start;
+                padding: 0 22px;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .mobile-menu-button {
+                display: inline-flex;
+            }
+
+            .topbar {
+                padding: 0 18px;
+                gap: 12px;
+            }
+
+            .home-content {
+                padding: 20px 18px;
+            }
+        }
+
+        @@media (max-width: 600px) {
+            .topbar {
+                min-height: 60px;
+                height: auto;
+                padding: 8px 12px;
+            }
+
+            .topbar-right {
+                gap: 7px;
+            }
+
+            .breadcrumb {
+                font-size: 12px;
+                gap: 5px;
+            }
+
+            .user-details, .user-profile > i, .topbar-line {
+                display: none;
+            }
+
+            .user-menu .user-profile {
+                padding: 4px;
+            }
+
+            .notification-menu {
+                width: 40px;
+                height: 40px;
+            }
+
+            .notification-button {
+                width: 40px;
+                height: 40px;
+            }
+
+            .notification-dropdown {
+                position: fixed;
+                top: 66px;
+                right: 8px;
+                width: min(360px, calc(100vw - 16px));
+                max-width: none;
+            }
+
+            .user-dropdown {
+                right: 0;
+                max-width: calc(100vw - 20px);
+            }
+
+            .home-content {
+                padding: 14px 12px 22px;
+            }
+
+            .hero {
+                min-height: 0;
+                padding: 24px 20px;
+                border-radius: 12px;
+            }
+
+            .hero-content {
+                width: 100%;
+            }
+
+            .hero-visual {
+                display: none;
+            }
+
+            .hero h1 {
+                font-size: clamp(1.55rem, 7vw, 2rem);
+                letter-spacing: -.5px;
+            }
+
+            .hero p {
+                font-size: 14px;
+                margin-top: 12px;
+            }
+
+            .hero-actions {
+                flex-direction: column;
+                align-items: stretch;
+                margin-top: 20px;
+            }
+
+            .primary-button, .secondary-button {
+                justify-content: center;
+                min-height: 44px;
+                font-size: 13px;
+            }
+
+            .quick-grid, .module-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .section-heading {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .info-banner {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+                .info-banner button {
+                    width: 100%;
+                    justify-content: center;
+                }
+
+            .home-footer {
+                flex-direction: column;
+                gap: 6px;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
+        }
+
+    </style>
 
     @await RenderSectionAsync("Styles", required: false)
 
@@ -526,7 +1782,7 @@
              SIDEBAR
              ===================================================== -->
 
-        <aside class="sidebar">
+        <aside class="sidebar" id="appSidebar" aria-label="Navegación principal">
 
 
             <!-- =================================================
@@ -537,7 +1793,7 @@
 
                 <div class="brand-logo">
 
-                    <img src="~/images/charlie_shop_logo2.jpg"
+                    <img src="~/images/charlie_shop_logo3.png"
                          alt="Charlie Shop" />
 
                 </div>
@@ -789,6 +2045,7 @@
 
         </aside>
 
+        <button type="button" class="sidebar-overlay" id="sidebarOverlay" aria-label="Cerrar menú" tabindex="-1"></button>
 
         <!-- =====================================================
              CONTENIDO PRINCIPAL
@@ -803,41 +2060,47 @@
 
             <header class="topbar">
 
+                <div class="topbar-start">
+                    <button type="button" class="mobile-menu-button" id="mobileMenuButton"
+                            aria-label="Abrir menú de navegación" aria-controls="appSidebar" aria-expanded="false">
+                        <i class="bi bi-list" aria-hidden="true"></i>
+                    </button>
 
-                <!-- =================================================
+                    <!-- =================================================
                      BREADCRUMB
                      ================================================= -->
 
-                <div class="breadcrumb">
-                    <a asp-controller="Home"
-                       asp-action="HomePage">
-                        <span>Charlie Shop</span>
+                    <div class="breadcrumb">
+                        <a asp-controller="Home"
+                           asp-action="HomePage">
+                            <span>Charlie Shop</span>
 
-                    </a>
-                    @{
-                        var breadcrumbs = ViewData["Breadcrumbs"]
-                            as List<(string Texto, string? Controlador, string? Accion)>
-                            ?? new List<(string Texto, string? Controlador, string? Accion)>();
-                    }
-
-                    @foreach (var item in breadcrumbs)
-                    {
-                        <i class="bi bi-chevron-right"></i>
-
-                        if (item.Controlador != null && item.Accion != null)
-                        {
-                            <a asp-controller="@item.Controlador"
-                               asp-action="@item.Accion"
-                               asp-route-id="@ViewData["BreadcrumbProductoId"]">
-                                <span>@item.Texto</span>
-                            </a>
+                        </a>
+                        @{
+                            var breadcrumbs = ViewData["Breadcrumbs"]
+                                as List<(string Texto, string? Controlador, string? Accion)>
+                                ?? new List<(string Texto, string? Controlador, string? Accion)>();
                         }
-                        else
-                        {
-                            <strong>@item.Texto</strong>
-                        }
-                    }
 
+                        @foreach (var item in breadcrumbs)
+                        {
+                            <i class="bi bi-chevron-right"></i>
+
+                            if (item.Controlador != null && item.Accion != null)
+                            {
+                                <a asp-controller="@item.Controlador"
+                                   asp-action="@item.Accion"
+                                   asp-route-id="@ViewData["BreadcrumbProductoId"]">
+                                    <span>@item.Texto</span>
+                                </a>
+                            }
+                            else
+                            {
+                                <strong>@item.Texto</strong>
+                            }
+                        }
+
+                    </div>
                 </div>
 
                 <!-- =================================================
@@ -1029,6 +2292,40 @@
     </div>
 
 
+    <!-- Navegación lateral adaptable a móviles -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const button = document.getElementById("mobileMenuButton");
+            const overlay = document.getElementById("sidebarOverlay");
+            const sidebar = document.getElementById("appSidebar");
+            if (!button || !overlay || !sidebar) return;
+
+            function setMenu(open) {
+                document.body.classList.toggle("sidebar-open", open);
+                button.setAttribute("aria-expanded", String(open));
+                button.setAttribute("aria-label", open ? "Cerrar menú de navegación" : "Abrir menú de navegación");
+                const icon = button.querySelector("i");
+                if (icon) icon.className = open ? "bi bi-x-lg" : "bi bi-list";
+            }
+
+            button.addEventListener("click", function () {
+                setMenu(!document.body.classList.contains("sidebar-open"));
+            });
+            overlay.addEventListener("click", function () { setMenu(false); });
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape") setMenu(false);
+            });
+            sidebar.querySelectorAll("a").forEach(function (link) {
+                link.addEventListener("click", function () {
+                    if (window.matchMedia("(max-width: 900px)").matches) setMenu(false);
+                });
+            });
+            window.addEventListener("resize", function () {
+                if (!window.matchMedia("(max-width: 900px)").matches) setMenu(false);
+            });
+        });
+    </script>
+
     <!-- =========================================================
          JAVASCRIPT DEL MENÚ DE USUARIO
          ========================================================= -->
@@ -1037,7 +2334,7 @@
 
         document.addEventListener(
             "DOMContentLoaded",
-            function() {
+            function () {
 
                 const userMenu =
                     document.querySelector(".user-menu");
@@ -1055,7 +2352,7 @@
 
                 userMenuButton.addEventListener(
                     "click",
-                    function(event) {
+                    function (event) {
 
                         event.stopPropagation();
 
@@ -1075,7 +2372,7 @@
 
                 document.addEventListener(
                     "click",
-                    function(event) {
+                    function (event) {
 
                         if (!userMenu.contains(event.target)) {
 
@@ -1102,7 +2399,7 @@
 
     <!-- JAVASCRIPT DEL CENTRO DE NOTIFICACIONES -->
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
+        document.addEventListener("DOMContentLoaded", function () {
             const menu = document.getElementById("notificationMenu");
             const button = document.getElementById("notificationButton");
             const badge = document.getElementById("notificationBadge");
@@ -1111,13 +2408,13 @@
             if (!menu || !button || !badge || !list || !subtitle) return;
             let loaded = false;
 
-            button.addEventListener("click", function(event) {
+            button.addEventListener("click", function (event) {
                 event.stopPropagation();
                 const open = menu.classList.toggle("open");
                 button.setAttribute("aria-expanded", open.toString());
                 if (open && !loaded) loadNotifications();
             });
-            document.addEventListener("click", function(event) {
+            document.addEventListener("click", function (event) {
                 if (!menu.contains(event.target)) { menu.classList.remove("open"); button.setAttribute("aria-expanded", "false"); }
             });
 
@@ -1148,7 +2445,7 @@
             function renderNotifications(items) {
                 list.innerHTML = '';
                 if (!items.length) { list.innerHTML = '<div class="notification-empty"><i class="bi bi-check-circle"></i><strong>Todo está al día</strong><p>No hay alertas de inventario.</p></div>'; return; }
-                items.forEach(function(n) {
+                items.forEach(function (n) {
                     const item = document.createElement('div'); item.className = 'notification-item' + (!n.Leida ? ' unread' : ''); item.dataset.id = n.IdNotificacion;
                     const icon = document.createElement('div'); icon.className = 'notification-icon'; icon.innerHTML = '<i class="bi bi-exclamation-triangle"></i>';
                     const content = document.createElement('div'); content.className = 'notification-content';
@@ -1157,7 +2454,7 @@
                     const date = document.createElement('span'); date.className = 'notification-date'; date.textContent = formatDate(n.FechaCreacion);
                     content.append(title, message, date); item.append(icon, content);
                     if (!n.Leida) { const dot = document.createElement('span'); dot.className = 'notification-dot'; item.append(dot); }
-                    item.addEventListener('click', function() { openNotification(n); }); list.appendChild(item);
+                    item.addEventListener('click', function () { openNotification(n); }); list.appendChild(item);
                 });
             }
             async function openNotification(n) {
@@ -1178,7 +2475,7 @@
                         // Quitar el estilo de no leída
                         const items = list.querySelectorAll('.notification-item');
 
-                        items.forEach(function(item) {
+                        items.forEach(function (item) {
                             if (item.dataset.id == n.IdNotificacion) {
                                 item.classList.remove('unread');
 

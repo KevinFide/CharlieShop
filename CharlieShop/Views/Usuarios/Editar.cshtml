@@ -5,663 +5,750 @@
 }
 
 @section Styles {
-
     <style>
-
-        /* =========================================
-           ENCABEZADO
-        ========================================= */
-
-        .edit-page-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 26px;
+        .edit-user-page {
+            --cs-navy: #101e30;
+            --cs-navy-hover: #1c3450;
+            --cs-gold: #c99a32;
+            --cs-text: #1f2937;
+            --cs-muted: #687386;
+            --cs-border: #dce1e7;
+            --cs-surface: #ffffff;
+            --cs-soft: #f7f8fa;
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            color: var(--cs-text);
         }
 
-        .edit-page-heading {
-            display: flex;
-            align-items: center;
-            gap: 14px;
+            .edit-user-page *,
+            .edit-user-page *::before,
+            .edit-user-page *::after {
+                box-sizing: border-box;
+            }
+
+            .edit-user-page .edit-page-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 18px;
+                margin: 0 0 20px;
+            }
+
+            .edit-user-page .edit-page-heading {
+                display: flex;
+                align-items: center;
+                gap: 13px;
+                min-width: 0;
+            }
+
+            .edit-user-page .edit-page-icon {
+                width: 46px;
+                height: 46px;
+                flex: 0 0 46px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 11px;
+                background: var(--cs-navy);
+                color: #fff;
+                font-size: 20px;
+            }
+
+            .edit-user-page .edit-page-title {
+                margin: 0;
+                color: var(--cs-navy);
+                font-size: clamp(21px, 2.5vw, 25px);
+                font-weight: 750;
+                letter-spacing: -.4px;
+                line-height: 1.2;
+            }
+
+            .edit-user-page .edit-page-subtitle {
+                margin-top: 4px;
+                color: var(--cs-muted);
+                font-size: 13px;
+                line-height: 1.45;
+            }
+
+                .edit-user-page .edit-page-subtitle strong {
+                    color: #374151;
+                    font-weight: 650;
+                }
+
+            .edit-user-page .edit-back-button,
+            .edit-user-page .edit-cancel-button,
+            .edit-user-page .edit-save-button {
+                min-height: 40px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                padding: 0 15px;
+                border-radius: 8px;
+                font: inherit;
+                font-size: 13px;
+                font-weight: 650;
+                text-decoration: none;
+                cursor: pointer;
+                transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+            }
+
+            .edit-user-page .edit-back-button,
+            .edit-user-page .edit-cancel-button {
+                border: 1px solid var(--cs-border);
+                background: #fff;
+                color: #465366;
+            }
+
+                .edit-user-page .edit-back-button:hover,
+                .edit-user-page .edit-cancel-button:hover {
+                    border-color: #c4ccd6;
+                    background: #f5f7f9;
+                    color: var(--cs-navy);
+                }
+
+            .edit-user-page .edit-card {
+                overflow: hidden;
+                border: 1px solid var(--cs-border);
+                border-radius: 13px;
+                background: var(--cs-surface);
+                box-shadow: 0 8px 24px rgba(16,30,48,.045);
+            }
+
+            .edit-user-page .edit-card-header {
+                padding: 18px 22px;
+                border-bottom: 1px solid #e8ebef;
+                background: #fbfcfd;
+            }
+
+            .edit-user-page .edit-card-header-title {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                margin: 0;
+                color: var(--cs-navy);
+                font-size: 15px;
+                font-weight: 700;
+            }
+
+                .edit-user-page .edit-card-header-title i {
+                    color: #987020;
+                    font-size: 17px;
+                }
+
+            .edit-user-page .edit-card-header-description {
+                margin: 4px 0 0 26px;
+                color: var(--cs-muted);
+                font-size: 12.5px;
+                line-height: 1.45;
+            }
+
+            .edit-user-page .edit-card-body {
+                padding: 23px 22px 7px;
+            }
+
+            .edit-user-page .edit-field {
+                margin-bottom: 19px;
+            }
+
+            .edit-user-page .edit-label {
+                display: block;
+                margin: 0 0 7px;
+                color: #344054;
+                font-size: 13px;
+                font-weight: 650;
+            }
+
+                .edit-user-page .edit-label i {
+                    margin-right: 5px;
+                    color: #987020;
+                }
+
+            .edit-user-page .edit-input-wrapper {
+                position: relative;
+            }
+
+            .edit-user-page .edit-input-icon {
+                position: absolute;
+                z-index: 1;
+                top: 50%;
+                left: 14px;
+                transform: translateY(-50%);
+                color: #8792a1;
+                font-size: 15px;
+                pointer-events: none;
+            }
+
+            .edit-user-page .edit-input,
+            .edit-user-page .edit-select {
+                width: 100%;
+                min-height: 44px;
+                padding: 9px 13px 9px 40px;
+                border: 1px solid var(--cs-border);
+                border-radius: 8px;
+                background-color: #fff;
+                color: var(--cs-text);
+                font-family: inherit;
+                font-size: 13.5px;
+                box-shadow: none;
+                transition: border-color .15s ease, box-shadow .15s ease;
+            }
+
+                .edit-user-page .edit-input::placeholder {
+                    color: #9aa3af;
+                }
+
+            .edit-user-page .edit-select {
+                padding-right: 36px;
+                cursor: pointer;
+            }
+
+                .edit-user-page .edit-input:focus,
+                .edit-user-page .edit-select:focus {
+                    border-color: var(--cs-gold);
+                    outline: none;
+                    box-shadow: 0 0 0 3px rgba(201,154,50,.17);
+                }
+
+            .edit-user-page .edit-status-box {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                margin: 1px 0 17px;
+                padding: 15px 16px;
+                border: 1px solid var(--cs-border);
+                border-radius: 9px;
+                background: var(--cs-soft);
+            }
+
+            .edit-user-page .edit-status-content {
+                display: flex;
+                align-items: center;
+                gap: 11px;
+                min-width: 0;
+            }
+
+            .edit-user-page .edit-status-icon {
+                width: 37px;
+                height: 37px;
+                flex: 0 0 37px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 10px;
+                background: #fbf7ec;
+                color: #987020;
+                font-size: 16px;
+            }
+
+            .edit-user-page .edit-status-title {
+                display: block;
+                margin: 0;
+                color: #344054;
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            .edit-user-page .edit-status-description {
+                margin-top: 3px;
+                color: var(--cs-muted);
+                font-size: 12px;
+                line-height: 1.4;
+            }
+
+            .edit-user-page .edit-status-box .form-check {
+                flex: 0 0 auto;
+                margin: 0;
+                padding-left: 2.7em;
+            }
+
+            .edit-user-page .edit-status-box .form-check-input {
+                width: 2.5em;
+                height: 1.3em;
+                margin-top: 0;
+                cursor: pointer;
+                border-color: #aab3bf;
+            }
+
+                .edit-user-page .edit-status-box .form-check-input:checked {
+                    border-color: var(--cs-navy);
+                    background-color: var(--cs-navy);
+                }
+
+                .edit-user-page .edit-status-box .form-check-input:focus {
+                    border-color: var(--cs-gold);
+                    box-shadow: 0 0 0 3px rgba(201,154,50,.2);
+                }
+
+            .edit-user-page .edit-validation-summary {
+                display: flex;
+                align-items: flex-start;
+                gap: 10px;
+                margin: 0 0 20px;
+                padding: 12px 14px;
+                border: 1px solid #efc4c1;
+                border-radius: 9px;
+                background: #fff7f6;
+                color: #a52828;
+                font-size: 12.5px;
+                line-height: 1.5;
+            }
+
+            .edit-user-page .edit-validation-icon {
+                width: 27px;
+                height: 27px;
+                flex: 0 0 27px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50%;
+                background: #b42318;
+                color: #fff;
+            }
+
+            .edit-user-page .edit-validation-content {
+                min-width: 0;
+                flex: 1;
+            }
+
+            .edit-user-page .edit-validation-title {
+                display: block;
+                margin-bottom: 2px;
+                color: #912018;
+                font-size: 12.5px;
+                font-weight: 700;
+            }
+
+            .edit-user-page .edit-validation-summary ul {
+                margin: 3px 0 0 17px;
+                padding: 0;
+            }
+
+            .edit-user-page .edit-validation-summary li {
+                margin-bottom: 2px;
+            }
+
+            .edit-user-page .edit-validation {
+                display: block;
+                min-height: 0;
+                margin-top: 5px;
+                font-size: 12px;
+                line-height: 1.4;
+            }
+
+            .edit-user-page .input-validation-error {
+                border-color: #b42318 !important;
+            }
+
+                .edit-user-page .input-validation-error:focus {
+                    border-color: #b42318 !important;
+                    box-shadow: 0 0 0 3px rgba(180,35,24,.1) !important;
+                }
+
+            .edit-user-page .edit-card-footer {
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 9px;
+                padding: 15px 22px;
+                border-top: 1px solid #e8ebef;
+                background: #fbfcfd;
+            }
+
+            .edit-user-page .edit-save-button {
+                border: 1px solid var(--cs-navy);
+                background: var(--cs-navy);
+                color: #fff;
+            }
+
+                .edit-user-page .edit-save-button:hover {
+                    border-color: var(--cs-navy-hover);
+                    background: var(--cs-navy-hover);
+                    color: #fff;
+                }
+
+            .edit-user-page a:focus-visible,
+            .edit-user-page button:focus-visible,
+            .edit-user-page input:focus-visible,
+            .edit-user-page select:focus-visible {
+                outline: 3px solid rgba(201,154,50,.48);
+                outline-offset: 2px;
+            }
+
+        @@media (max-width: 767.98px) {
+            .edit-user-page .edit-page-header {
+                align-items: flex-start;
+                flex-direction: column;
+                margin-bottom: 16px;
+            }
+
+            .edit-user-page .edit-back-button {
+                align-self: flex-start;
+            }
+
+            .edit-user-page .edit-card-header {
+                padding: 16px 17px;
+            }
+
+            .edit-user-page .edit-card-body {
+                padding: 19px 17px 4px;
+            }
+
+            .edit-user-page .edit-card-footer {
+                padding: 14px 17px;
+            }
+
+            .edit-user-page .edit-field {
+                margin-bottom: 16px;
+            }
         }
 
-        .edit-page-icon {
-            width: 46px;
-            height: 46px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 10px;
-            background: #f0f4f8;
-            color: #1f2937;
-            font-size: 20px;
+        @@media (max-width: 420px) {
+            .edit-user-page .edit-page-heading {
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .edit-user-page .edit-page-icon {
+                width: 40px;
+                height: 40px;
+                flex-basis: 40px;
+            }
+
+            .edit-user-page .edit-page-title {
+                font-size: 21px;
+            }
+
+            .edit-user-page .edit-page-subtitle {
+                font-size: 12px;
+            }
+
+            .edit-user-page .edit-status-box {
+                align-items: flex-start;
+                padding: 13px 12px;
+            }
+
+            .edit-user-page .edit-status-description {
+                max-width: 230px;
+            }
+
+            .edit-user-page .edit-card-footer {
+                flex-direction: column-reverse;
+            }
+
+                .edit-user-page .edit-card-footer a,
+                .edit-user-page .edit-card-footer button {
+                    width: 100%;
+                }
         }
 
-        .edit-page-title {
-            margin: 0;
-            font-size: 22px;
-            font-weight: 600;
-            color: #111827;
+        @@media (prefers-reduced-motion: reduce) {
+            .edit-user-page *,
+            .edit-user-page *::before,
+            .edit-user-page *::after {
+                scroll-behavior: auto !important;
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
         }
-
-        .edit-page-subtitle {
-            margin-top: 4px;
-            font-size: 13px;
-            color: #6b7280;
-        }
-
-
-        /* =========================================
-           BOTÓN VOLVER
-        ========================================= */
-
-        .edit-back-button {
-            height: 40px;
-            padding: 0 16px;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            border: 1px solid #d7dce2;
-            border-radius: 8px;
-            background: #ffffff;
-            color: #374151;
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 500;
-            transition: all 0.2s ease;
-        }
-
-        .edit-back-button:hover {
-            background: #f8f9fa;
-            border-color: #bfc5cc;
-            color: #111827;
-            transform: translateY(-1px);
-        }
-
-
-        /* =========================================
-           TARJETA PRINCIPAL
-        ========================================= */
-
-        .edit-card {
-            background: #ffffff;
-            border: 1px solid #d9dde3;
-            border-radius: 10px;
-            overflow: hidden;
-        }
-
-        .edit-card-header {
-            padding: 22px 25px;
-            border-bottom: 1px solid #e5e7eb;
-            background: #fcfcfd;
-        }
-
-        .edit-card-header-title {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin: 0;
-            color: #1f2937;
-            font-size: 15px;
-            font-weight: 600;
-        }
-
-        .edit-card-header-title i {
-            color: #6b7280;
-            font-size: 16px;
-        }
-
-        .edit-card-header-description {
-            margin-top: 5px;
-            margin-left: 26px;
-            color: #8a8f98;
-            font-size: 12.5px;
-        }
-
-        .edit-card-body {
-            padding: 28px 25px;
-        }
-
-
-        /* =========================================
-           CAMPOS
-        ========================================= */
-
-        .edit-field {
-            margin-bottom: 23px;
-        }
-
-        .edit-label {
-            display: block;
-            margin-bottom: 8px;
-            color: #374151;
-            font-size: 13px;
-            font-weight: 500;
-        }
-
-        .edit-label i {
-            margin-right: 5px;
-            color: #6b7280;
-        }
-
-        .edit-input-wrapper {
-            position: relative;
-        }
-
-        .edit-input-icon {
-            position: absolute;
-            left: 13px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #9ca3af;
-            font-size: 15px;
-            pointer-events: none;
-            z-index: 2;
-        }
-
-        .edit-input {
-            height: 43px;
-            padding-left: 39px;
-            border: 1px solid #d9dde3;
-            border-radius: 7px;
-            color: #1f2937;
-            font-size: 13.5px;
-            transition: all 0.2s ease;
-        }
-
-        .edit-input:focus {
-            border-color: #8fb5e8;
-            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.08);
-        }
-
-        .edit-select {
-            height: 43px;
-            padding-left: 39px;
-            border: 1px solid #d9dde3;
-            border-radius: 7px;
-            color: #1f2937;
-            font-size: 13.5px;
-            transition: all 0.2s ease;
-        }
-
-        .edit-select:focus {
-            border-color: #8fb5e8;
-            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.08);
-        }
-
-
-        /* =========================================
-           ESTADO
-        ========================================= */
-
-        .edit-status-box {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 16px 17px;
-            border: 1px solid #e1e5ea;
-            border-radius: 8px;
-            background: #fafbfc;
-        }
-
-        .edit-status-content {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .edit-status-icon {
-            width: 36px;
-            height: 36px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            background: #e8f7ef;
-            color: #198754;
-            font-size: 16px;
-        }
-
-        .edit-status-title {
-            color: #374151;
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .edit-status-description {
-            margin-top: 2px;
-            color: #8a8f98;
-            font-size: 11.5px;
-        }
-
-        .edit-status-box .form-check-input {
-            width: 2.5em;
-            height: 1.3em;
-            cursor: pointer;
-        }
-
-
-        /* =========================================
-           VALIDACIÓN GENERAL
-        ========================================= */
-
-        .edit-validation-summary {
-            display: flex;
-            align-items: flex-start;
-            gap: 11px;
-            margin-bottom: 25px;
-            padding: 13px 15px;
-            border: 1px solid #f0c2c2;
-            border-radius: 8px;
-            background: #fff5f5;
-            color: #8f3a3a;
-            font-size: 12.5px;
-            line-height: 1.45;
-        }
-
-        .edit-validation-icon {
-            width: 28px;
-            height: 28px;
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            background: #dc3545;
-            color: #ffffff;
-            font-size: 13px;
-        }
-
-        .edit-validation-content {
-            flex: 1;
-        }
-
-        .edit-validation-title {
-            display: block;
-            margin-bottom: 2px;
-            color: #a52828;
-            font-size: 12.5px;
-            font-weight: 600;
-        }
-
-        .edit-validation-summary ul {
-            margin: 3px 0 0 17px;
-            padding: 0;
-        }
-
-        .edit-validation-summary li {
-            margin-bottom: 2px;
-        }
-
-
-        /* =========================================
-           VALIDACIÓN DE CAMPOS
-        ========================================= */
-
-        .edit-validation {
-            display: block;
-            margin-top: 5px;
-            font-size: 11.5px;
-        }
-
-        .input-validation-error {
-            border-color: #dc3545 !important;
-        }
-
-        .input-validation-error:focus {
-            border-color: #dc3545 !important;
-            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.08) !important;
-        }
-
-
-        /* =========================================
-           FOOTER / BOTONES
-        ========================================= */
-
-        .edit-card-footer {
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-            gap: 10px;
-            padding: 18px 25px;
-            border-top: 1px solid #e5e7eb;
-            background: #fcfcfd;
-        }
-
-        .edit-cancel-button {
-            height: 40px;
-            padding: 0 17px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid #d7dce2;
-            border-radius: 8px;
-            background: #ffffff;
-            color: #4b5563;
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 500;
-            transition: all 0.2s ease;
-        }
-
-        .edit-cancel-button:hover {
-            background: #f8f9fa;
-            color: #111827;
-        }
-
-        .edit-save-button {
-            height: 40px;
-            padding: 0 18px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            border: 1px solid #171717;
-            border-radius: 8px;
-            background: #171717;
-            color: #ffffff;
-            font-size: 13px;
-            font-weight: 500;
-            transition: all 0.2s ease;
-        }
-
-        .edit-save-button:hover {
-            background: #2b2b2b;
-            border-color: #2b2b2b;
-            color: #ffffff;
-            transform: translateY(-1px);
-        }
-
     </style>
 }
 
 
-<!-- =========================================
+<div class="edit-user-page">
+
+    <!-- =========================================
      ENCABEZADO
 ========================================= -->
 
-<div class="edit-page-header">
+    <div class="edit-page-header">
 
-    <div class="edit-page-heading">
+        <div class="edit-page-heading">
 
-        <div class="edit-page-icon">
-            <i class="bi bi-person-gear"></i>
-        </div>
-
-        <div>
-
-            <h1 class="edit-page-title">
-                Editar usuario
-            </h1>
-
-            <div class="edit-page-subtitle">
-                C&oacute;digo de usuario:
-                <strong>@Model.CodigoUsuario</strong>
+            <div class="edit-page-icon">
+                <i class="bi bi-person-gear" aria-hidden="true"></i>
             </div>
 
-            <div class="edit-page-subtitle">
-                Actualiza la información, rol y estado de acceso de la cuenta.
+            <div>
+
+                <h1 class="edit-page-title">
+                    Editar usuario
+                </h1>
+
+                <div class="edit-page-subtitle">
+                    C&oacute;digo de usuario:
+                    <strong>@Model.CodigoUsuario</strong>
+                </div>
+
+                <div class="edit-page-subtitle">
+                    Actualiza la información, rol y estado de acceso de la cuenta.
+                </div>
+
             </div>
 
         </div>
+
+
+        <a asp-action="Index"
+           class="edit-back-button">
+
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+
+            Volver a usuarios
+
+        </a>
 
     </div>
 
 
-    <a asp-action="Index"
-       class="edit-back-button">
-
-        <i class="bi bi-arrow-left"></i>
-
-        Volver a usuarios
-
-    </a>
-
-</div>
-
-
-<!-- =========================================
+    <!-- =========================================
      FORMULARIO
 ========================================= -->
 
-<div class="edit-card">
+    <div class="edit-card">
 
-    <div class="edit-card-header">
+        <div class="edit-card-header">
 
-        <div class="edit-card-header-title">
+            <div class="edit-card-header-title">
 
-            <i class="bi bi-person-vcard"></i>
+                <i class="bi bi-person-vcard" aria-hidden="true"></i>
 
-            Información de la cuenta
+                Información de la cuenta
+
+            </div>
+
+            <div class="edit-card-header-description">
+                Modifica los datos generales del usuario seleccionado.
+            </div>
 
         </div>
 
-        <div class="edit-card-header-description">
-            Modifica los datos generales del usuario seleccionado.
-        </div>
 
-    </div>
+        <form asp-action="Editar"
+              asp-route-id="@Model.CodigoUsuario"
+              method="post">
 
+            @Html.AntiForgeryToken()
 
-    <form asp-action="Editar"
-          asp-route-id="@Model.CodigoUsuario"
-          method="post">
-
-        @Html.AntiForgeryToken()
-
-        <input type="hidden"
-               asp-for="IdUsuario" />
+            <input type="hidden"
+                   asp-for="IdUsuario" />
 
 
-        <div class="edit-card-body">
+            <div class="edit-card-body">
 
-            @if (!ViewData.ModelState.IsValid)
-            {
-                <div class="edit-validation-summary">
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="edit-validation-summary">
 
-                    <div class="edit-validation-icon">
-                        <i class="bi bi-exclamation-lg"></i>
+                        <div class="edit-validation-icon">
+                            <i class="bi bi-exclamation-lg" aria-hidden="true"></i>
+                        </div>
+
+                        <div class="edit-validation-content">
+
+                            <span class="edit-validation-title">
+                                No se pudieron guardar los cambios
+                            </span>
+
+                            <div asp-validation-summary="ModelOnly">
+                            </div>
+
+                        </div>
+
                     </div>
+                }
 
-                    <div class="edit-validation-content">
 
-                        <span class="edit-validation-title">
-                            No se pudieron guardar los cambios
-                        </span>
+                <div class="row">
 
-                        <div asp-validation-summary="ModelOnly">
+
+                    <!-- NOMBRE -->
+
+                    <div class="col-md-6">
+
+                        <div class="edit-field">
+
+                            <label asp-for="Nombre"
+                                   class="edit-label">
+
+                                <i class="bi bi-person" aria-hidden="true"></i>
+
+                                Nombre completo
+
+                            </label>
+
+                            <div class="edit-input-wrapper">
+
+                                <i class="bi bi-person edit-input-icon" aria-hidden="true"></i>
+
+                                <input asp-for="Nombre"
+                                       class="form-control edit-input"
+                                       placeholder="Ingrese el nombre completo" />
+
+                            </div>
+
+                            <span asp-validation-for="Nombre"
+                                  class="text-danger edit-validation">
+                            </span>
+
                         </div>
 
                     </div>
 
-                </div>
-            }
 
+                    <!-- USUARIO -->
 
-            <div class="row">
+                    <div class="col-md-6">
 
+                        <div class="edit-field">
 
-                <!-- NOMBRE -->
+                            <label asp-for="Usuario"
+                                   class="edit-label">
 
-                <div class="col-md-6">
+                                <i class="bi bi-at" aria-hidden="true"></i>
 
-                    <div class="edit-field">
+                                Nombre de usuario
 
-                        <label asp-for="Nombre"
-                               class="edit-label">
+                            </label>
 
-                            <i class="bi bi-person"></i>
+                            <div class="edit-input-wrapper">
 
-                            Nombre completo
+                                <i class="bi bi-at edit-input-icon" aria-hidden="true"></i>
 
-                        </label>
+                                <input asp-for="Usuario"
+                                       class="form-control edit-input"
+                                       placeholder="Ingrese el nombre de usuario" />
 
-                        <div class="edit-input-wrapper">
+                            </div>
 
-                            <i class="bi bi-person edit-input-icon"></i>
-
-                            <input asp-for="Nombre"
-                                   class="form-control edit-input"
-                                   placeholder="Ingrese el nombre completo" />
-
-                        </div>
-
-                        <span asp-validation-for="Nombre"
-                              class="text-danger edit-validation">
-                        </span>
-
-                    </div>
-
-                </div>
-
-
-                <!-- USUARIO -->
-
-                <div class="col-md-6">
-
-                    <div class="edit-field">
-
-                        <label asp-for="Usuario"
-                               class="edit-label">
-
-                            <i class="bi bi-at"></i>
-
-                            Nombre de usuario
-
-                        </label>
-
-                        <div class="edit-input-wrapper">
-
-                            <i class="bi bi-at edit-input-icon"></i>
-
-                            <input asp-for="Usuario"
-                                   class="form-control edit-input"
-                                   placeholder="Ingrese el nombre de usuario" />
+                            <span asp-validation-for="Usuario"
+                                  class="text-danger edit-validation">
+                            </span>
 
                         </div>
 
-                        <span asp-validation-for="Usuario"
-                              class="text-danger edit-validation">
-                        </span>
-
                     </div>
 
-                </div>
 
+                    <!-- CORREO -->
 
-                <!-- CORREO -->
+                    <div class="col-md-6">
 
-                <div class="col-md-6">
+                        <div class="edit-field">
 
-                    <div class="edit-field">
+                            <label asp-for="Email"
+                                   class="edit-label">
 
-                        <label asp-for="Email"
-                               class="edit-label">
+                                <i class="bi bi-envelope" aria-hidden="true"></i>
 
-                            <i class="bi bi-envelope"></i>
+                                Correo electrónico
 
-                            Correo electrónico
+                            </label>
 
-                        </label>
+                            <div class="edit-input-wrapper">
 
-                        <div class="edit-input-wrapper">
+                                <i class="bi bi-envelope edit-input-icon" aria-hidden="true"></i>
 
-                            <i class="bi bi-envelope edit-input-icon"></i>
+                                <input asp-for="Email"
+                                       type="email"
+                                       class="form-control edit-input"
+                                       placeholder="correo@ejemplo.com" />
 
-                            <input asp-for="Email"
-                                   type="email"
-                                   class="form-control edit-input"
-                                   placeholder="correo@ejemplo.com" />
+                            </div>
+
+                            <span asp-validation-for="Email"
+                                  class="text-danger edit-validation">
+                            </span>
 
                         </div>
 
-                        <span asp-validation-for="Email"
-                              class="text-danger edit-validation">
-                        </span>
-
                     </div>
 
-                </div>
 
+                    <!-- ROL -->
 
-                <!-- ROL -->
+                    <div class="col-md-6">
 
-                <div class="col-md-6">
+                        <div class="edit-field">
 
-                    <div class="edit-field">
+                            <label asp-for="RolId"
+                                   class="edit-label">
 
-                        <label asp-for="RolId"
-                               class="edit-label">
+                                <i class="bi bi-shield-check" aria-hidden="true"></i>
 
-                            <i class="bi bi-shield-check"></i>
+                                Rol de acceso
 
-                            Rol de acceso
+                            </label>
 
-                        </label>
+                            <div class="edit-input-wrapper">
 
-                        <div class="edit-input-wrapper">
+                                <i class="bi bi-shield-check edit-input-icon" aria-hidden="true"></i>
 
-                            <i class="bi bi-shield-check edit-input-icon"></i>
+                                <select asp-for="RolId"
+                                        class="form-select edit-select">
 
-                            <select asp-for="RolId"
-                                    class="form-select edit-select">
-
-                                <option value="">
-                                    Seleccione un rol
-                                </option>
-
-                                @foreach (var rol in Model.Roles)
-                                {
-                                    <option value="@rol.IdRol">
-                                        @rol.Nombre
+                                    <option value="">
+                                        Seleccione un rol
                                     </option>
-                                }
 
-                            </select>
+                                    @foreach (var rol in Model.Roles)
+                                    {
+                                        <option value="@rol.IdRol">
+                                            @rol.Nombre
+                                        </option>
+                                    }
+
+                                </select>
+
+                            </div>
+
+                            <span asp-validation-for="RolId"
+                                  class="text-danger edit-validation">
+                            </span>
 
                         </div>
-
-                        <span asp-validation-for="RolId"
-                              class="text-danger edit-validation">
-                        </span>
 
                     </div>
 
-                </div>
 
+                    <!-- ESTADO -->
 
-                <!-- ESTADO -->
+                    <div class="col-12">
 
-                <div class="col-12">
+                        <div class="edit-status-box">
 
-                    <div class="edit-status-box">
+                            <div class="edit-status-content">
 
-                        <div class="edit-status-content">
-
-                            <div class="edit-status-icon">
-                                <i class="bi bi-person-check"></i>
-                            </div>
-
-                            <div>
-
-                                <div class="edit-status-title">
-                                    Estado de la cuenta
+                                <div class="edit-status-icon">
+                                    <i class="bi bi-person-check" aria-hidden="true"></i>
                                 </div>
 
-                                <div class="edit-status-description">
-                                    Los usuarios inactivos no podrán iniciar sesión en el sistema.
+                                <div>
+
+                                    <label asp-for="Estado" class="edit-status-title">
+                                        Estado de la cuenta
+                                    </label>
+
+                                    <div class="edit-status-description">
+                                        Los usuarios inactivos no podrán iniciar sesión en el sistema.
+                                    </div>
+
                                 </div>
 
                             </div>
 
-                        </div>
 
+                            <div class="form-check form-switch mb-0">
 
-                        <div class="form-check form-switch mb-0">
+                                <input asp-for="Estado"
+                                       class="form-check-input"
+                                       type="checkbox" />
 
-                            <input asp-for="Estado"
-                                   class="form-check-input"
-                                   type="checkbox" />
+                            </div>
 
                         </div>
 
@@ -671,37 +758,36 @@
 
             </div>
 
-        </div>
 
-
-        <!-- =========================================
+            <!-- =========================================
              FOOTER
         ========================================= -->
 
-        <div class="edit-card-footer">
+            <div class="edit-card-footer">
 
-            <a asp-action="Index"
-               class="edit-cancel-button">
+                <a asp-action="Index"
+                   class="edit-cancel-button">
 
-                Cancelar
+                    Cancelar
 
-            </a>
+                </a>
 
-            <button type="submit"
-                    class="edit-save-button">
+                <button type="submit"
+                        class="edit-save-button">
 
-                <i class="bi bi-check-lg"></i>
+                    <i class="bi bi-check-lg" aria-hidden="true"></i>
 
-                Guardar cambios
+                    Guardar cambios
 
-            </button>
+                </button>
 
-        </div>
+            </div>
 
-    </form>
+        </form>
+
+    </div>
 
 </div>
-
 
 @section Scripts {
 

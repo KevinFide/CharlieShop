@@ -1,8 +1,7 @@
-
 using Dapper;
 using CharlieShop.Data;
 using System.Data;
-using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging;
 
 namespace CharlieShop.Services
 {
@@ -10,135 +9,106 @@ namespace CharlieShop.Services
     {
         private readonly DbConnection _dbConnection;
         private readonly SqlQueryValidator _sqlValidator;
+        private readonly ILogger<DynamicQueryService> _logger;
 
         private const int LimiteResultados = 100;
         private const int TiempoMaximoSegundos = 15;
 
         public DynamicQueryService(
             DbConnection dbConnection,
-            SqlQueryValidator sqlValidator)
+            SqlQueryValidator sqlValidator,
+            ILogger<DynamicQueryService> logger)
         {
             _dbConnection = dbConnection;
             _sqlValidator = sqlValidator;
+            _logger = logger;
         }
 
-        /// <summary>
-        /// Ejecuta una consulta SQL validada y devuelve sus resultados.
-        /// </summary>
-        public async Task<ResultadoConsultaDinamica> EjecutarConsultaAsync(
-            string consultaSql)
+        public async Task<ResultadoConsultaDinamica> EjecutarConsultaAsync(string consultaSql)
         {
+            if (string.IsNullOrWhiteSpace(consultaSql))
+                return Fallo("La consulta SQL está vacía.");
+
+            var validacion = _sqlValidator.Validar(consultaSql);
+            if (!validacion.EsValida)
+                return Fallo(validacion.Mensaje);
+
             try
             {
-                // 1. Validar la consulta.
-                var validacion = _sqlValidator.Validar(consultaSql);
-
-                if (!validacion.EsValida)
-                {
-                    return new ResultadoConsultaDinamica
-                    {
-                        Exito = false,
-                        Mensaje = validacion.Mensaje
-                    };
-                }
-
-                // 2. Aplicar un límite de resultados.
                 string consultaLimitada = AplicarLimite(consultaSql);
-
-                // 3. Ejecutar la consulta.
                 using var connection = _dbConnection.CreateConnection();
+                // DbConnection.CreateConnection() expone IDbConnection; abrir de forma compatible.
+                connection.Open();
 
-                var comando = new CommandDefinition(
-                    commandText: consultaLimitada,
-                    commandTimeout: TiempoMaximoSegundos,
-                    commandType: CommandType.Text
-                );
+                // Defensa en profundidad: aunque la validación falle, PostgreSQL impide escrituras.
+                using var transaction = connection.BeginTransaction(IsolationLevel.ReadCommitted);
+                await connection.ExecuteAsync(
+                    new CommandDefinition("SET TRANSACTION READ ONLY", transaction: transaction,
+                        commandTimeout: TiempoMaximoSegundos));
+                await connection.ExecuteAsync(
+                    new CommandDefinition($"SET LOCAL statement_timeout = '{TiempoMaximoSegundos}s'", transaction: transaction,
+                        commandTimeout: TiempoMaximoSegundos));
+                await connection.ExecuteAsync(
+                    new CommandDefinition("SET LOCAL lock_timeout = '3s'", transaction: transaction,
+                        commandTimeout: TiempoMaximoSegundos));
 
-                var resultados = await connection.QueryAsync(comando);
+                var filas = await connection.QueryAsync(
+                    new CommandDefinition(consultaLimitada, transaction: transaction,
+                        commandTimeout: TiempoMaximoSegundos, commandType: CommandType.Text));
 
-                // 4. Convertir los resultados a una estructura serializable.
-                var filas = resultados
-                    .Select(fila =>
-                        (IDictionary<string, object>)fila
-                    )
-                    .Select(fila =>
-                        fila.ToDictionary(
-                            columna => columna.Key,
-                            columna => columna.Value == DBNull.Value
-                                ? null
-                                : columna.Value
-                        )
-                    )
+                var resultados = filas.Select(fila => (IDictionary<string, object>)fila)
+                    .Select(fila => fila.ToDictionary(
+                        columna => columna.Key,
+                        columna => columna.Value == DBNull.Value ? null : columna.Value))
                     .ToList();
 
+                transaction.Commit();
                 return new ResultadoConsultaDinamica
                 {
                     Exito = true,
-                    Mensaje = filas.Count == 0
+                    Mensaje = resultados.Count == 0
                         ? "La consulta no devolvió resultados."
-                        : $"Consulta ejecutada correctamente. Se obtuvieron {filas.Count} registros.",
-                    CantidadResultados = filas.Count,
-                    Resultados = filas
+                        : $"Consulta ejecutada correctamente. Se obtuvieron {resultados.Count} registros.",
+                    CantidadResultados = resultados.Count,
+                    Resultados = resultados
                 };
             }
-            catch (TimeoutException)
+            catch (Exception ex) when (EsTimeout(ex))
             {
-                return new ResultadoConsultaDinamica
-                {
-                    Exito = false,
-                    Mensaje = "La consulta superó el tiempo máximo permitido."
-                };
+                _logger.LogWarning(ex, "La consulta dinámica superó el tiempo máximo.");
+                return Fallo("La consulta superó el tiempo máximo permitido.");
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return new ResultadoConsultaDinamica
-                {
-                    Exito = false,
-                    Mensaje = "Ocurrió un error al ejecutar la consulta."
-                };
+                _logger.LogError(ex, "Error al ejecutar consulta dinámica validada.");
+                return Fallo("Ocurrió un error al ejecutar la consulta.");
             }
         }
 
-        /// <summary>
-        /// Agrega un límite de resultados para evitar consultas demasiado grandes.
-        /// </summary>
+        private static bool EsTimeout(Exception ex) =>
+            ex is TimeoutException || ex.GetType().Name.Contains("Timeout", StringComparison.OrdinalIgnoreCase) ||
+            ex.InnerException is TimeoutException;
+
         private static string AplicarLimite(string consulta)
         {
-            consulta = consulta.Trim().TrimEnd(';');
-
-            // Si ya existe un LIMIT, se respeta el límite más restrictivo.
-            var coincidencia = Regex.Match(
-                consulta,
-                @"\bLIMIT\s+(\d+)\s*$",
-                RegexOptions.IgnoreCase
-            );
-
-            if (coincidencia.Success)
-            {
-                if (int.TryParse(coincidencia.Groups[1].Value, out int limite))
-                {
-                    if (limite > LimiteResultados)
-                    {
-                        consulta = consulta[..coincidencia.Index]
-                            + $"LIMIT {LimiteResultados}";
-                    }
-
-                    return consulta;
-                }
-            }
-
-            return $"{consulta} LIMIT {LimiteResultados}";
+            string limpia = consulta.Trim().TrimEnd(';').Trim();
+            // El envoltorio aplica el límite externo incluso si el SELECT ya tiene OFFSET,
+            // LIMIT, FETCH u ORDER BY. No se concatena LIMIT al final de la consulta original.
+            return $"SELECT * FROM ({limpia}) AS consulta_charlie_limitada LIMIT {LimiteResultados}";
         }
+
+        private static ResultadoConsultaDinamica Fallo(string mensaje) => new()
+        {
+            Exito = false,
+            Mensaje = mensaje
+        };
     }
 
     public class ResultadoConsultaDinamica
     {
         public bool Exito { get; set; }
-
         public string Mensaje { get; set; } = string.Empty;
-
         public int CantidadResultados { get; set; }
-
         public List<Dictionary<string, object?>> Resultados { get; set; } = new();
     }
 }

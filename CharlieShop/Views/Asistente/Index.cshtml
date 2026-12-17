@@ -802,6 +802,459 @@
         outline-offset: 2px;
     }
 
+
+    /* =========================================================
+               CHARLIE SHOP · ASISTENTE PREMIUM
+               Capa visual: conserva intacta la lógica y los endpoints.
+               ========================================================= */
+    .charlie-page {
+        --cs-navy: #142940;
+        --cs-navy-deep: #0e2033;
+        --cs-gold: #c6a653;
+        --cs-gold-soft: #f5f0df;
+        --cs-ink: #172b40;
+        --cs-muted: #526579;
+        --cs-line: #dce4eb;
+        --cs-surface: #ffffff;
+        color: var(--cs-ink);
+        width: 100%;
+        padding: 4px 0 12px;
+    }
+
+        .charlie-page button,
+        .charlie-page input {
+            font: inherit;
+        }
+
+    .charlie-page-heading {
+        align-items: center;
+        margin-bottom: 16px;
+    }
+
+    .charlie-page-icon,
+    .charlie-main-avatar,
+    .charlie-welcome-icon,
+    .charlie-messages-area .message .message-avatar {
+        color: #fff;
+        background: linear-gradient(145deg, var(--cs-navy), var(--cs-navy-deep));
+        border: 1px solid rgba(198,166,83,.38);
+        box-shadow: 0 7px 18px rgba(14,32,51,.16);
+    }
+
+    .charlie-page-title {
+        color: var(--cs-navy);
+    }
+
+    .charlie-page-subtitle {
+        color: var(--cs-muted);
+    }
+
+    .charlie-page-status {
+        color: var(--cs-navy);
+        border-color: #e5d9b7;
+        background: var(--cs-gold-soft);
+    }
+
+        .charlie-page-status i {
+            color: #27966a;
+        }
+
+    .charlie-workspace {
+        grid-template-columns: minmax(245px, 285px) minmax(0, 1fr);
+        gap: 16px;
+        height: calc(100dvh - 190px);
+        min-height: 570px;
+        max-height: none;
+    }
+
+    .charlie-sidebar, .charlie-main {
+        border: 1px solid #d8e0e8;
+        border-radius: 17px;
+        box-shadow: 0 8px 28px rgba(17,39,60,.07);
+    }
+
+    .charlie-sidebar {
+        color: #f7f9fc;
+        border-color: var(--cs-navy-deep);
+        background: linear-gradient(180deg, #172f49 0%, #102338 100%);
+    }
+
+    .charlie-sidebar-top {
+        border-bottom-color: rgba(255,255,255,.12);
+        padding: 17px;
+    }
+
+    .charlie-new-chat {
+        min-height: 46px;
+        color: var(--cs-navy-deep);
+        border: 1px solid #d7bd75;
+        background: linear-gradient(135deg, #e3cc8c, #c6a653);
+        box-shadow: 0 5px 14px rgba(0,0,0,.13);
+        font-size: 12px;
+    }
+
+        .charlie-new-chat:hover:not(:disabled) {
+            color: var(--cs-navy-deep);
+            background: #efdca7;
+        }
+
+    .charlie-section-label {
+        color: #d8c58e;
+        font-size: 10px;
+        letter-spacing: 1.1px;
+    }
+
+    #conversationList > small {
+        color: #d0dbe6 !important;
+    }
+
+    .charlie-history-item {
+        color: #dce5ee;
+        border-color: transparent;
+    }
+
+        .charlie-history-item:hover {
+            color: #fff;
+            background: rgba(255,255,255,.09);
+        }
+
+        .charlie-history-item.active {
+            color: #fff;
+            border-color: rgba(214,185,112,.65);
+            background: rgba(255,255,255,.12);
+            box-shadow: inset 3px 0 0 var(--cs-gold);
+        }
+
+        .charlie-history-item > i {
+            color: #d4bd7b;
+        }
+
+        .charlie-history-item small {
+            color: #bdcad7;
+        }
+
+    .charlie-delete-conversation {
+        color: #d1dbe5;
+        opacity: .65;
+    }
+
+        .charlie-delete-conversation:hover {
+            color: #fff;
+            background: rgba(197,73,67,.28);
+        }
+
+    .charlie-capabilities {
+        border-color: rgba(218,190,121,.35);
+        background: rgba(255,255,255,.07);
+    }
+
+    .charlie-capabilities-title {
+        color: #f2dfaa;
+    }
+
+        .charlie-capabilities-title i {
+            color: #e0c16d;
+        }
+
+    .charlie-capabilities p {
+        color: #d0dbe6;
+        font-size: 11px;
+    }
+
+    .charlie-main {
+        background: #fff;
+    }
+
+    .charlie-main-header {
+        min-height: 76px;
+        padding: 13px 22px;
+        border-bottom: 1px solid var(--cs-line);
+        background: linear-gradient(90deg, #fff 0%, #fbfcfd 100%);
+    }
+
+    .charlie-main-identity strong {
+        color: var(--cs-navy);
+        font-size: 14px;
+    }
+
+    .charlie-main-identity small {
+        color: var(--cs-muted);
+        font-size: 11px;
+    }
+
+    .charlie-conversation-status {
+        color: #38536b;
+        border-color: #dce5ec;
+        background: #f3f7fa;
+        font-size: 11px;
+    }
+
+        .charlie-conversation-status::before {
+            background: #2c9a6b;
+        }
+
+    .charlie-messages-area {
+        gap: 17px;
+        padding: 28px clamp(18px, 4vw, 58px);
+        background: radial-gradient(ellipse at 50% 0%, rgba(198,166,83,.09), transparent 48%), #f5f8fb;
+    }
+
+        .charlie-messages-area::-webkit-scrollbar-thumb,
+        .charlie-history::-webkit-scrollbar-thumb {
+            background: #b9c6d2;
+        }
+
+    .charlie-welcome {
+        width: min(100%, 700px);
+        padding: 28px 16px 22px;
+    }
+
+    .charlie-welcome-icon {
+        width: 68px;
+        height: 68px;
+        border-radius: 20px;
+        font-size: 28px;
+    }
+
+    .charlie-welcome h2 {
+        color: var(--cs-navy);
+        font-size: clamp(21px, 2vw, 26px);
+    }
+
+    .charlie-welcome p {
+        max-width: 520px;
+        color: var(--cs-muted);
+        font-size: 13px;
+    }
+
+    .charlie-messages-area .message {
+        gap: 12px;
+    }
+
+        .charlie-messages-area .message .message-avatar {
+            border-radius: 11px;
+        }
+
+        .charlie-messages-area .message .message-bubble {
+            padding: 13px 16px;
+            border-color: #dce4eb;
+            border-radius: 5px 15px 15px 15px;
+            color: #20364b;
+            background: #fff;
+            font-size: 13px;
+            line-height: 1.7;
+            box-shadow: 0 4px 13px rgba(19,43,65,.045);
+        }
+
+        .charlie-messages-area .message.user .message-bubble {
+            border-color: var(--cs-navy);
+            border-radius: 15px 5px 15px 15px;
+            color: #fff;
+            background: linear-gradient(145deg, #1b3a58, #10263d);
+        }
+
+        .charlie-messages-area .message .message-time {
+            color: #526579;
+            font-size: 10px;
+        }
+
+    .charlie-suggestions {
+        width: min(100%, 760px);
+        gap: 9px;
+    }
+
+        .charlie-suggestions button {
+            padding: 10px 14px;
+            border-color: #d6e0e8;
+            color: #29445d;
+            background: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            box-shadow: 0 3px 9px rgba(17,39,60,.035);
+        }
+
+            .charlie-suggestions button:hover {
+                border-color: var(--cs-gold);
+                color: var(--cs-navy);
+                background: #fbf8ef;
+            }
+
+    .charlie-composer-wrap {
+        padding: 15px clamp(16px, 4vw, 58px) 12px;
+        border-top-color: var(--cs-line);
+    }
+
+    .charlie-composer {
+        width: min(100%, 1000px);
+        padding: 6px 6px 6px 17px;
+        border-color: #cbd7e1;
+        border-radius: 15px;
+        box-shadow: 0 5px 18px rgba(17,39,60,.055);
+    }
+
+        .charlie-composer:focus-within {
+            border-color: var(--cs-gold);
+            box-shadow: 0 0 0 3px rgba(198,166,83,.2), 0 5px 18px rgba(17,39,60,.055);
+        }
+
+    #messageInput {
+        height: 43px;
+        color: var(--cs-ink);
+        font-size: 13px;
+    }
+
+        #messageInput::placeholder {
+            color: #617487;
+            opacity: 1;
+        }
+
+    #sendMessage {
+        width: 43px;
+        height: 43px;
+        flex-basis: 43px;
+        color: var(--cs-navy-deep);
+        background: linear-gradient(135deg, #e2ca87, #c6a653);
+        font-size: 16px;
+    }
+
+        #sendMessage:hover:not(:disabled) {
+            color: var(--cs-navy-deep);
+            background: #efdca7;
+        }
+
+    .charlie-disclaimer {
+        color: #526579;
+        font-size: 10px;
+    }
+
+    .charlie-modal {
+        border-color: #d9e2e9;
+    }
+
+    .charlie-modal-title {
+        color: var(--cs-navy);
+    }
+
+    .charlie-modal-message {
+        color: #40566b;
+    }
+
+    .charlie-modal-actions {
+        background: #f4f7fa;
+        border-top-color: #dce4eb;
+    }
+
+    .charlie-modal-button {
+        color: #29445d;
+        border-color: #cbd7e1;
+    }
+
+        .charlie-modal-button:hover {
+            background: #edf2f6;
+        }
+
+    .charlie-modal-button-danger {
+        color: #fff;
+        border-color: var(--cs-navy);
+        background: var(--cs-navy);
+    }
+
+        .charlie-modal-button-danger:hover {
+            color: #fff;
+            border-color: #254765;
+            background: #254765;
+        }
+
+    .charlie-page :focus-visible {
+        outline: 3px solid #d4ad4f;
+        outline-offset: 3px;
+    }
+
+    .charlie-page button:disabled {
+        cursor: not-allowed;
+    }
+
+    @@media (max-width: 900px) {
+        .charlie-workspace {
+            grid-template-columns: 225px minmax(0,1fr);
+            height: calc(100dvh - 175px);
+        }
+    }
+
+    @@media (max-width: 700px) {
+        .charlie-workspace {
+            height: auto;
+            min-height: 0;
+        }
+
+        .charlie-sidebar {
+            max-height: 250px;
+        }
+
+        .charlie-main {
+            min-height: 620px;
+            height: calc(100dvh - 330px);
+        }
+
+        .charlie-page-heading {
+            gap: 10px;
+        }
+
+        .charlie-page-status {
+            margin-top: 0;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .charlie-page *, .charlie-page *::before, .charlie-page *::after {
+            scroll-behavior: auto !important;
+            animation-duration: .01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: .01ms !important;
+        }
+    }
+
+
+
+    /* Corrección definitiva: el modal está fuera de .charlie-page,
+           por lo que no debe depender de variables CSS declaradas allí. */
+    #charlieModalBackdrop #charlieModalAccept.charlie-modal-button,
+    #charlieModalBackdrop #charlieModalAccept.charlie-modal-button-danger {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-width: 112px !important;
+        min-height: 38px !important;
+        padding: 0 16px !important;
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+        background: #142940 !important;
+        background-color: #142940 !important;
+        border: 1px solid #142940 !important;
+        border-radius: 8px !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        line-height: 1.2 !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        filter: none !important;
+        text-shadow: none !important;
+        cursor: pointer !important;
+    }
+
+        #charlieModalBackdrop #charlieModalAccept.charlie-modal-button-danger:hover {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            background: #254765 !important;
+            background-color: #254765 !important;
+            border-color: #254765 !important;
+        }
+
+        #charlieModalBackdrop #charlieModalAccept.charlie-modal-button:focus-visible {
+            outline: 3px solid #d4ad4f !important;
+            outline-offset: 3px !important;
+        }
+
 </style>
 
 <div class="charlie-page">
@@ -813,7 +1266,7 @@
             <div>
                 <h1 class="charlie-page-title">Asistente virtual Charlie</h1>
                 <p class="charlie-page-subtitle">
-                    Tu asistente inteligente para consultar y gestionar información de Charlie Shop.
+                    Asistente inteligente para consultar información comercial y apoyar la gestión de Charlie Shop.
                 </p>
             </div>
         </div>
@@ -827,13 +1280,13 @@
     <div class="charlie-workspace">
         <aside class="charlie-sidebar">
             <div class="charlie-sidebar-top">
-                <button type="button" class="btn charlie-new-chat" id="newConversation">
+                <button type="button" class="btn charlie-new-chat" id="newConversation" aria-label="Iniciar nueva conversación">
                     <i class="bi bi-plus-lg"></i>
                     Nueva conversación
                 </button>
             </div>
 
-            <div class="charlie-history">
+            <div class="charlie-history" aria-label="Historial de conversaciones">
                 <small class="charlie-section-label">Conversaciones recientes</small>
                 <div id="conversationList">
                     <small>Cargando conversaciones...</small>
@@ -866,30 +1319,30 @@
                 </span>
             </header>
 
-            <div class="charlie-messages-area" id="chatMessages">
+            <div class="charlie-messages-area" id="chatMessages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Mensajes de la conversación">
                 <div class="message bot">
                     <div class="message-avatar">
                         <i class="bi bi-robot"></i>
                     </div>
                     <div>
                         <div class="message-bubble">
-                            ¡Hola! Soy <strong>Charlie</strong>, tu asistente virtual.
-                            Puedo ayudarte con preguntas y consultar
-                            información comercial de Charlie Shop.
+                            ¡Hola! Soy <strong>Charlie</strong>, el asistente virtual de Charlie Shop.
+                            Puedo responder consultas y ayudarte a explorar la información comercial del negocio.
                         </div>
                         <span class="message-time">Ahora</span>
                     </div>
                 </div>
 
                 <div class="suggestion-row charlie-suggestions">
-                    <button type="button">¿Qué puedes hacer?</button>
-                    <button type="button">Explícame el inventario</button>
-                    <button type="button">¿Cómo puedes ayudarme?</button>
+                    <button type="button">¿Qué funciones tiene Charlie?</button>
+                    <button type="button">Consultar inventario</button>
+                    <button type="button">¿Cómo puede ayudarme Charlie?</button>
                 </div>
             </div>
 
             <footer class="charlie-composer-wrap">
                 <div class="charlie-composer">
+                    <label class="visually-hidden" for="messageInput">Mensaje para Charlie</label>
                     <input type="text"
                            id="messageInput"
                            placeholder="Escribe una consulta para Charlie..."
@@ -1119,26 +1572,25 @@
             function mostrarBienvenida() {
 
                 chatMessages.innerHTML = `
-                                                <div class="message bot">
-                                                    <div class="message-avatar">
-                                                        <i class="bi bi-robot"></i>
-                                                    </div>
-                                                    <div>
-                                                        <div class="message-bubble">
-                                                            ¡Hola! Soy <strong>Charlie</strong>, tu asistente virtual.
-                                                            Puedo ayudarte con preguntas y consultar
-                                                            información comercial de Charlie Shop.
-                                                        </div>
-                                                        <span class="message-time">Ahora</span>
-                                                    </div>
-                                                </div>
+                                                                <div class="message bot">
+                                                                    <div class="message-avatar">
+                                                                        <i class="bi bi-robot"></i>
+                                                                    </div>
+                                                                    <div>
+                                                                        <div class="message-bubble">
+                                                                            ¡Hola! Soy <strong>Charlie</strong>, el asistente virtual de Charlie Shop.
+                                                                            Puedo responder consultas y ayudarte a explorar la información comercial del negocio.
+                                                                        </div>
+                                                                        <span class="message-time">Ahora</span>
+                                                                    </div>
+                                                                </div>
 
-                                                <div class="suggestion-row charlie-suggestions">
-                                                    <button type="button">¿Qué puedes hacer?</button>
-                                                    <button type="button">Explícame el inventario</button>
-                                                    <button type="button">¿Cómo puedes ayudarme?</button>
-                                                </div>
-                                            `;
+                                                                <div class="suggestion-row charlie-suggestions">
+                                                                    <button type="button">¿Qué funciones tiene Charlie?</button>
+                                                                    <button type="button">Consultar inventario</button>
+                                                                    <button type="button">¿Cómo puede ayudarme Charlie?</button>
+                                                                </div>
+                                                            `;
 
                 configurarSugerencias();
                 scrollToBottom();
@@ -1253,7 +1705,7 @@
                     chatMessages.innerHTML = "";
 
                     addMessage(
-                        "No fue posible recuperar el historial. Intenta recargar la página.",
+                        "No fue posible recuperar el historial. Intente recargar la página.",
                         "bot"
                     );
                 }
@@ -1365,7 +1817,7 @@
 
                 const confirmar = await mostrarModal({
                     titulo: "Eliminar conversación",
-                    mensaje: "¿Estás seguro de que deseas eliminar esta conversación? Se borrarán también todos sus mensajes. Esta acción no se puede deshacer.",
+                    mensaje: "¿Confirma que desea eliminar esta conversación? También se eliminarán todos sus mensajes. Esta acción no se puede deshacer.",
                     textoAceptar: "Sí, eliminar",
                     textoCancelar: "Cancelar",
                     icono: "bi-trash",

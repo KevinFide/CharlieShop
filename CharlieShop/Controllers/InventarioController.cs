@@ -365,43 +365,70 @@ namespace CharlieShop.Controllers
                 await using var transaction =
                     await connection.BeginTransactionAsync();
 
-                // Registrar producto e inventario.
+                // Registrar producto, inventario y movimiento inicial.
+                // Los tipos se declaran explícitamente para coincidir con
+                // la firma de public.sp_crear_producto en PostgreSQL.
 
                 await using var command = new NpgsqlCommand(
-                    "CALL public.sp_crear_producto(@p_codigo, @p_nombre, @p_descripcion, @p_categoria, @p_precio_venta, @p_costo, @p_unidad_medida, @p_stock_inicial, @p_usuario_id, NULL);",
+                    @"CALL public.sp_crear_producto(
+                        @p_codigo,
+                        @p_nombre,
+                        @p_descripcion,
+                        @p_categoria,
+                        @p_precio_venta,
+                        @p_costo,
+                        @p_unidad_medida,
+                        @p_stock_inicial,
+                        @p_usuario_id,
+                        NULL::text
+                    );",
                     connection,
                     transaction);
 
-                command.Parameters.AddWithValue(
-                    "p_codigo", modelo.Codigo.Trim());
+                command.Parameters.Add(
+                    "p_codigo",
+                    NpgsqlTypes.NpgsqlDbType.Varchar).Value =
+                    modelo.Codigo.Trim();
 
-                command.Parameters.AddWithValue(
-                    "p_nombre", modelo.Nombre.Trim());
+                command.Parameters.Add(
+                    "p_nombre",
+                    NpgsqlTypes.NpgsqlDbType.Varchar).Value =
+                    modelo.Nombre.Trim();
 
-                command.Parameters.AddWithValue(
+                command.Parameters.Add(
                     "p_descripcion",
-                    (object?)modelo.Descripcion ?? DBNull.Value);
+                    NpgsqlTypes.NpgsqlDbType.Text).Value =
+                    (object?)modelo.Descripcion ?? DBNull.Value;
 
-                command.Parameters.AddWithValue(
+                command.Parameters.Add(
                     "p_categoria",
-                    (object?)modelo.Categoria ?? DBNull.Value);
+                    NpgsqlTypes.NpgsqlDbType.Varchar).Value =
+                    (object?)modelo.Categoria ?? DBNull.Value;
 
-                command.Parameters.AddWithValue(
-                    "p_precio_venta", modelo.PrecioVenta);
+                command.Parameters.Add(
+                    "p_precio_venta",
+                    NpgsqlTypes.NpgsqlDbType.Numeric).Value =
+                    modelo.PrecioVenta;
 
-                command.Parameters.AddWithValue(
+                command.Parameters.Add(
                     "p_costo",
-                    (object?)modelo.Costo ?? DBNull.Value);
+                    NpgsqlTypes.NpgsqlDbType.Numeric).Value =
+                    (object?)modelo.Costo ?? DBNull.Value;
 
-                command.Parameters.AddWithValue(
+                command.Parameters.Add(
                     "p_unidad_medida",
-                    (object?)modelo.UnidadMedida ?? DBNull.Value);
+                    NpgsqlTypes.NpgsqlDbType.Varchar).Value =
+                    (object?)modelo.UnidadMedida ?? DBNull.Value;
 
-                command.Parameters.AddWithValue(
-                    "p_stock_inicial", modelo.StockInicial);
+                command.Parameters.Add(
+                    "p_stock_inicial",
+                    NpgsqlTypes.NpgsqlDbType.Numeric).Value =
+                    modelo.StockInicial;
 
-                command.Parameters.AddWithValue(
-                    "p_usuario_id", idUsuario);
+                command.Parameters.Add(
+                    "p_usuario_id",
+                    NpgsqlTypes.NpgsqlDbType.Integer).Value =
+                    idUsuario;
 
                 string? resultado =
                     (await command.ExecuteScalarAsync())?.ToString();

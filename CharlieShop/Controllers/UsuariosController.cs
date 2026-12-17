@@ -10,7 +10,7 @@ using System.Text.Json;
 
 namespace CharlieShop.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "ADMINISTRADOR")]
     public class UsuariosController : Controller
     {
         private readonly DbConnection _dbConnection;

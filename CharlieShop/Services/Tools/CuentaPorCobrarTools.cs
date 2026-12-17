@@ -4,6 +4,15 @@ using Dapper;
 
 namespace CharlieShop.Services.Tools
 {
+    public sealed class ClienteSaldoPendienteDto
+    {
+        public int IdCliente { get; set; }
+        public string NombreCompleto { get; set; } = string.Empty;
+        public int CantidadCuentasPendientes { get; set; }
+        public decimal SaldoPendiente { get; set; }
+        public string? NumerosCuentas { get; set; }
+    }
+
     public class CuentaPorCobrarTools
     {
         private readonly DbConnection _dbConnection;
@@ -158,6 +167,32 @@ namespace CharlieShop.Services.Tools
             });
 
             return resultado.Select(x => (object)x);
+        }
+
+        // Devuelve una fila por cliente con una o varias cuentas que mantienen saldo.
+        public async Task<IEnumerable<ClienteSaldoPendienteDto>>
+            ConsultarClientesConSaldoPendienteAsync()
+        {
+            using var connection = _dbConnection.CreateConnection();
+
+            const string sql = """
+                SELECT
+                    c.id_cliente AS IdCliente,
+                    BTRIM(CONCAT_WS(' ', c.nombre, c.apellido)) AS NombreCompleto,
+                    COUNT(cx.id_cxc)::int AS CantidadCuentasPendientes,
+                    COALESCE(SUM(cx.saldo_pendiente), 0)::numeric AS SaldoPendiente,
+                    STRING_AGG(cx.id_cxc::text, ', ' ORDER BY cx.fecha_vencimiento, cx.id_cxc)
+                        AS NumerosCuentas
+                FROM cliente c
+                INNER JOIN cuenta_por_cobrar cx
+                    ON cx.cliente_id = c.id_cliente
+                WHERE cx.saldo_pendiente > 0
+                  AND UPPER(COALESCE(cx.estado, '')) <> 'CANCELADA'
+                GROUP BY c.id_cliente, c.nombre, c.apellido
+                ORDER BY SUM(cx.saldo_pendiente) DESC, NombreCompleto;
+                """;
+
+            return await connection.QueryAsync<ClienteSaldoPendienteDto>(sql);
         }
 
         public async Task<object> ConsultarResumenCuentasAsync()

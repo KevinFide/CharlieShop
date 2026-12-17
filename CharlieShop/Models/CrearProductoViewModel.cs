@@ -31,9 +31,9 @@ namespace CharlieShop.Models
         [StringLength(20)]
         public string? UnidadMedida { get; set; }
 
-        [Range(typeof(decimal), "0", "9999999999",
-            ErrorMessage = "El stock inicial no puede ser negativo.")]
-        public decimal StockInicial { get; set; } = 0;
+        [Range(typeof(decimal), "1", "9999999999",
+            ErrorMessage = "El stock inicial debe ser como mínimo 1.")]
+        public decimal StockInicial { get; set; } = 1;
 
         public IFormFile? ImagenArchivo { get; set; }
     }

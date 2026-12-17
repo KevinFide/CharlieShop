@@ -10,6 +10,9 @@ using Npgsql;
 using System.Data;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CharlieShop.Controllers
 {
@@ -44,252 +47,186 @@ namespace CharlieShop.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ForgotPassword(
-            ForgotPasswordViewModel modelo)
+        [EnableRateLimiting("auth")]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel modelo)
         {
             if (!ModelState.IsValid)
-            {
-                return View(
-                    "~/Views/Home/ForgotPassword.cshtml",
-                    modelo);
-            }
+                return View("~/Views/Home/ForgotPassword.cshtml", modelo);
 
             try
             {
-                using var connection =
-                    _dbConnection.CreateConnection();
-
-                modelo.Email = modelo.Email.Trim().ToLower();
+                modelo.Email = modelo.Email.Trim().ToLowerInvariant();
+                using var connection = _dbConnection.CreateConnection();
 
                 var parametros = new DynamicParameters();
+                parametros.Add("p_email", modelo.Email, DbType.String, ParameterDirection.Input);
+                parametros.Add("o_id_usuario", dbType: DbType.Int32, direction: ParameterDirection.Output);
+                parametros.Add("o_nombre", dbType: DbType.String, direction: ParameterDirection.Output);
+                parametros.Add("o_usuario", dbType: DbType.String, direction: ParameterDirection.Output);
+                parametros.Add("o_contrasena_hash", dbType: DbType.String, direction: ParameterDirection.Output);
+                parametros.Add("o_email", dbType: DbType.String, direction: ParameterDirection.Output);
+                parametros.Add("o_rol_id", dbType: DbType.Int32, direction: ParameterDirection.Output);
+                parametros.Add("o_estado", dbType: DbType.Boolean, direction: ParameterDirection.Output);
+                parametros.Add("o_fecha_creacion", dbType: DbType.DateTime, direction: ParameterDirection.Output);
 
-                parametros.Add(
-                    "p_email",
-                    modelo.Email,
-                    DbType.String,
-                    ParameterDirection.Input);
-
-                parametros.Add(
-                    "o_id_usuario",
-                    dbType: DbType.Int32,
-                    direction: ParameterDirection.Output);
-
-                parametros.Add(
-                    "o_nombre",
-                    dbType: DbType.String,
-                    direction: ParameterDirection.Output);
-
-                parametros.Add(
-                    "o_usuario",
-                    dbType: DbType.String,
-                    direction: ParameterDirection.Output);
-
-                parametros.Add(
-                    "o_contrasena_hash",
-                    dbType: DbType.String,
-                    direction: ParameterDirection.Output);
-
-                parametros.Add(
-                    "o_email",
-                    dbType: DbType.String,
-                    direction: ParameterDirection.Output);
-
-                parametros.Add(
-                    "o_rol_id",
-                    dbType: DbType.Int32,
-                    direction: ParameterDirection.Output);
-
-                parametros.Add(
-                    "o_estado",
-                    dbType: DbType.Boolean,
-                    direction: ParameterDirection.Output);
-
-                parametros.Add(
-                    "o_fecha_creacion",
-                    dbType: DbType.DateTime,
-                    direction: ParameterDirection.Output);
-
-                connection.Execute(
-                    "sp_obtener_usuario_por_email",
-                    parametros,
+                connection.Execute("sp_obtener_usuario_por_email", parametros,
                     commandType: CommandType.StoredProcedure);
 
-                int? idUsuario =
-                    parametros.Get<int?>("o_id_usuario");
+                int? idUsuario = parametros.Get<int?>("o_id_usuario");
+                string? emailUsuario = parametros.Get<string?>("o_email");
+                string nombreUsuario = parametros.Get<string?>("o_nombre") ??
+                    parametros.Get<string?>("o_usuario") ?? "usuario";
 
-                if (!idUsuario.HasValue)
+                // Respuesta idéntica exista o no la cuenta.
+                if (idUsuario.HasValue && !string.IsNullOrWhiteSpace(emailUsuario))
                 {
-                    ModelState.AddModelError(
-                        "Email",
-                        "No se encontró una cuenta activa asociada a este correo electrónico.");
+                    byte[] tokenBytes = RandomNumberGenerator.GetBytes(32);
+                    string token = WebEncoders.Base64UrlEncode(tokenBytes);
+                    string tokenHash = Convert.ToHexString(SHA256.HashData(
+                        Encoding.UTF8.GetBytes(token)));
+                    DateTime expiracion = DateTime.UtcNow.AddMinutes(30);
 
-                    return View(
-                        "~/Views/Home/ForgotPassword.cshtml",
-                        modelo);
+                    connection.Execute(@"
+                        UPDATE password_reset_token
+                        SET used_at = CURRENT_TIMESTAMP
+                        WHERE usuario_id = @UsuarioId AND used_at IS NULL;",
+                        new { UsuarioId = idUsuario.Value });
+
+                    const string guardarToken = @"
+                        INSERT INTO password_reset_token
+                            (usuario_id, token_hash, expires_at, created_at)
+                        VALUES (@UsuarioId, @TokenHash, @ExpiresAt, CURRENT_TIMESTAMP);";
+                    connection.Execute(guardarToken, new
+                    {
+                        UsuarioId = idUsuario.Value,
+                        TokenHash = tokenHash,
+                        ExpiresAt = expiracion
+                    });
+
+                    string enlace = Url.Action("ResetPassword", "Account",
+                        new { token, email = emailUsuario }, Request.Scheme)!;
+                    string cuerpo = $"""
+                        <html><body style="font-family:Arial,sans-serif;color:#333">
+                        <h2>Charlie Shop</h2>
+                        <p>Hola <strong>{System.Net.WebUtility.HtmlEncode(nombreUsuario)}</strong>,</p>
+                        <p>Recibimos una solicitud para restablecer tu contraseña.</p>
+                        <p><a href="{System.Net.WebUtility.HtmlEncode(enlace)}">Restablecer contraseña</a></p>
+                        <p>Este enlace vence en 30 minutos y solo puede utilizarse una vez.</p>
+                        <p>Si no solicitaste este cambio, ignora este mensaje.</p>
+                        </body></html>
+                        """;
+
+                    await _emailService.SendAsync(emailUsuario, "Charlie Shop - Recuperación de contraseña", cuerpo);
                 }
 
-                var usuario = new Usuario
-                {
-                    IdUsuario = idUsuario.Value,
-                    Nombre = parametros.Get<string?>("o_nombre") ?? string.Empty,
-                    UsuarioNombre = parametros.Get<string?>("o_usuario") ?? string.Empty,
-                    ContrasenaHash = parametros.Get<string?>("o_contrasena_hash") ?? string.Empty,
-                    Email = parametros.Get<string?>("o_email"),
-                    RolId = parametros.Get<int?>("o_rol_id") ?? 0,
-                    Estado = parametros.Get<bool?>("o_estado") ?? false,
-                    FechaCreacion = parametros.Get<DateTime?>("o_fecha_creacion") ?? DateTime.MinValue
-                };
-
-                string contrasenaTemporal =
-                    GenerarContrasenaTemporal();
-
-                string nuevaContrasenaHash =
-                    _passwordHasher.HashPassword(
-                        usuario,
-                        contrasenaTemporal);
-
-                var parametrosActualizar =
-                    new DynamicParameters();
-
-                parametrosActualizar.Add(
-                    "p_id_usuario",
-                    usuario.IdUsuario,
-                    DbType.Int32,
-                    ParameterDirection.Input);
-
-                parametrosActualizar.Add(
-                    "p_contrasena_hash",
-                    nuevaContrasenaHash,
-                    DbType.String,
-                    ParameterDirection.Input);
-
-                connection.Execute(
-                    "sp_actualizar_contrasena",
-                    parametrosActualizar,
-                    commandType: CommandType.StoredProcedure);
-
-                string nombreUsuario =
-                    string.IsNullOrWhiteSpace(usuario.Nombre)
-                        ? usuario.UsuarioNombre
-                        : usuario.Nombre;
-
-                string cuerpoCorreo = $"""
-                    <html>
-                    <body style="font-family: Arial, sans-serif; color: #333333;">
-
-                        <h2 style="color: #171717;">
-                            Charlie Shop
-                        </h2>
-
-                        <p>
-                            Hola <strong>{nombreUsuario}</strong>,
-                        </p>
-
-                        <p>
-                            Se ha generado una contraseña temporal
-                            para tu cuenta de Charlie Shop.
-                        </p>
-
-                        <p>
-                            Tu contraseña temporal es:
-                        </p>
-
-                        <p style="
-                            font-size: 20px;
-                            font-weight: bold;
-                            letter-spacing: 2px;
-                            background: #f4f4f4;
-                            padding: 12px 16px;
-                            display: inline-block;
-                            border-radius: 6px;">
-                            {contrasenaTemporal}
-                        </p>
-
-                        <p>
-                            Utiliza esta contraseña para iniciar sesión
-                            y luego cámbiala desde tu perfil.
-                        </p>
-
-                        <p>
-                            Si no solicitaste recuperar tu contraseña,
-                            puedes ignorar este correo.
-                        </p>
-
-                        <br />
-
-                        <p>
-                            Saludos,<br />
-                            <strong>Charlie Shop</strong>
-                        </p>
-
-                    </body>
-                    </html>
-                    """;
-
-                await _emailService.SendAsync(
-                    usuario.Email!,
-                    "Charlie Shop - Contraseña temporal",
-                    cuerpoCorreo);
-
-                TempData["Mensaje"] =
-                    "Se envió una contraseña temporal a tu correo electrónico.";
-
-                return RedirectToAction(
-                    nameof(ForgotPassword));
+                TempData["Mensaje"] = "Si el correo corresponde a una cuenta activa, recibirás instrucciones para recuperar tu contraseña.";
+                return RedirectToAction(nameof(ForgotPassword));
             }
-            catch (PostgresException)
+            catch (Exception ex)
             {
-                ModelState.AddModelError(
-                    "",
-                    "No fue posible procesar la solicitud. Intente nuevamente.");
+                // Diagnóstico temporal: registra el detalle en Output > Debug de Visual Studio.
+                System.Diagnostics.Debug.WriteLine(
+                    $"Error en ForgotPassword: {ex}");
 
-                return View(
-                    "~/Views/Home/ForgotPassword.cshtml",
-                    modelo);
-            }
-            catch (NpgsqlException)
-            {
-                ModelState.AddModelError(
-                    "",
-                    "No fue posible conectar con la base de datos. Intente nuevamente.");
-
-                return View(
-                    "~/Views/Home/ForgotPassword.cshtml",
-                    modelo);
-            }
-            catch (Exception)
-            {
-                ModelState.AddModelError(
-                    "",
-                    "No fue posible enviar el correo. Verifique la configuración del servicio de correo.");
-
-                return View(
-                    "~/Views/Home/ForgotPassword.cshtml",
-                    modelo);
+                ModelState.AddModelError("", "No fue posible procesar la solicitud. Intente nuevamente.");
+                return View("~/Views/Home/ForgotPassword.cshtml", modelo);
             }
         }
 
         // =====================================================
-        // GENERAR CONTRASEÑA TEMPORAL
+        // RESET PASSWORD - GET / POST
         // =====================================================
 
-        private static string GenerarContrasenaTemporal()
+        [HttpGet]
+        public IActionResult ResetPassword(string token, string email)
         {
-            const string caracteres =
-                "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+            if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(email))
+                return BadRequest();
 
-            char[] resultado = new char[8];
+            return View("~/Views/Home/ResetPassword.cshtml",
+                new ResetPasswordViewModel { Token = token, Email = email });
+        }
 
-            for (int i = 0; i < resultado.Length; i++)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [EnableRateLimiting("auth")]
+        public async Task<IActionResult> ResetPassword(ResetPasswordViewModel modelo)
+        {
+            if (!ModelState.IsValid)
+                return View("~/Views/Home/ResetPassword.cshtml", modelo);
+
+            try
             {
-                int indice =
-                    RandomNumberGenerator.GetInt32(
-                        caracteres.Length);
+                using var connection = _dbConnection.CreateConnection();
+                using var transaction = connection.BeginTransaction();
 
-                resultado[i] = caracteres[indice];
+                string tokenHash = Convert.ToHexString(SHA256.HashData(
+                    Encoding.UTF8.GetBytes(modelo.Token)));
+
+                var reset = connection.QuerySingleOrDefault<ResetTokenUsuario>(@"
+                    SELECT t.id, t.usuario_id AS UsuarioId, u.nombre AS Nombre,
+                           u.usuario AS UsuarioNombre, u.contrasena_hash AS ContrasenaHash,
+                           u.email AS Email, u.rol_id AS RolId, u.estado AS Estado,
+                           u.fecha_creacion AS FechaCreacion
+                    FROM password_reset_token t
+                    INNER JOIN usuario u ON u.id_usuario = t.usuario_id
+                    WHERE t.token_hash = @TokenHash
+                      AND LOWER(u.email) = LOWER(@Email)
+                      AND t.used_at IS NULL
+                      AND t.expires_at > CURRENT_TIMESTAMP
+                      AND u.estado = TRUE
+                    FOR UPDATE OF t",
+                    new { TokenHash = tokenHash, Email = modelo.Email }, transaction);
+
+                if (reset == null)
+                {
+                    transaction.Rollback();
+                    ModelState.AddModelError("", "El enlace no es válido o ha vencido. Solicita uno nuevo.");
+                    return View("~/Views/Home/ResetPassword.cshtml", modelo);
+                }
+
+                var usuario = new Usuario
+                {
+                    IdUsuario = reset.UsuarioId,
+                    Nombre = reset.Nombre ?? string.Empty,
+                    UsuarioNombre = reset.UsuarioNombre ?? string.Empty,
+                    ContrasenaHash = reset.ContrasenaHash ?? string.Empty,
+                    Email = reset.Email,
+                    RolId = reset.RolId,
+                    Estado = reset.Estado,
+                    FechaCreacion = reset.FechaCreacion
+                };
+
+                string hash = _passwordHasher.HashPassword(usuario, modelo.Contrasena);
+                connection.Execute("UPDATE usuario SET contrasena_hash = @Hash WHERE id_usuario = @Id",
+                    new { Hash = hash, Id = reset.UsuarioId }, transaction);
+                connection.Execute("UPDATE password_reset_token SET used_at = CURRENT_TIMESTAMP WHERE id = @Id",
+                    new { reset.Id }, transaction);
+                connection.Execute("UPDATE password_reset_token SET used_at = CURRENT_TIMESTAMP WHERE usuario_id = @Id AND used_at IS NULL",
+                    new { Id = reset.UsuarioId }, transaction);
+
+                transaction.Commit();
+                TempData["Mensaje"] = "Tu contraseña fue actualizada. Ya puedes iniciar sesión.";
+                return RedirectToAction(nameof(Login));
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError("", "No fue posible restablecer la contraseña. Intenta nuevamente.");
+                return View("~/Views/Home/ResetPassword.cshtml", modelo);
+            }
+        }
 
-            return new string(resultado);
+        private sealed class ResetTokenUsuario
+        {
+            public long Id { get; set; }
+            public int UsuarioId { get; set; }
+            public string? Nombre { get; set; }
+            public string? UsuarioNombre { get; set; }
+            public string? ContrasenaHash { get; set; }
+            public string? Email { get; set; }
+            public int RolId { get; set; }
+            public bool Estado { get; set; }
+            public DateTime FechaCreacion { get; set; }
         }
 
         // =====================================================
@@ -316,6 +253,7 @@ namespace CharlieShop.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("auth")]
         public async Task<IActionResult> Login(
             LoginViewModel modelo)
         {

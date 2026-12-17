@@ -12,7 +12,7 @@
             </div>
             <div>
                 <h1>Ventas</h1>
-                <p>Registrá ventas y consultá las transacciones de Charlie Shop.</p>
+                <p>Registre ventas y consulte las transacciones de Charlie Shop.</p>
             </div>
         </div>
 
@@ -31,9 +31,9 @@
                 </div>
             </div>
             <div class="sales-summary-value">Registrar venta</div>
-            <p>Buscá productos, agregalos al carrito y confirmá la compra.</p>
+            <p>Busque productos, agréguelos al carrito y confirme la compra.</p>
             <a asp-action="Crear" class="sales-card-link">
-                Comenzar venta <i class="bi bi-arrow-right"></i>
+                Iniciar venta <i class="bi bi-arrow-right"></i>
             </a>
         </div>
 
@@ -70,7 +70,7 @@
         <div class="sales-content-header">
             <div>
                 <h2>Operaciones de venta</h2>
-                <p>Accedé a las funciones principales del módulo.</p>
+                <p>Acceda a las funciones principales del módulo.</p>
             </div>
         </div>
 
@@ -82,8 +82,8 @@
                 <div>
                     <h3>Registrar una venta</h3>
                     <p>
-                        Agregá uno o más productos, verificá las cantidades
-                        y revisá el total antes de finalizar.
+                        Agregue uno o más productos, verifique las cantidades
+                        y revise el total antes de finalizar.
                     </p>
                 </div>
             </div>
@@ -101,7 +101,7 @@
                 </div>
                 <div>
                     <h2>Historial de ventas</h2>
-                    <p>Consultá las transacciones registradas en Charlie Shop.</p>
+                    <p>Consulte las transacciones registradas en Charlie Shop.</p>
                 </div>
             </div>
 
@@ -278,233 +278,36 @@
     </div>
 </div>
 
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const searchInput = document.getElementById("searchSale");
-        const searchButton = document.getElementById("searchSaleButton");
-        const statusFilter = document.getElementById("saleStatusFilter");
-        const paginationInfo = document.getElementById("salesPaginationInfo");
-        const paginationControls = document.getElementById("salesPaginationControls");
-        const pageSizeSelect = document.getElementById("salesPageSize");
-        const tbody = document.getElementById("salesHistoryBody");
-
-        const rows = Array.from(document.querySelectorAll(".sales-history-row"));
-        const emptyRow = document.querySelector(".sales-empty-row");
-
-        let currentPage = 1;
-        let pageSize = Number(pageSizeSelect?.value || 10);
-        let filteredRows = rows.slice();
-
-        function openSaleDetail(row) {
-            const detailUrl = row.dataset.detailUrl;
-            if (!detailUrl) return;
-
-            row.classList.add("sales-history-row-selected");
-            window.setTimeout(function() {
-                window.location.href = detailUrl;
-            }, 160);
-        }
-
-        rows.forEach(function(row) {
-            row.addEventListener("click", function() {
-                openSaleDetail(row);
-            });
-
-            row.addEventListener("keydown", function(event) {
-                if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    openSaleDetail(row);
-                }
-            });
-        });
-
-        function createPageButton(label, page, disabled, active, ariaLabel) {
-            const li = document.createElement("li");
-            li.className = "page-item" +
-                (disabled ? " disabled" : "") +
-                (active ? " active" : "");
-
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "page-link";
-            button.textContent = label;
-            if (ariaLabel) button.setAttribute("aria-label", ariaLabel);
-            if (disabled || active) button.disabled = true;
-
-            if (!disabled && !active) {
-                button.addEventListener("click", function() {
-                    currentPage = page;
-                    renderPage();
-                });
-            }
-
-            li.appendChild(button);
-            return li;
-        }
-
-        function renderPagination(totalPages) {
-            if (!paginationControls) return;
-
-            paginationControls.innerHTML = "";
-            paginationControls.appendChild(
-                createPageButton("Anterior", currentPage - 1, currentPage <= 1, false, "Página anterior")
-            );
-
-            // Mostrar un conjunto compacto de páginas alrededor de la actual.
-            let startPage = Math.max(1, currentPage - 2);
-            let endPage = Math.min(totalPages, currentPage + 2);
-
-            if (startPage > 1) {
-                paginationControls.appendChild(
-                    createPageButton("1", 1, false, currentPage === 1, "Página 1")
-                );
-                if (startPage > 2) {
-                    const dots = document.createElement("li");
-                    dots.className = "page-item disabled";
-                    dots.innerHTML = '<span class="page-link">…</span>';
-                    paginationControls.appendChild(dots);
-                }
-            }
-
-            for (let page = startPage; page <= endPage; page++) {
-                if (page === 1 && startPage > 1) continue;
-                paginationControls.appendChild(
-                    createPageButton(String(page), page, false, page === currentPage, "Página " + page)
-                );
-            }
-
-            if (endPage < totalPages) {
-                if (endPage < totalPages - 1) {
-                    const dots = document.createElement("li");
-                    dots.className = "page-item disabled";
-                    dots.innerHTML = '<span class="page-link">…</span>';
-                    paginationControls.appendChild(dots);
-                }
-                paginationControls.appendChild(
-                    createPageButton(String(totalPages), totalPages, false, currentPage === totalPages, "Página " + totalPages)
-                );
-            }
-
-            paginationControls.appendChild(
-                createPageButton("Siguiente", currentPage + 1, currentPage >= totalPages, false, "Página siguiente")
-            );
-        }
-
-        function renderPage() {
-            const total = filteredRows.length;
-            const totalPages = Math.max(1, Math.ceil(total / pageSize));
-
-            if (currentPage > totalPages) currentPage = totalPages;
-            if (currentPage < 1) currentPage = 1;
-
-            const startIndex = total === 0 ? 0 : (currentPage - 1) * pageSize;
-            const endIndex = Math.min(startIndex + pageSize, total);
-            const visibleRows = new Set(filteredRows.slice(startIndex, endIndex));
-
-            rows.forEach(function(row) {
-                row.hidden = !visibleRows.has(row);
-            });
-
-            if (emptyRow) {
-                emptyRow.hidden = rows.length !== 0;
-            }
-
-            let filteredEmptyRow = document.getElementById("salesFilteredEmptyRow");
-            if (total === 0 && rows.length > 0) {
-                if (!filteredEmptyRow) {
-                    filteredEmptyRow = document.createElement("tr");
-                    filteredEmptyRow.id = "salesFilteredEmptyRow";
-                    filteredEmptyRow.innerHTML = `
-                                <td colspan="7">
-                                    <div class="sales-history-placeholder">
-                                        <div class="sales-history-empty-icon">
-                                            <i class="bi bi-search"></i>
-                                        </div>
-                                        <strong>No se encontraron ventas</strong>
-                                        <span>Probá con otro código, cliente, vendedor o estado.</span>
-                                    </div>
-                                </td>`;
-                    tbody.appendChild(filteredEmptyRow);
-                }
-                filteredEmptyRow.hidden = false;
-            } else if (filteredEmptyRow) {
-                filteredEmptyRow.hidden = true;
-            }
-
-            if (paginationInfo) {
-                const from = total === 0 ? 0 : startIndex + 1;
-                const to = total === 0 ? 0 : endIndex;
-                paginationInfo.textContent = `Mostrando ${from}–${to} de ${total} ventas`;
-            }
-
-            renderPagination(totalPages);
-        }
-
-        function filterSales() {
-            const searchTerm = (searchInput?.value || "").trim().toLocaleLowerCase();
-            const selectedStatus = (statusFilter?.value || "").trim().toLocaleLowerCase();
-
-            filteredRows = rows.filter(function(row) {
-                const saleCode = (row.dataset.saleCode || "").toLocaleLowerCase();
-                const saleId = (row.dataset.saleId || "").toLocaleLowerCase();
-                const client = (row.dataset.client || "").toLocaleLowerCase();
-                const seller = (row.dataset.seller || "").toLocaleLowerCase();
-                const status = (row.dataset.status || "").toLocaleLowerCase();
-
-                const matchesSearch = !searchTerm ||
-                    saleCode.includes(searchTerm) ||
-                    ("#" + saleCode).includes(searchTerm) ||
-                    saleId.includes(searchTerm) ||
-                    ("#" + saleId).includes(searchTerm) ||
-                    client.includes(searchTerm) ||
-                    seller.includes(searchTerm);
-
-                const matchesStatus = !selectedStatus || status === selectedStatus;
-                return matchesSearch && matchesStatus;
-            });
-
-            currentPage = 1;
-            renderPage();
-        }
-
-        if (searchButton) searchButton.addEventListener("click", filterSales);
-
-        if (searchInput) {
-            searchInput.addEventListener("input", filterSales);
-            searchInput.addEventListener("keydown", function(event) {
-                if (event.key === "Enter") {
-                    event.preventDefault();
-                    filterSales();
-                }
-            });
-        }
-
-        if (statusFilter) statusFilter.addEventListener("change", filterSales);
-
-        if (pageSizeSelect) {
-            pageSizeSelect.addEventListener("change", function() {
-                pageSize = Number(pageSizeSelect.value) || 10;
-                currentPage = 1;
-                renderPage();
-            });
-        }
-
-        filterSales();
-    });
-</script>
+@section Scripts {
+    <script src="~/js/ventas-index.js" asp-append-version="true"></script>
+}
 
 <style>
+    :root {
+        --cs-navy: #10243a;
+        --cs-navy-deep: #0b1b2b;
+        --cs-gold: #c6a15b;
+        --cs-gold-soft: #f7f1e5;
+        --cs-text: #243244;
+        --cs-muted: #647184;
+        --cs-border: #dfe4ea;
+        --cs-surface: #ffffff;
+        --cs-page: #f4f6f8;
+    }
+
     .sales-page {
-        max-width: 1320px;
-        margin: 0 auto;
-        padding-bottom: 28px;
-        animation: salesPageEnter .3s ease-out;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 4px 0 28px;
+        color: var(--cs-text);
+        animation: salesPageEnter .25s ease-out;
     }
 
     @@keyframes salesPageEnter {
         from {
             opacity: 0;
-            transform: translateY(5px);
+            transform: translateY(4px);
         }
 
         to {
@@ -518,95 +321,94 @@
         justify-content: space-between;
         align-items: center;
         gap: 20px;
-        margin-bottom: 28px;
+        margin-bottom: 22px;
     }
 
     .sales-page-heading {
         display: flex;
         align-items: center;
         gap: 15px;
+        min-width: 0;
     }
 
     .sales-page-icon {
-        width: 49px;
-        height: 49px;
+        width: 52px;
+        height: 52px;
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
-        border-radius: 13px;
-        background: #111;
+        flex: 0 0 auto;
+        border-radius: 14px;
+        background: var(--cs-navy);
         color: #fff;
-        font-size: 21px;
-        box-shadow: 0 5px 12px rgba(0, 0, 0, .12);
-        transition: transform .22s ease, box-shadow .22s ease;
+        font-size: 22px;
+        box-shadow: 0 5px 14px rgba(16, 36, 58, .16);
     }
 
     .sales-page-heading h1 {
         margin: 0;
-        color: #111;
-        font-size: 27px;
+        color: var(--cs-navy);
+        font-size: clamp(23px, 2vw, 29px);
         font-weight: 750;
-        letter-spacing: -.5px;
+        letter-spacing: -.55px;
     }
 
     .sales-page-heading p {
         margin: 5px 0 0;
-        color: #777;
+        color: var(--cs-muted);
         font-size: 14px;
     }
 
-    .sales-primary-button {
-        padding: 11px 16px;
+    .sales-primary-button,
+    .sales-action-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 43px;
+        padding: 10px 17px;
+        border: 1px solid var(--cs-navy);
         border-radius: 10px;
+        background: var(--cs-navy);
+        color: #fff;
         font-size: 13px;
-        font-weight: 600;
-        background: #111;
-        border-color: #111;
+        font-weight: 650;
         white-space: nowrap;
-        transition: background-color .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+        transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
     }
 
         .sales-primary-button:hover,
         .sales-action-button:hover {
-            background: #303030;
-            border-color: #303030;
-            transform: translateY(-2px);
-            box-shadow: 0 5px 12px rgba(0, 0, 0, .12);
-        }
-
-        .sales-primary-button:active,
-        .sales-action-button:active {
-            transform: translateY(0);
-            box-shadow: none;
+            background: var(--cs-navy-deep);
+            border-color: var(--cs-navy-deep);
+            color: #fff;
+            transform: translateY(-1px);
         }
 
     .sales-summary-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
-        margin-bottom: 22px;
+        margin-bottom: 20px;
     }
 
     .sales-summary-card,
     .sales-content-card {
-        background: #fff;
-        border: 1px solid #e7e7e7;
-        border-radius: 16px;
-        box-shadow: 0 3px 14px rgba(0, 0, 0, .025);
+        min-width: 0;
+        background: var(--cs-surface);
+        border: 1px solid var(--cs-border);
+        border-radius: 15px;
+        box-shadow: 0 3px 12px rgba(16, 36, 58, .035);
     }
 
     .sales-summary-card {
-        position: relative;
-        padding: 21px;
-        transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+        padding: 20px;
+        transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
     }
 
-        /* Elevación discreta de las tarjetas al pasar el cursor. */
         .sales-summary-card:hover {
-            transform: translateY(-4px);
-            border-color: #d9dce0;
-            box-shadow: 0 12px 28px rgba(20, 25, 35, .075);
+            border-color: #d5c29a;
+            box-shadow: 0 9px 22px rgba(16, 36, 58, .07);
+            transform: translateY(-2px);
         }
 
     .sales-summary-top {
@@ -614,103 +416,90 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        color: #666;
+        color: var(--cs-muted);
         font-size: 12px;
+        font-weight: 600;
     }
 
-    .sales-summary-icon {
-        width: 36px;
-        height: 36px;
+    .sales-summary-icon,
+    .sales-action-icon,
+    .sales-history-icon {
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 10px;
-        background: #f3f4f5;
-        color: #333;
-        font-size: 15px;
-        transition: background-color .22s ease, color .22s ease, transform .22s ease;
+        flex: 0 0 auto;
+        background: var(--cs-gold-soft);
+        color: var(--cs-navy);
     }
 
-    .sales-summary-card:hover .sales-summary-icon {
-        background: #171717;
-        color: #fff;
-        transform: scale(1.05);
+    .sales-summary-icon {
+        width: 39px;
+        height: 39px;
+        border-radius: 11px;
+        font-size: 17px;
     }
 
     .sales-summary-value {
-        margin-top: 17px;
-        color: #171717;
+        margin-top: 15px;
+        color: var(--cs-navy);
         font-size: 19px;
-        font-weight: 700;
+        font-weight: 750;
         letter-spacing: -.25px;
     }
 
     .sales-summary-card p {
         margin: 7px 0 0;
-        color: #818181;
+        color: var(--cs-muted);
         font-size: 12px;
-        line-height: 1.7;
+        line-height: 1.65;
     }
 
     .sales-card-link {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        margin-top: 17px;
-        color: #171717;
+        margin-top: 15px;
+        color: var(--cs-navy);
         text-decoration: none;
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 750;
     }
 
-        .sales-card-link i {
-            transition: transform .2s ease;
-        }
-
         .sales-card-link:hover {
-            color: #555;
+            color: #8a682e;
+            text-decoration: underline;
+            text-underline-offset: 3px;
         }
-
-            .sales-card-link:hover i {
-                transform: translateX(4px);
-            }
 
     .sales-card-note {
         display: inline-block;
-        margin-top: 16px;
-        color: #555;
+        margin-top: 15px;
+        color: #536477;
         font-size: 11px;
     }
 
     .sales-content-card {
         overflow: hidden;
-        margin-bottom: 22px;
-        transition: border-color .22s ease, box-shadow .22s ease;
+        margin-bottom: 20px;
     }
 
-        .sales-content-card:hover {
-            border-color: #dedfe2;
-            box-shadow: 0 7px 22px rgba(20, 25, 35, .035);
-        }
-
     .sales-content-header {
-        padding: 23px 25px;
-        border-bottom: 1px solid #eee;
+        padding: 20px 23px;
+        border-bottom: 1px solid var(--cs-border);
     }
 
         .sales-content-header h2 {
             margin: 0;
-            color: #171717;
+            color: var(--cs-navy);
             font-size: 17px;
-            font-weight: 700;
-            letter-spacing: -.2px;
+            font-weight: 750;
         }
 
         .sales-content-header p {
             margin: 5px 0 0;
-            color: #858585;
+            color: var(--cs-muted);
             font-size: 13px;
-            line-height: 1.6;
+            line-height: 1.55;
         }
 
     .sales-action-row {
@@ -718,266 +507,35 @@
         justify-content: space-between;
         align-items: center;
         gap: 20px;
-        padding: 23px 25px;
-        transition: background-color .2s ease;
+        padding: 21px 23px;
     }
-
-        .sales-action-row:hover {
-            background-color: #fcfcfc;
-        }
 
     .sales-action-info {
         display: flex;
         align-items: center;
         gap: 14px;
+        min-width: 0;
     }
 
     .sales-action-icon {
-        width: 43px;
-        height: 43px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        width: 45px;
+        height: 45px;
         border-radius: 12px;
-        background: #f3f3f3;
-        color: #222;
         font-size: 19px;
-        flex-shrink: 0;
-        transition: background-color .22s ease, color .22s ease, transform .22s ease;
-    }
-
-    .sales-action-row:hover .sales-action-icon {
-        background: #171717;
-        color: #fff;
-        transform: translateY(-2px);
     }
 
     .sales-action-info h3 {
         margin: 0;
+        color: var(--cs-navy);
         font-size: 14px;
-        font-weight: 700;
-        color: #222;
+        font-weight: 750;
     }
 
     .sales-action-info p {
         margin: 5px 0 0;
-        color: #818181;
+        color: var(--cs-muted);
         font-size: 12px;
         line-height: 1.6;
-    }
-
-    .sales-action-button {
-        white-space: nowrap;
-        border-radius: 10px;
-        padding: 10px 14px;
-        font-size: 12px;
-        font-weight: 600;
-        background: #111;
-        border-color: #111;
-        transition: background-color .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
-    }
-
-    /* =========================================
-        BUSCADOR MEJORADO - HISTORIAL DE VENTAS
-        ========================================= */
-
-    .sales-history-tools {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 14px;
-        padding: 22px 25px;
-        border-bottom: 1px solid #ededed;
-        background: #fff;
-    }
-
-    .sales-search-box {
-        flex: 1;
-        min-width: 240px;
-    }
-
-    .sales-history-filter {
-        width: 200px;
-        flex-shrink: 0;
-    }
-
-    /* El grupo completo se comporta como un único campo. */
-    .sales-history-tools .input-group {
-        min-height: 46px;
-        overflow: hidden;
-        border: 1px solid #dedfe3;
-        border-radius: 12px;
-        background: #f9fafb;
-        transition: border-color .22s ease, background-color .22s ease, box-shadow .22s ease, transform .22s ease;
-    }
-
-    .sales-history-tools .input-group-text {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 48px;
-        padding: 0 14px;
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-        color: #777e87;
-        font-size: 14px;
-        transition: color .22s ease;
-    }
-
-    .sales-history-tools .form-control {
-        min-height: 44px;
-        padding: 0 12px;
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-        color: #202124;
-        font-size: 13px;
-        box-shadow: none;
-    }
-
-        .sales-history-tools .form-control::placeholder {
-            color: #9a9da4;
-            opacity: 1;
-        }
-
-    /* Realce sutil al entrar al campo o enfocarlo con teclado. */
-    .sales-history-tools .input-group:focus-within {
-        border-color: #858b95;
-        background: #fff;
-        box-shadow: 0 0 0 4px rgba(40, 45, 55, .07);
-        transform: translateY(-1px);
-    }
-
-        .sales-history-tools .input-group:focus-within .input-group-text {
-            color: #171717;
-        }
-
-    .sales-history-tools .form-control:focus {
-        border: 0;
-        background: transparent;
-        box-shadow: none;
-        outline: none;
-    }
-
-    /* Botón integrado visualmente con el campo de búsqueda. */
-    .sales-history-tools .input-group .btn {
-        min-height: 44px;
-        padding: 0 20px;
-        border: 0;
-        border-radius: 0;
-        background: #17191c;
-        color: #fff;
-        font-size: 12px;
-        font-weight: 650;
-        white-space: nowrap;
-        transition: background-color .2s ease, box-shadow .2s ease;
-    }
-
-        .sales-history-tools .input-group .btn:hover {
-            background: #34373c;
-        }
-
-        .sales-history-tools .input-group .btn:active {
-            background: #090a0b;
-        }
-
-    /* Filtro de estado: misma altura y lenguaje visual del buscador. */
-    .sales-history-tools .form-select {
-        min-height: 46px;
-        padding: 0 40px 0 15px;
-        border: 1px solid #dedfe3;
-        border-radius: 12px;
-        background-color: #f9fafb;
-        color: #34373c;
-        font-size: 13px;
-        cursor: pointer;
-        box-shadow: none;
-        transition: border-color .22s ease, background-color .22s ease, box-shadow .22s ease;
-    }
-
-        .sales-history-tools .form-select:hover {
-            border-color: #bfc2c8;
-            background-color: #fff;
-        }
-
-        .sales-history-tools .form-select:focus {
-            border-color: #858b95;
-            background-color: #fff;
-            box-shadow: 0 0 0 4px rgba(40, 45, 55, .07);
-        }
-
-    /* Botón Actualizar del encabezado. */
-    .sales-history-header > .btn {
-        min-height: 40px;
-        padding: 8px 13px;
-        border-radius: 10px;
-        font-size: 12px;
-        transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
-    }
-
-        .sales-history-header > .btn:hover {
-            transform: translateY(-1px);
-        }
-
-    .sales-history-table {
-        font-size: 12px;
-        border-collapse: separate;
-        border-spacing: 0;
-    }
-
-        .sales-history-table thead th {
-            padding: 15px 16px;
-            background: #fafafa;
-            border-bottom: 1px solid #eee;
-            color: #777;
-            font-size: 11px;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .sales-history-table tbody td {
-            padding: 0;
-            vertical-align: middle;
-        }
-
-        .sales-history-table .sales-history-placeholder {
-            min-height: 175px;
-        }
-
-    .sales-pagination {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 15px;
-        padding: 16px 25px;
-        border-top: 1px solid #eee;
-        background: #fff;
-    }
-
-    .sales-pagination-info {
-        color: #888;
-        font-size: 11px;
-    }
-
-    .sales-pagination .page-link {
-        color: #444;
-        border-color: #e5e5e5;
-        padding: 7px 10px;
-        font-size: 11px;
-        border-radius: 8px;
-        transition: background-color .18s ease, border-color .18s ease, color .18s ease;
-    }
-
-    .sales-pagination .page-item.active .page-link {
-        background: #111;
-        border-color: #111;
-        color: #fff;
-    }
-
-    .sales-pagination .page-item.disabled .page-link {
-        color: #aaa;
-        background: #fafafa;
     }
 
     .sales-history-header {
@@ -991,25 +549,206 @@
         display: flex;
         align-items: center;
         gap: 12px;
+        min-width: 0;
     }
 
     .sales-history-icon {
-        width: 40px;
-        height: 40px;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        font-size: 18px;
+    }
+
+    .sales-history-header > .btn {
+        min-height: 39px;
+        padding: 8px 13px;
+        border: 1px solid var(--cs-border);
+        border-radius: 9px;
+        color: var(--cs-navy);
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+        .sales-history-header > .btn:hover {
+            border-color: var(--cs-gold);
+            background: var(--cs-gold-soft);
+            color: var(--cs-navy);
+        }
+
+    .sales-history-tools {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 13px;
+        padding: 19px 23px;
+        border-bottom: 1px solid var(--cs-border);
+        background: #fbfcfd;
+    }
+
+    .sales-search-box {
+        flex: 1 1 360px;
+        min-width: 230px;
+    }
+
+    .sales-history-filter {
+        flex: 0 1 220px;
+        min-width: 190px;
+    }
+
+    .sales-history-tools .input-group {
+        min-height: 45px;
+        overflow: hidden;
+        border: 1px solid #d5dce4;
+        border-radius: 10px;
+        background: #fff;
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }
+
+        .sales-history-tools .input-group:focus-within {
+            border-color: var(--cs-gold);
+            box-shadow: 0 0 0 3px rgba(198, 161, 91, .2);
+        }
+
+    .sales-history-tools .input-group-text {
+        min-width: 43px;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 11px;
-        background: #f3f4f5;
-        color: #333;
-        font-size: 17px;
-        flex-shrink: 0;
-        transition: background-color .2s ease, color .2s ease;
+        border: 0;
+        background: #fff;
+        color: #657487;
     }
 
-    .sales-history-card:hover .sales-history-icon {
-        background: #ededee;
-        color: #111;
+    .sales-history-tools .form-control {
+        min-height: 43px;
+        border: 0;
+        background: #fff;
+        color: var(--cs-text);
+        font-size: 13px;
+        box-shadow: none;
+    }
+
+        .sales-history-tools .form-control::placeholder {
+            color: #778395;
+            opacity: 1;
+        }
+
+    .sales-history-tools .input-group .btn {
+        min-height: 43px;
+        padding: 0 19px;
+        border: 0;
+        border-radius: 0;
+        background: var(--cs-navy);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+        .sales-history-tools .input-group .btn:hover {
+            background: var(--cs-navy-deep);
+        }
+
+    .sales-history-tools .form-select {
+        min-height: 45px;
+        padding: 0 38px 0 13px;
+        border: 1px solid #d5dce4;
+        border-radius: 10px;
+        background-color: #fff;
+        color: var(--cs-text);
+        font-size: 13px;
+    }
+
+        .sales-history-tools .form-select:focus {
+            border-color: var(--cs-gold);
+            box-shadow: 0 0 0 3px rgba(198, 161, 91, .2);
+        }
+
+    .sales-history-table-wrap {
+        width: 100%;
+    }
+
+    .sales-history-table {
+        width: 100%;
+        font-size: 12px;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+        .sales-history-table thead th {
+            padding: 14px 16px;
+            background: #f0f3f6;
+            border-bottom: 1px solid var(--cs-border);
+            color: #415166;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .035em;
+            white-space: nowrap;
+        }
+
+        .sales-history-table tbody td {
+            padding: 14px 16px !important;
+            border-bottom: 1px solid #e9edf1;
+            color: #354356;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+    .sales-history-row {
+        cursor: pointer;
+        outline: none;
+        transition: background-color .15s ease, box-shadow .15s ease;
+    }
+
+        .sales-history-row:hover td {
+            background: #f8f5ed;
+        }
+
+        .sales-history-row:hover {
+            box-shadow: inset 3px 0 0 var(--cs-gold);
+        }
+
+        .sales-history-row:focus-visible {
+            box-shadow: inset 0 0 0 2px var(--cs-gold);
+        }
+
+    .sales-history-row-selected td {
+        background: var(--cs-gold-soft) !important;
+        color: var(--cs-navy);
+    }
+
+    .sales-history-row strong {
+        color: var(--cs-navy);
+        font-weight: 750;
+    }
+
+    .sales-status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 9px;
+        border-radius: 7px;
+        font-size: 10px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .sales-status-finalizada {
+        background: #e6f3eb;
+        color: #21633b;
+    }
+
+    .sales-status-proceso {
+        background: #fbf1d9;
+        color: #795719;
+    }
+
+    .sales-status-cancelada {
+        background: #fbe9e8;
+        color: #a52c2c;
+    }
+
+    .sales-status-default {
+        background: #edf0f3;
+        color: #465568;
     }
 
     .sales-history-placeholder {
@@ -1024,100 +763,28 @@
     }
 
     .sales-history-empty-icon {
-        width: 48px;
-        height: 48px;
+        width: 49px;
+        height: 49px;
         display: flex;
         align-items: center;
         justify-content: center;
         margin-bottom: 3px;
         border-radius: 14px;
-        background: #f4f4f4;
-        color: #777;
+        background: var(--cs-gold-soft);
+        color: #80632e;
         font-size: 20px;
     }
 
     .sales-history-placeholder strong {
-        color: #444;
+        color: var(--cs-navy);
         font-size: 13px;
     }
 
     .sales-history-placeholder span {
         max-width: 520px;
-        color: #888;
-        font-size: 11px;
-        line-height: 1.7;
-    }
-
-    .sales-status-badge {
-        display: inline-block;
-        padding: 6px 10px;
-        border-radius: 8px;
-        font-size: 10px;
-        font-weight: 700;
-        white-space: nowrap;
-    }
-
-    .sales-status-finalizada {
-        background: #e8f5e9;
-        color: #256029;
-    }
-
-    .sales-status-proceso {
-        background: #fff2cc;
-        color: #8a5a00;
-    }
-
-    .sales-status-cancelada {
-        background: #fde8e7;
-        color: #b42318;
-    }
-
-    .sales-status-default {
-        background: #f1f3f5;
-        color: #495057;
-    }
-
-    /* Toda la fila funciona como una superficie seleccionable. */
-    .sales-history-row {
-        cursor: pointer;
-        outline: none;
-        transition: background-color .18s ease, opacity .18s ease, box-shadow .18s ease;
-    }
-
-        .sales-history-row td {
-            padding: 15px 16px !important;
-            border-bottom: 1px solid #eee;
-            color: #444;
-            vertical-align: middle;
-            transition: background-color .18s ease, color .18s ease;
-        }
-
-        /* Hover suave en toda la fila, sin botones adicionales. */
-        .sales-history-row:hover td {
-            background-color: #f3f4f5;
-        }
-
-        .sales-history-row:hover {
-            box-shadow: inset 3px 0 0 #b9bec5;
-        }
-
-    /* Selección visual antes de abrir el detalle. */
-    .sales-history-row-selected td {
-        background-color: #e9ecef !important;
-        color: #111;
-    }
-
-    .sales-history-row-selected {
-        box-shadow: inset 4px 0 0 #171717, inset 0 0 0 1px #d5d8dc;
-        opacity: .9;
-    }
-
-    .sales-history-row:focus-visible {
-        box-shadow: inset 0 0 0 2px #777;
-    }
-
-    .sales-history-row strong {
-        color: #171717;
+        color: var(--cs-muted);
+        font-size: 12px;
+        line-height: 1.65;
     }
 
     .sales-empty-row td {
@@ -1130,25 +797,81 @@
         display: none !important;
     }
 
-    /* Evita animaciones si el usuario así lo prefiere en su sistema. */
-    @@media (prefers-reduced-motion: reduce) {
-        .sales-page,
-        .sales-summary-card,
-        .sales-summary-icon,
-        .sales-content-card,
-        .sales-action-row,
-        .sales-action-icon,
-        .sales-primary-button,
-        .sales-action-button,
-        .sales-history-tools .form-control,
-        .sales-history-tools .form-select,
-        .sales-history-tools .input-group,
-        .sales-history-row,
-        .sales-history-row td {
-            animation: none !important;
-            transition: none !important;
-            transform: none !important;
+    .sales-pagination {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        padding: 15px 23px;
+        border-top: 1px solid var(--cs-border);
+        background: #fff;
+    }
+
+    .sales-pagination-left {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+    }
+
+    .sales-pagination-info {
+        color: var(--cs-muted);
+        font-size: 11px;
+    }
+
+    .sales-page-size-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--cs-muted);
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+        .sales-page-size-label .form-select {
+            width: 72px;
+            min-height: 34px;
+            border-color: var(--cs-border);
+            border-radius: 8px;
+            color: var(--cs-navy);
         }
+
+    .sales-pagination .page-link {
+        min-width: 36px;
+        padding: 7px 10px;
+        border-color: var(--cs-border);
+        border-radius: 7px;
+        color: var(--cs-navy);
+        font-size: 11px;
+        text-align: center;
+    }
+
+    .sales-pagination .page-item.active .page-link,
+    #salesPaginationControls .page-item.active .page-link {
+        border-color: var(--cs-navy);
+        background: var(--cs-navy);
+        color: #fff;
+    }
+
+    .sales-pagination .page-item.disabled .page-link {
+        background: #f5f7f9;
+        color: #8792a0;
+    }
+
+    #salesPaginationControls .page-link {
+        cursor: pointer;
+    }
+
+    #salesPaginationControls .page-item.disabled .page-link {
+        cursor: not-allowed;
+    }
+
+    .sales-page a:focus-visible,
+    .sales-page button:focus-visible,
+    .sales-page input:focus-visible,
+    .sales-page select:focus-visible {
+        outline: 3px solid rgba(198, 161, 91, .75);
+        outline-offset: 2px;
     }
 
     @@media (max-width: 900px) {
@@ -1157,9 +880,9 @@
         }
     }
 
-    @@media (max-width: 600px) {
+    @@media (max-width: 640px) {
         .sales-page-header {
-            align-items: flex-start;
+            align-items: stretch;
             flex-direction: column;
         }
 
@@ -1182,25 +905,7 @@
 
         .sales-content-header,
         .sales-action-row {
-            padding: 20px;
-        }
-
-        .sales-history-tools {
-            align-items: stretch;
-            flex-direction: column;
             padding: 18px;
-            gap: 12px;
-        }
-
-        .sales-search-box,
-        .sales-history-filter {
-            width: 100%;
-            min-width: 100%;
-        }
-
-        .sales-history-tools .input-group,
-        .sales-history-tools .form-select {
-            min-height: 44px;
         }
 
         .sales-history-header {
@@ -1208,59 +913,31 @@
             flex-direction: column;
         }
 
-        .sales-pagination {
-            align-items: flex-start;
+            .sales-history-header > .btn {
+                width: 100%;
+            }
+
+        .sales-history-tools {
+            align-items: stretch;
             flex-direction: column;
-            padding: 16px 20px;
+            padding: 16px;
+        }
+
+        .sales-search-box,
+        .sales-history-filter {
+            width: 100%;
+            min-width: 0;
+            flex-basis: auto;
         }
 
         .sales-history-table {
-            min-width: 720px;
-        }
-    }
-
-    .sales-pagination-left {
-        display: flex;
-        align-items: center;
-        gap: 18px;
-        flex-wrap: wrap;
-    }
-
-    .sales-page-size-label {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        color: #667085;
-        font-size: 12px;
-        white-space: nowrap;
-    }
-
-        .sales-page-size-label .form-select {
-            width: 72px;
-            border-radius: 8px;
+            min-width: 760px;
         }
 
-    #salesPaginationControls .page-link {
-        min-width: 36px;
-        text-align: center;
-        cursor: pointer;
-    }
-
-    #salesPaginationControls .page-item.active .page-link {
-        background-color: #171717;
-        border-color: #171717;
-        color: #fff;
-    }
-
-    #salesPaginationControls .page-item.disabled .page-link {
-        cursor: not-allowed;
-    }
-
-    @@media (max-width: 640px) {
         .sales-pagination {
             align-items: flex-start;
             flex-direction: column;
-            gap: 14px;
+            padding: 16px;
         }
 
         .sales-pagination-left {
@@ -1270,6 +947,17 @@
 
         #salesPaginationControls {
             flex-wrap: wrap;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .sales-page *,
+        .sales-page *::before,
+        .sales-page *::after {
+            animation-duration: .01ms !important;
+            animation-iteration-count: 1 !important;
+            scroll-behavior: auto !important;
+            transition-duration: .01ms !important;
         }
     }
 </style>

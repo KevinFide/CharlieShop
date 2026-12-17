@@ -656,6 +656,8 @@
             padding: 5px 2px 0;
             border-bottom: 1px solid #edf0f3;
             overflow-x: auto;
+            overflow-y: visible;
+            padding-top: 18px;
         }
 
         .sales-chart-col {
@@ -671,6 +673,7 @@
         .sales-chart-track {
             height: 150px;
             width: 100%;
+            position: relative;
             display: flex;
             align-items: flex-end;
             justify-content: center;
@@ -681,6 +684,25 @@
             min-height: 2px;
             background: linear-gradient(180deg,#6d98ee,#3267c8);
             border-radius: 5px 5px 1px 1px;
+        }
+
+        .sales-chart-value {
+            position: absolute;
+            left: 50%;
+            z-index: 2;
+            transform: translateX(-50%);
+            max-width: 100%;
+            padding: 2px 4px;
+            border-radius: 5px;
+            background: #fffaf0;
+            border: 1px solid #ead9aa;
+            color: #142a43;
+            font-size: 9px;
+            font-weight: 800;
+            line-height: 1.2;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+            box-shadow: 0 1px 3px rgba(20,42,67,.08);
         }
 
         .sales-chart-label {
@@ -1238,6 +1260,524 @@
             }
         }
 
+
+
+        /* ==========================================================
+                   CHARLIE SHOP · CENTRO DE REPORTES — REDISEÑO INTEGRAL
+                   Capa visual: conserva intactos Razor, rutas y consultas.
+                   ========================================================== */
+        .reports-page {
+            --cs-navy: #12263f;
+            --cs-navy-2: #1b3554;
+            --cs-gold: #c69a3b;
+            --cs-gold-soft: #f8f1df;
+            --cs-ink: #172b45;
+            --cs-muted: #40536b;
+            --cs-border: #d9e1ea;
+            --cs-surface: #ffffff;
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: clamp(12px, 1.5vw, 24px);
+            color: var(--cs-ink);
+        }
+
+            .reports-page * {
+                box-sizing: border-box;
+            }
+
+            .reports-page .reports-heading {
+                position: relative;
+                overflow: hidden;
+                align-items: center;
+                padding: clamp(22px, 2.5vw, 34px);
+                margin: 0 0 20px;
+                min-height: 124px;
+                border: 1px solid rgba(198,154,59,.35);
+                border-radius: 18px;
+                color: #fff;
+                background: radial-gradient(circle at 88% 18%, rgba(198,154,59,.20), transparent 26%), linear-gradient(118deg, #102239 0%, #183451 62%, #24435f 100%);
+                box-shadow: 0 12px 28px rgba(16,35,57,.13);
+            }
+
+                .reports-page .reports-heading:after {
+                    content: "";
+                    position: absolute;
+                    right: 8%;
+                    bottom: -74px;
+                    width: 210px;
+                    height: 210px;
+                    border: 1px solid rgba(230,195,119,.22);
+                    border-radius: 50%;
+                    box-shadow: 0 0 0 22px rgba(230,195,119,.035), 0 0 0 48px rgba(230,195,119,.025);
+                    pointer-events: none;
+                }
+
+                .reports-page .reports-heading h1 {
+                    position: relative;
+                    z-index: 1;
+                    margin: 0 0 7px;
+                    color: #fff;
+                    font-size: clamp(24px, 2.2vw, 32px);
+                    font-weight: 800;
+                    letter-spacing: -.7px;
+                }
+
+                .reports-page .reports-heading p {
+                    position: relative;
+                    z-index: 1;
+                    margin: 0;
+                    color: #e5edf6;
+                    font-size: 14px;
+                }
+
+                .reports-page .reports-heading > div:last-child {
+                    position: relative;
+                    z-index: 1;
+                    color: #f4e5c2 !important;
+                    font-weight: 600;
+                }
+
+            .reports-page .reports-shell {
+                grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
+                gap: 18px;
+                align-items: stretch;
+            }
+
+            .reports-page .reports-nav {
+                position: sticky;
+                top: 14px;
+                padding: 14px;
+                border: 1px solid #203b58;
+                border-radius: 16px;
+                background: linear-gradient(180deg, #142a43 0%, #102239 100%);
+                box-shadow: 0 10px 24px rgba(16,35,57,.12);
+            }
+
+            .reports-page .reports-nav-title {
+                padding: 10px 12px 14px;
+                color: #e7c77f;
+                font-size: 10px;
+                letter-spacing: 1.1px;
+            }
+
+            .reports-page .report-nav-link {
+                position: relative;
+                min-height: 46px;
+                margin: 3px 0;
+                padding: 11px 12px;
+                border: 1px solid transparent;
+                border-radius: 10px;
+                color: #e2eaf3;
+                font-size: 13px;
+                font-weight: 600;
+                transition: background .18s ease, border-color .18s ease, transform .18s ease;
+            }
+
+                .reports-page .report-nav-link i {
+                    width: 22px;
+                    color: #d8b66a;
+                    font-size: 17px;
+                }
+
+                .reports-page .report-nav-link:hover {
+                    color: #fff;
+                    background: rgba(255,255,255,.09);
+                    border-color: rgba(255,255,255,.12);
+                    transform: translateX(2px);
+                }
+
+                .reports-page .report-nav-link.active {
+                    color: #fff;
+                    background: linear-gradient(100deg, rgba(198,154,59,.25), rgba(198,154,59,.09));
+                    border-color: rgba(220,184,107,.48);
+                    box-shadow: inset 3px 0 0 #d7ad59;
+                }
+
+            .reports-page .reports-content {
+                min-width: 0;
+                padding: clamp(16px, 2vw, 26px);
+                border: 1px solid var(--cs-border);
+                border-radius: 16px;
+                background: #fff;
+                box-shadow: 0 8px 24px rgba(16,35,57,.055);
+            }
+
+            .reports-page .report-top {
+                align-items: center;
+                padding: 0 0 17px;
+                margin: 0 0 18px;
+                border-bottom: 1px solid #e5eaf0;
+            }
+
+                .reports-page .report-top h2 {
+                    color: var(--cs-navy);
+                    font-size: clamp(19px, 1.5vw, 23px);
+                    font-weight: 800;
+                    letter-spacing: -.35px;
+                }
+
+                .reports-page .report-top p {
+                    color: var(--cs-muted);
+                    font-size: 13px;
+                }
+
+            .reports-page .report-icon,
+            .reports-page .analysis-kpi-icon {
+                width: 46px;
+                height: 46px;
+                border: 1px solid #e4d4ad;
+                border-radius: 13px;
+                background: var(--cs-gold-soft);
+                color: #8b6724;
+                font-size: 20px;
+            }
+
+            .reports-page .report-filter {
+                align-items: end;
+                gap: 13px;
+                padding: 16px;
+                margin-bottom: 20px;
+                border: 1px solid #dce4ed;
+                border-radius: 13px;
+                background: linear-gradient(110deg, #f7f9fc, #fff);
+            }
+
+                .reports-page .report-filter .field {
+                    min-width: 160px;
+                }
+
+                .reports-page .report-filter label {
+                    color: var(--cs-navy);
+                    font-size: 12px;
+                    font-weight: 700;
+                }
+
+                .reports-page .report-filter input,
+                .reports-page .report-filter select,
+                .reports-page input,
+                .reports-page select {
+                    min-height: 40px;
+                    color: var(--cs-ink);
+                    border: 1px solid #cbd5e1;
+                    border-radius: 9px;
+                    background-color: #fff;
+                }
+
+                    .reports-page input:focus-visible,
+                    .reports-page select:focus-visible,
+                    .reports-page button:focus-visible,
+                    .reports-page a:focus-visible {
+                        outline: 3px solid rgba(198,154,59,.55);
+                        outline-offset: 2px;
+                        border-color: #b88a2e;
+                        box-shadow: 0 0 0 3px rgba(198,154,59,.12);
+                    }
+
+            .reports-page .btn-report {
+                min-height: 40px;
+                padding: 10px 17px;
+                border: 1px solid #102239;
+                border-radius: 9px;
+                color: #fff;
+                background: linear-gradient(110deg, #142a43, #203d5b);
+                font-size: 12px;
+                font-weight: 700;
+                transition: transform .18s ease, box-shadow .18s ease;
+            }
+
+                .reports-page .btn-report:hover {
+                    color: #fff;
+                    background: #203d5b;
+                    box-shadow: 0 5px 12px rgba(16,35,57,.18);
+                    transform: translateY(-1px);
+                }
+
+            .reports-page .analysis-kpi,
+            .reports-page .report-stat,
+            .reports-page .analysis-panel,
+            .reports-page .insight-panel,
+            .reports-page .report-card {
+                min-width: 0;
+                border: 1px solid #dce4ed;
+                border-radius: 14px;
+                background: #fff;
+                box-shadow: 0 4px 14px rgba(16,35,57,.045);
+            }
+
+            .reports-page .analysis-kpi {
+                position: relative;
+                overflow: hidden;
+                padding: 17px;
+            }
+
+                .reports-page .analysis-kpi:before {
+                    content: "";
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 3px;
+                    background: linear-gradient(90deg, #c69a3b, #e6cf9b);
+                }
+
+            .reports-page .analysis-kpi-label,
+            .reports-page .report-stat span {
+                color: var(--cs-muted);
+                font-size: 12px;
+                font-weight: 700;
+            }
+
+            .reports-page .analysis-kpi-value,
+            .reports-page .report-stat strong {
+                color: var(--cs-navy);
+                font-size: clamp(19px, 1.8vw, 25px);
+                font-weight: 800;
+                letter-spacing: -.45px;
+            }
+
+            .reports-page .analysis-kpi-note {
+                color: var(--cs-muted);
+                font-size: 12px;
+            }
+
+            .reports-page .analysis-panel {
+                padding: 18px;
+            }
+
+            .reports-page .analysis-panel-head {
+                padding-bottom: 13px;
+                margin-bottom: 15px;
+                border-bottom: 1px solid #e7ecf2;
+            }
+
+                .reports-page .analysis-panel-head h3,
+                .reports-page .insight-head h3 {
+                    color: var(--cs-navy);
+                    font-size: 15px;
+                    font-weight: 800;
+                }
+
+                .reports-page .analysis-panel-head p,
+                .reports-page .insight-head p {
+                    color: var(--cs-muted);
+                    font-size: 12px;
+                }
+
+                .reports-page .analysis-panel-head > i {
+                    color: #a57b2d;
+                    font-size: 21px;
+                }
+
+            .reports-page .sales-chart-track,
+            .reports-page .rank-track,
+            .reports-page .insight-track {
+                background: #e9eef4;
+            }
+
+            .reports-page .sales-chart-bar,
+            .reports-page .rank-fill,
+            .reports-page .insight-fill {
+                background: linear-gradient(180deg, #d9b765, #a77b2c);
+            }
+
+            .reports-page .sales-chart-label,
+            .reports-page .rank-name,
+            .reports-page .rank-value,
+            .reports-page .insight-bar-name,
+            .reports-page .insight-value,
+            .reports-page .legend,
+            .reports-page .legend-item {
+                color: var(--cs-ink);
+            }
+
+            .reports-page .report-table-wrap {
+                border: 1px solid #dce4ed;
+                border-radius: 12px;
+                background: #fff;
+            }
+
+            .reports-page .report-table {
+                font-size: 12px;
+            }
+
+                .reports-page .report-table th {
+                    padding: 14px;
+                    color: #fff;
+                    background: #172f4b;
+                    border-bottom: 2px solid #c69a3b;
+                    font-size: 10px;
+                    letter-spacing: .55px;
+                }
+
+                .reports-page .report-table td {
+                    padding: 13px 14px;
+                    color: #263b54;
+                    border-bottom: 1px solid #e8edf2;
+                }
+
+                .reports-page .report-table tbody tr:nth-child(even) {
+                    background: #f8fafc;
+                }
+
+                .reports-page .report-table tbody tr:hover {
+                    background: #f8f1df;
+                }
+
+            .reports-page .report-stat-grid {
+                gap: 14px;
+            }
+
+            .reports-page .report-stat {
+                position: relative;
+                padding: 17px;
+                border-top: 3px solid #c69a3b;
+            }
+
+            .reports-page .report-pagination,
+            .reports-page .clients-pagination {
+                color: var(--cs-muted);
+            }
+
+                .reports-page .report-pagination button,
+                .reports-page .clients-page-btn {
+                    min-width: 36px;
+                    height: 36px;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 8px;
+                    color: var(--cs-navy);
+                    background: #fff;
+                    font-weight: 700;
+                }
+
+                    .reports-page .report-pagination button:hover:not(:disabled),
+                    .reports-page .clients-page-btn:hover:not(:disabled):not(.active) {
+                        border-color: #c69a3b;
+                        background: #fbf6e9;
+                    }
+
+                    .reports-page .report-pagination button.active,
+                    .reports-page .clients-page-btn.active {
+                        border-color: #142a43;
+                        color: #fff;
+                        background: #142a43;
+                    }
+
+            .reports-page .report-alert {
+                padding: 13px 16px;
+                border: 1px solid #d9e2ec;
+                border-left: 4px solid #c69a3b;
+                border-radius: 10px;
+                color: var(--cs-ink);
+                background: #f7f9fc;
+            }
+
+            .reports-page .empty-report {
+                color: var(--cs-muted);
+                border: 1px dashed #cbd5e1;
+                border-radius: 12px;
+                background: #f8fafc;
+            }
+
+            .reports-page .method-badge,
+            .reports-page .status-badge {
+                border: 1px solid #d7e0e9;
+                border-radius: 7px;
+                color: #1c3552;
+                background: #eef3f8;
+                font-weight: 700;
+            }
+
+            .reports-page .text-muted,
+            .reports-page .text-secondary,
+            .reports-page small {
+                color: var(--cs-muted) !important;
+            }
+
+        @@media (max-width: 900px) {
+            .reports-page .reports-shell {
+                grid-template-columns: 1fr;
+            }
+
+            .reports-page .reports-nav {
+                position: static;
+            }
+
+            .reports-page .reports-nav-items {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 5px;
+            }
+
+            .reports-page .report-nav-link {
+                margin: 0;
+            }
+        }
+
+        @@media (max-width: 600px) {
+            .reports-page {
+                padding: 10px;
+            }
+
+                .reports-page .reports-heading {
+                    align-items: flex-start;
+                    flex-direction: column;
+                    padding: 20px;
+                }
+
+                    .reports-page .reports-heading > div:last-child {
+                        font-size: 11px;
+                    }
+
+                .reports-page .reports-nav-items {
+                    grid-template-columns: 1fr;
+                }
+
+                .reports-page .reports-content {
+                    padding: 14px;
+                }
+
+                .reports-page .report-top {
+                    align-items: flex-start;
+                }
+
+                .reports-page .report-filter {
+                    align-items: stretch;
+                }
+
+                    .reports-page .report-filter .field {
+                        min-width: 100%;
+                    }
+
+                    .reports-page .report-filter .btn-report {
+                        width: 100%;
+                    }
+
+                .reports-page .analysis-kpis {
+                    grid-template-columns: 1fr;
+                }
+
+                .reports-page .report-stat-grid {
+                    grid-template-columns: 1fr;
+                }
+
+                .reports-page .report-pagination {
+                    align-items: flex-start;
+                    flex-direction: column;
+                }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .reports-page *,
+            .reports-page *::before,
+            .reports-page *::after {
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+            }
+        }
+
     </style>
 }
 
@@ -1339,7 +1879,10 @@
                                 {
                                     var alto = dia.Total <= 0 ? 2 : Math.Max(2, (double)(dia.Total / maxDia * 100));
                                     <div class="sales-chart-col" title="@dia.Fecha.ToString("dd/MM/yyyy") - @dia.Total.ToString("C2", cr)">
-                                        <div class="sales-chart-track"><div class="sales-chart-bar" style="height:@alto.ToString("0.##", CultureInfo.InvariantCulture)%"></div></div>
+                                        <div class="sales-chart-track">
+                                            <span class="sales-chart-value" style="bottom:calc(@alto.ToString("0.##", CultureInfo.InvariantCulture)% + 5px)">@dia.Total.ToString("C0", cr)</span>
+                                            <div class="sales-chart-bar" style="height:@alto.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
+                                        </div>
                                         <span class="sales-chart-label">@dia.Fecha.ToString("dd/MM")</span>
                                     </div>
                                 }
@@ -1571,7 +2114,13 @@
                             @foreach (var dia in ventasDiarias)
                             {
                                 var alto = (double)(dia.Total / maxVentaDiaReporte * 100);
-                                <div class="sales-chart-col" title="@dia.Fecha.ToString("dd/MM/yyyy") - @dia.Total.ToString("C2", cr) | @dia.Cantidad venta(s)"><div class="sales-chart-track"><div class="sales-chart-bar" style="height:@alto.ToString("0.##", CultureInfo.InvariantCulture)%"></div></div><span class="sales-chart-label">@dia.Fecha.ToString("dd/MM")</span></div>
+                                <div class="sales-chart-col" title="@dia.Fecha.ToString("dd/MM/yyyy") - @dia.Total.ToString("C2", cr) | @dia.Cantidad venta(s)">
+                                    <div class="sales-chart-track">
+                                        <span class="sales-chart-value" style="bottom:calc(@alto.ToString("0.##", CultureInfo.InvariantCulture)% + 5px)">@dia.Total.ToString("C0", cr)</span>
+                                        <div class="sales-chart-bar" style="height:@alto.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
+                                    </div>
+                                    <span class="sales-chart-label">@dia.Fecha.ToString("dd/MM")</span>
+                                </div>
                             }
                         </div>
                     </section>
@@ -1950,13 +2499,13 @@ else
                 const pager = document.createElement('div');
                 pager.className = 'report-pagination';
                 pager.innerHTML = `
-                                                            <div class="pagination-info" aria-live="polite"></div>
-                                                            <div class="page-size"><label for="reportPageSize${tableIndex}">Filas:</label>
-                                                                <select id="reportPageSize${tableIndex}" aria-label="Filas por página">
-                                                                    <option value="10" selected>10</option><option value="25">25</option><option value="50">50</option>
-                                                                </select>
-                                                            </div>
-                                                            <div class="pagination-controls" aria-label="Paginación"></div>`;
+                                                                    <div class="pagination-info" aria-live="polite"></div>
+                                                                    <div class="page-size"><label for="reportPageSize${tableIndex}">Filas:</label>
+                                                                        <select id="reportPageSize${tableIndex}" aria-label="Filas por página">
+                                                                            <option value="10" selected>10</option><option value="25">25</option><option value="50">50</option>
+                                                                        </select>
+                                                                    </div>
+                                                                    <div class="pagination-controls" aria-label="Paginación"></div>`;
                 wrapper.insertAdjacentElement('afterend', pager);
 
                 const info = pager.querySelector('.pagination-info');

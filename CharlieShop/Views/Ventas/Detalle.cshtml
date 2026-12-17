@@ -620,7 +620,8 @@
              aria-hidden="true"
              role="dialog"
              aria-modal="true"
-             aria-labelledby="cancelModalTitle">
+             aria-labelledby="cancelModalTitle"
+             aria-describedby="cancelModalDescription">
 
             <div class="cancel-modal">
 
@@ -632,7 +633,7 @@
                     ¿Anular esta venta?
                 </h2>
 
-                <p class="cancel-modal-description">
+                <p class="cancel-modal-description" id="cancelModalDescription">
 
                     Está a punto de cancelar la venta
                     <strong>#@Model.CodigoVenta</strong>.
@@ -1713,148 +1714,322 @@
         }
     }
 
-</style>
 
-<script>
+    /* Identidad visual y ajustes de accesibilidad de Charlie Shop */
+    .sale-detail-page {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 4px 0 32px;
+        color: #243244;
+    }
 
-    (() => {
-
-        const modal = document.getElementById("cancelSaleModal");
-
-        const openButton = document.getElementById("openCancelModal");
-
-        const closeButton = document.getElementById("closeCancelModal");
-
-        const confirmButton = document.getElementById("confirmCancelSale");
-
-        const form = document.getElementById("cancelSaleForm");
-
-        const reason = document.getElementById("cancelSaleReason");
-
-
-        if (!modal ||
-            !openButton ||
-            !closeButton ||
-            !confirmButton ||
-            !form ||
-            !reason) {
-
-            return;
+        .sale-detail-page,
+        .sale-detail-page * {
+            box-sizing: border-box;
         }
 
+    .sale-detail-page {
+        --cs-navy: #10243a;
+        --cs-navy-deep: #0b1b2b;
+        --cs-gold: #c6a15b;
+        --cs-gold-soft: #f7f1e5;
+        --cs-text: #243244;
+        --cs-muted: #647184;
+        --cs-border: #dfe4ea;
+    }
 
-        // Abrir modal
-        const openModal = () => {
+    .sale-back-button,
+    .sale-secondary-button,
+    .sale-return-link {
+        border-color: var(--cs-border);
+        color: var(--cs-navy);
+    }
 
-            modal.classList.add("is-visible");
+        .sale-back-button:hover,
+        .sale-secondary-button:hover,
+        .sale-return-link:hover {
+            border-color: var(--cs-gold);
+            background: var(--cs-gold-soft);
+            color: var(--cs-navy);
+        }
 
-            modal.setAttribute("aria-hidden", "false");
+    .sale-heading-icon,
+    .sale-icon-dark {
+        background: var(--cs-navy);
+        color: #fff;
+    }
 
-            document.body.style.overflow = "hidden";
+    .sale-title-line h1,
+    .sale-overview-value,
+    .sale-card-heading h2,
+    .sale-product-text strong,
+    .sale-metadata-item > strong,
+    .sale-grand-total strong,
+    .cancel-modal h2 {
+        color: var(--cs-navy);
+    }
 
-            reason.focus();
+    .sale-breadcrumb a {
+        color: #526276;
+    }
 
-        };
+        .sale-breadcrumb a:hover {
+            color: var(--cs-navy);
+        }
 
+    .sale-primary-button {
+        border-color: var(--cs-navy);
+        background: var(--cs-navy);
+        color: #fff;
+    }
 
-        // Cerrar modal
-        const closeModal = () => {
+        .sale-primary-button:hover {
+            border-color: var(--cs-navy-deep);
+            background: var(--cs-navy-deep);
+            color: #fff;
+        }
 
-            modal.classList.remove("is-visible");
+    .sale-cancel-button {
+        border-color: #e4c6c2;
+        color: #a52b25;
+    }
 
-            modal.setAttribute("aria-hidden", "true");
+        .sale-cancel-button:hover {
+            border-color: #b42318;
+            background: #fff1f0;
+            color: #912018;
+        }
 
-            document.body.style.overflow = "";
+    .sale-overview-card,
+    .sale-detail-card {
+        border-color: var(--cs-border);
+        box-shadow: 0 3px 12px rgba(16, 36, 58, .04);
+    }
 
-            openButton.focus();
+    .sale-overview-icon,
+    .sale-section-icon,
+    .sale-product-icon,
+    .sale-empty-icon,
+    .sale-payment-icon {
+        background: var(--cs-gold-soft);
+        color: var(--cs-navy);
+    }
 
-        };
+    .sale-count-badge,
+    .sale-quantity-badge {
+        border-color: #e8dfce;
+        background: #fbf8f1;
+        color: var(--cs-navy);
+    }
 
+    .sale-card-header,
+    .sale-products-footer {
+        border-color: var(--cs-border);
+    }
 
-        openButton.addEventListener("click", openModal);
+    .sale-products-table thead th {
+        border-color: var(--cs-border);
+        background: #f0f3f6;
+        color: #415166;
+    }
 
-        closeButton.addEventListener("click", closeModal);
+    .sale-products-table tbody td {
+        border-color: #e9edf1;
+        color: #354356;
+    }
 
+    .sale-products-table tbody tr:hover td {
+        background: #fbf8f1;
+    }
 
-        // Cerrar al presionar fuera del modal
-        modal.addEventListener("click", (event) => {
+    .sale-products-footer {
+        background: #fbfcfd;
+        color: var(--cs-muted);
+    }
 
-            if (event.target === modal) {
+        .sale-products-footer i {
+            color: var(--cs-navy);
+        }
 
-                closeModal();
+    .sale-metadata-item {
+        border-color: #e9edf1;
+    }
 
+    .sale-metadata-label,
+    .sale-metadata-label i {
+        color: #58677a;
+    }
+
+    .sale-total-row {
+        color: #536174;
+    }
+
+        .sale-total-row strong {
+            color: var(--cs-navy);
+        }
+
+    .sale-total-divider {
+        background: var(--cs-border);
+    }
+
+    .sale-total-note {
+        border-color: var(--cs-border);
+        background: #f7f9fb;
+        color: #536174;
+    }
+
+        .sale-total-note i {
+            color: var(--cs-navy);
+        }
+
+    .sale-payment-status {
+        background: #edf3f8;
+        color: var(--cs-navy);
+    }
+
+        .sale-payment-status .sale-status-dot {
+            color: #287348;
+        }
+
+    .sale-detail-page a,
+    .sale-detail-page button,
+    .sale-detail-page textarea {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+        .sale-detail-page a:focus-visible,
+        .sale-detail-page button:focus-visible,
+        .sale-detail-page textarea:focus-visible {
+            outline: 3px solid rgba(198, 161, 91, .75);
+            outline-offset: 3px;
+            box-shadow: none;
+        }
+
+    .cancel-modal-backdrop {
+        background: rgba(11, 27, 43, .62);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+    }
+
+    .cancel-modal {
+        border-color: var(--cs-border);
+        border-radius: 16px;
+    }
+
+    .cancel-modal-icon {
+        background: #fff1f0;
+        color: #b42318;
+    }
+
+    .cancel-modal-warning {
+        border-color: #ead9b8;
+        background: #fbf7ee;
+        color: #705623;
+    }
+
+    .cancel-modal-reason .form-control {
+        min-height: 88px;
+        border-color: #cfd7e0;
+        border-radius: 9px;
+        color: var(--cs-text);
+    }
+
+        .cancel-modal-reason .form-control:focus {
+            border-color: var(--cs-gold);
+            box-shadow: 0 0 0 3px rgba(198, 161, 91, .2);
+        }
+
+    .cancel-modal-keep,
+    .cancel-modal-confirm {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .cancel-modal-keep {
+        border-color: var(--cs-border);
+        color: var(--cs-navy);
+    }
+
+        .cancel-modal-keep:hover {
+            border-color: var(--cs-gold);
+            background: var(--cs-gold-soft);
+        }
+
+    .cancel-modal-confirm {
+        border-color: #a52b25;
+        background: #a52b25;
+        color: #fff;
+    }
+
+        .cancel-modal-confirm:hover {
+            border-color: #84221d;
+            background: #84221d;
+        }
+
+    @@media (max-width: 850px) {
+        .sale-detail-layout {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .sale-detail-sidebar {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .sale-total-card {
+            grid-row: auto;
+        }
+
+        .sale-payment-card,
+        .sale-return-link {
+            min-width: 0;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .sale-detail-sidebar {
+            display: flex;
+        }
+
+        .sale-header-actions {
+            display: grid;
+            grid-template-columns: 1fr;
+        }
+
+            .sale-header-actions form,
+            .sale-header-actions .btn {
+                width: 100%;
             }
 
-        });
+        .sale-products-footer {
+            flex-direction: column;
+            align-items: flex-start;
+        }
 
+        .cancel-modal-actions {
+            flex-direction: column-reverse;
+        }
 
-        // Cerrar con la tecla Escape
-        document.addEventListener("keydown", (event) => {
-
-            if (event.key === "Escape" &&
-                modal.classList.contains("is-visible")) {
-
-                closeModal();
-
+            .cancel-modal-actions button {
+                width: 100%;
             }
+    }
 
-        });
+    @@media (prefers-reduced-motion: reduce) {
+        .sale-detail-page,
+        .sale-detail-page *,
+        .cancel-modal-backdrop,
+        .cancel-modal {
+            animation-duration: .01ms !important;
+            animation-iteration-count: 1 !important;
+            scroll-behavior: auto !important;
+            transition-duration: .01ms !important;
+        }
+    }
 
+</style>
 
-        // Limpiar mensajes de validación al escribir
-        reason.addEventListener("input", () => {
-
-            reason.setCustomValidity("");
-
-        });
-
-
-        // Validar antes de enviar el formulario
-        form.addEventListener("submit", (event) => {
-
-            reason.value = reason.value.trim();
-
-            reason.setCustomValidity(
-                reason.value
-                    ? ""
-                    : "Indique el motivo de la anulación."
-            );
-
-            if (!form.reportValidity()) {
-
-                event.preventDefault();
-
-                return;
-
-            }
-
-            confirmButton.disabled = true;
-
-            confirmButton.innerHTML =
-                '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Procesando...';
-
-        });
-
-
-        // Confirmar anulación
-        confirmButton.addEventListener("click", () => {
-
-            reason.value = reason.value.trim();
-
-            reason.setCustomValidity(
-                reason.value
-                    ? ""
-                    : "Indique el motivo de la anulación."
-            );
-
-            if (form.reportValidity()) {
-
-                form.requestSubmit();
-
-            }
-
-        });
-
-    })();
-
-</script>
+@section Scripts {
+    <script src="~/js/venta-detalle.js" asp-append-version="true"></script>
+}
