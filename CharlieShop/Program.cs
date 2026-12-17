@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Localization;
 using System.Globalization;
 using System.Threading.RateLimiting;
+using CharlieShop.Services.Chatbot_Analytics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +19,11 @@ builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings"));
 
 builder.Services.AddScoped<EmailService>();
+
+// Motor de analítica del chatbot Charlie.
+builder.Services.AddScoped<AnaliticaIntentService>();
+builder.Services.AddScoped<AnaliticaTools>();
+builder.Services.AddScoped<AnaliticaResponseService>();
 
 // Limitación de solicitudes para endpoints públicos sensibles.
 builder.Services.AddRateLimiter(options =>

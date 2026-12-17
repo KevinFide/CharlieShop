@@ -18,7 +18,7 @@
     <div class="clients-header">
         <div>
             <div class="page-title">Clientes</div>
-            <div class="page-subtitle">Gestioná la información y el seguimiento de tus clientes desde un solo lugar.</div>
+            <div class="page-subtitle">Administre la información y el seguimiento de sus clientes desde un solo lugar.</div>
         </div>
 
         <a asp-action="Crear" class="btn btn-dark clients-primary-button">
@@ -62,7 +62,7 @@
         <div class="clients-panel-header">
             <div>
                 <h2>Listado de clientes</h2>
-                <p>Consultá, buscá y administrá los clientes registrados.</p>
+                <p>Consulte, busque y administre los clientes registrados.</p>
             </div>
             <span class="clients-count">@totalClientes @(totalClientes == 1 ? "cliente" : "clientes")</span>
         </div>
@@ -205,11 +205,11 @@
                                     <span>
                                         @if (!string.IsNullOrWhiteSpace(ViewBag.Termino as string))
                                         {
-                                            @:Probá con otro término de búsqueda o limpiá los filtros.
+                                            @:Pruebe con otro término de búsqueda o limpie los filtros.
                                         }
                                         else
                                         {
-                                            @:Cuando registres clientes, aparecerán en este listado.
+                                            @:Cuando registre clientes, aparecerán en este listado.
                                         }
                                     </span>
                                     @if (string.IsNullOrWhiteSpace(ViewBag.Termino as string))
@@ -821,6 +821,304 @@
 </style>
 
 
+<style>
+    /* Charlie Shop: acabado institucional, contraste y aprovechamiento del ancho */
+    .clients-page {
+        width: 100%;
+        max-width: none;
+        color: #14263d;
+    }
+
+    .clients-header .page-title {
+        color: #101d30;
+    }
+
+    .clients-header .page-subtitle {
+        color: #34465d;
+    }
+
+    .clients-primary-button {
+        background: #14263d;
+        border-color: #14263d;
+        color: #fff;
+    }
+
+        .clients-primary-button:hover,
+        .clients-primary-button:focus-visible {
+            background: #203b5c;
+            border-color: #203b5c;
+            color: #fff;
+        }
+
+    .clients-stats {
+        gap: 16px;
+    }
+
+    .clients-stat-card {
+        border-color: #dce3eb;
+        box-shadow: 0 3px 12px rgba(20,38,61,.045);
+    }
+
+    .clients-stat-icon-neutral,
+    .clients-stat-icon-muted {
+        background: #edf2f7;
+        color: #14263d;
+    }
+
+    .clients-stat-icon-success {
+        background: #eaf5ef;
+        color: #246b48;
+    }
+
+    .clients-stat-label {
+        color: #34465d;
+    }
+
+    .clients-stat-value {
+        color: #14263d;
+    }
+
+    .clients-panel {
+        width: 100%;
+        border-color: #dce3eb;
+        box-shadow: 0 4px 15px rgba(20,38,61,.045);
+    }
+
+    .clients-panel-header {
+        background: #14263d;
+        color: #fff;
+    }
+
+        .clients-panel-header h2 {
+            color: #fff;
+        }
+
+        .clients-panel-header p {
+            color: #e0e8f1;
+        }
+
+    .clients-count {
+        border-color: rgba(255,255,255,.28);
+        background: rgba(255,255,255,.10);
+        color: #fff;
+    }
+
+    .clients-toolbar {
+        padding-top: 18px;
+    }
+
+    .clients-search-box {
+        border-color: #cbd5e1;
+        color: #14263d;
+    }
+
+        .clients-search-box:focus-within {
+            border-color: #bd963e;
+            box-shadow: 0 0 0 3px rgba(189,150,62,.16);
+        }
+
+        .clients-search-box input {
+            color: #14263d;
+        }
+
+            .clients-search-box input::placeholder {
+                color: #53657a;
+                opacity: 1;
+            }
+
+    .clients-clear-search {
+        color: #34465d;
+    }
+
+    .clients-search-button {
+        background: #14263d;
+        border-color: #14263d;
+        color: #fff;
+    }
+
+        .clients-search-button:hover,
+        .clients-search-button:focus-visible {
+            background: #203b5c;
+            border-color: #203b5c;
+            color: #fff;
+        }
+
+    .clients-reset-button {
+        color: #14263d;
+        border-color: #cbd5e1;
+    }
+
+    .clients-table thead th {
+        background: #edf2f7;
+        color: #14263d;
+        border-color: #dce3eb;
+    }
+
+    .clients-table tbody td {
+        color: #24364d;
+    }
+
+    .clients-table tbody tr:hover {
+        background: #f6f9fc;
+    }
+
+    .clients-id,
+    .clients-subtitle,
+    .clients-secondary,
+    .clients-balance-zero {
+        color: #34465d !important;
+    }
+
+    .clients-name {
+        color: #14263d;
+    }
+
+    .clients-avatar {
+        background: #edf2f7;
+        color: #14263d;
+        border-color: #dce3eb;
+    }
+
+    .clients-balance-pending {
+        color: #946b19;
+    }
+
+    .clients-status-inactive {
+        color: #34465d;
+        background: #edf2f7;
+    }
+
+        .clients-status-inactive > span {
+            background: #64748b;
+        }
+
+    .clients-action-button {
+        color: #14263d;
+        border-color: #cbd5e1;
+    }
+
+        .clients-action-button:hover {
+            border-color: #bd963e;
+            background: #fbf7ed;
+            color: #14263d;
+        }
+
+        .clients-action-button:focus-visible,
+        .clients-page-button:focus-visible,
+        .clients-page-number:focus-visible,
+        .clients-search-button:focus-visible,
+        .clients-reset-button:focus-visible,
+        .clients-primary-button:focus-visible {
+            outline: 3px solid rgba(189,150,62,.45);
+            outline-offset: 2px;
+        }
+
+    .clients-empty-icon {
+        background: #edf2f7;
+        color: #14263d;
+    }
+
+    .clients-empty-state strong {
+        color: #14263d;
+    }
+
+    .clients-empty-state span {
+        color: #34465d;
+    }
+
+    .clients-panel-footer {
+        border-color: #dce3eb;
+        color: #34465d;
+    }
+
+        .clients-panel-footer strong {
+            color: #14263d;
+        }
+
+    .clients-footer-note {
+        color: #34465d;
+    }
+
+    .clients-page-button,
+    .clients-page-number {
+        border-color: #cbd5e1;
+        color: #14263d;
+    }
+
+        .clients-page-number.active {
+            border-color: #14263d;
+            background: #14263d;
+            color: #fff;
+        }
+
+        .clients-page-button:hover:not(:disabled),
+        .clients-page-number:hover:not(.active) {
+            border-color: #bd963e;
+            background: #fbf7ed;
+            color: #14263d;
+        }
+
+    .clients-page-ellipsis {
+        color: #34465d;
+    }
+
+    .client-status-modal .modal-title,
+    .client-status-modal .client-status-modal-name {
+        color: #14263d;
+    }
+
+    .client-status-modal .client-status-modal-question {
+        color: #34465d;
+    }
+
+    .client-status-modal .client-status-cancel {
+        color: #14263d;
+    }
+
+    .client-status-modal .client-status-confirm {
+        border-color: #14263d;
+        background: #14263d;
+    }
+
+        .client-status-modal .client-status-confirm:hover {
+            border-color: #203b5c;
+            background: #203b5c;
+        }
+
+    @@media (min-width: 1200px) {
+        .clients-table-wrap {
+            overflow-x: visible;
+        }
+
+        .clients-table {
+            width: 100%;
+        }
+    }
+
+    @@media (max-width: 900px) {
+        .clients-table {
+            min-width: 850px;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .clients-panel-header {
+            background: #14263d;
+        }
+
+        .clients-search-form {
+            gap: 8px;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .clients-action-button {
+            transition: none;
+        }
+    }
+</style>
+
+
 <!-- Modal de confirmación para activar/desactivar cliente -->
 <div class="modal fade client-status-modal" id="clientStatusModal" tabindex="-1"
      aria-labelledby="clientStatusModalLabel" aria-hidden="true">
@@ -831,7 +1129,7 @@
             </div>
 
             <div class="modal-body">
-                <h5 class="modal-title" id="clientStatusModalLabel">Desactivar usuario</h5>
+                <h5 class="modal-title" id="clientStatusModalLabel">Desactivar cliente</h5>
                 <p class="client-status-modal-question" id="clientStatusModalQuestion">
                     ¿Está seguro de que desea desactivar a este cliente?
                 </p>
@@ -843,7 +1141,7 @@
                     Cancelar
                 </button>
                 <button type="button" class="btn client-status-confirm" id="confirmClientStatus">
-                    Desactivar usuario
+                    Desactivar cliente
                 </button>
             </div>
         </div>
@@ -972,61 +1270,105 @@
     }
 </style>
 
-<script>
-            (function () {
-            const modalElement = document.getElementById("clientStatusModal");
-            if (!modalElement || typeof bootstrap === "undefined") return;
+<style>
+    /* Acciones de clientes: todos los controles comparten exactamente la misma caja. */
+    .clients-actions {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+    }
 
-            const modal = new bootstrap.Modal(modalElement);
-            const confirmButton = document.getElementById("confirmClientStatus");
-    const title = document.getElementById("clientStatusModalLabel");
-            const question = document.getElementById("clientStatusModalQuestion");
+        .clients-actions > form.client-status-form {
+            display: contents !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .clients-actions .clients-action-button,
+        .clients-actions a.clients-action-button,
+        .clients-actions button.clients-action-button {
+            box-sizing: border-box !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex: 0 0 38px !important;
+            width: 38px !important;
+            min-width: 38px !important;
+            max-width: 38px !important;
+            height: 38px !important;
+            min-height: 38px !important;
+            max-height: 38px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: 1 !important;
+            vertical-align: middle !important;
+        }
+
+            .clients-actions .clients-action-button i {
+                display: block;
+                font-size: 15px;
+                line-height: 1;
+            }
+</style>
+
+
+<script>
+    (function () {
+        const modalElement = document.getElementById("clientStatusModal");
+        if (!modalElement || typeof bootstrap === "undefined") return;
+
+        const modal = new bootstrap.Modal(modalElement);
+        const confirmButton = document.getElementById("confirmClientStatus");
+        const title = document.getElementById("clientStatusModalLabel");
+        const question = document.getElementById("clientStatusModalQuestion");
         const clientName = document.getElementById("clientStatusModalName");
-          const icon = document.getElementById("clientStatusModalIcon");
-            let pendingForm = null;
+        const icon = document.getElementById("clientStatusModalIcon");
+        let pendingForm = null;
 
         document.querySelectorAll(".client-status-form").forEach(form => {
-                form.addEventListener("submit", function (event) {
-                    if (form.dataset.confirmed === "true") {
-                form.dataset.confirmed = "false";
-                        return;
-            }
+            form.addEventListener("submit", function (event) {
+                if (form.dataset.confirmed === "true") {
+                    form.dataset.confirmed = "false";
+                    return;
+                }
 
-            event.preventDefault();
-                    pendingForm = form;
+                event.preventDefault();
+                pendingForm = form;
 
-                    const isActive = form.dataset.currentState === "activo";
-            const name = form.dataset.clientName || "este cliente";
+                const isActive = form.dataset.currentState === "activo";
+                const name = form.dataset.clientName || "este cliente";
 
-                    title.textContent = isActive ? "Desactivar usuario" : "Activar usuario";
-            question.textContent = isActive
-                        ? `¿Está seguro de que desea desactivar a ${name}?`
-                : `¿Está seguro de que desea activar a ${name}?`;
+                title.textContent = isActive ? "Desactivar cliente" : "Activar cliente";
+                question.textContent = isActive
+                    ? `¿Está seguro de que desea desactivar a ${name}?`
+                    : `¿Está seguro de que desea activar a ${name}?`;
 
-            clientName.textContent = "";
-                    confirmButton.textContent = isActive ? "Desactivar usuario" : "Activar usuario";
-            confirmButton.classList.toggle("is-danger", isActive);
-                    icon.className = isActive ? "bi bi-person-x" : "bi bi-person-check";
-            icon.parentElement.classList.toggle("is-activate", !isActive);
+                clientName.textContent = "";
+                confirmButton.textContent = isActive ? "Desactivar cliente" : "Activar cliente";
+                confirmButton.classList.toggle("is-danger", isActive);
+                icon.className = isActive ? "bi bi-person-x" : "bi bi-person-check";
+                icon.parentElement.classList.toggle("is-activate", !isActive);
 
                 modal.show();
-                });
             });
+        });
 
-            confirmButton.addEventListener("click", function () {
-                if (!pendingForm) return;
+        confirmButton.addEventListener("click", function () {
+            if (!pendingForm) return;
 
-                const form = pendingForm;
-                pendingForm = null;
-                form.dataset.confirmed = "true";
-                modal.hide();
-                form.requestSubmit();
-            });
+            const form = pendingForm;
+            pendingForm = null;
+            form.dataset.confirmed = "true";
+            modal.hide();
+            form.requestSubmit();
+        });
 
-            modalElement.addEventListener("hidden.bs.modal", function () {
-                pendingForm = null;
-            });
-        })();
+        modalElement.addEventListener("hidden.bs.modal", function () {
+            pendingForm = null;
+        });
+    })();
 </script>
 
 <script>

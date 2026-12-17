@@ -21,11 +21,11 @@
 <div class="container-fluid cxc-historial">
 
     <!-- ENCABEZADO -->
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div class="history-heading d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
         <div>
             <h2 class="fw-bold mb-1">Historial de pagos</h2>
-            <p class="text-muted mb-0">
-                Consulta de abonos y cancelaciones aplicados a cuentas por cobrar.
+            <p class="history-description mb-0">
+                Consulte los abonos y las cancelaciones aplicados a las cuentas por cobrar.
             </p>
         </div>
 
@@ -68,7 +68,7 @@
             <a asp-controller="CuentasPorCobrar"
                asp-action="HistorialPagos"
                class="btn btn-sm btn-outline-primary">
-                Limpiar filtro
+                Quitar filtros
             </a>
         </div>
     }
@@ -85,8 +85,8 @@
                 <div class="metric-value">
                     ₡@totalRecaudado.ToString("N2")
                 </div>
-                <small class="text-muted">
-                    Según los resultados actuales
+                <small class="metric-description">
+                    Según los resultados mostrados
                 </small>
             </div>
         </div>
@@ -100,7 +100,7 @@
                 <div class="metric-value">
                     @pagos.Count
                 </div>
-                <small class="text-muted">
+                <small class="metric-description">
                     Registros encontrados
                 </small>
             </div>
@@ -115,7 +115,7 @@
                 <div class="metric-value">
                     ₡@promedioPago.ToString("N2")
                 </div>
-                <small class="text-muted">
+                <small class="metric-description">
                     Monto promedio de los resultados
                 </small>
             </div>
@@ -130,12 +130,13 @@
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
                     <h5 class="fw-bold mb-1">Pagos registrados</h5>
-                    <small class="text-muted">
-                        Detalle de los movimientos realizados.
+                    <small class="section-description">
+                        Detalle de los movimientos registrados.
                     </small>
                 </div>
 
-                <span class="text-muted small">
+                <span class="records-counter">
+                    <i class="bi bi-receipt me-1" aria-hidden="true"></i>
                     @pagos.Count registros
                 </span>
             </div>
@@ -166,7 +167,7 @@
                     {
                         @foreach (var pago in pagos)
                         {
-                            <tr>
+                            <tr class="payment-row">
                                 <td class="fw-semibold">
                                     @pago.CodigoPago
                                 </td>
@@ -179,7 +180,7 @@
                                     <div class="fw-semibold">
                                         @pago.NombreCliente
                                     </div>
-                                    <small class="text-muted">
+                                    <small class="client-identification">
                                         @(string.IsNullOrWhiteSpace(pago.Identificacion)
                                             ? "Sin identificación"
                                             : pago.Identificacion)
@@ -206,7 +207,7 @@
                                         : pago.Referencia)
                                 </td>
 
-                                <td class="text-end fw-bold text-success text-nowrap">
+                                <td class="text-end fw-bold amount-value text-nowrap">
                                     ₡@pago.Monto.ToString("N2")
                                 </td>
 
@@ -238,13 +239,13 @@
                                         No hay pagos registrados
                                     </h6>
                                     <p class="text-muted mb-3">
-                                        No se encontraron movimientos para los criterios seleccionados.
+                                        No se encontraron movimientos para los filtros seleccionados.
                                     </p>
 
                                     <a asp-controller="CuentasPorCobrar"
                                        asp-action="Index"
                                        class="btn btn-outline-primary btn-sm">
-                                        Consultar cuentas por cobrar
+                                        Ver cuentas por cobrar
                                     </a>
                                 </div>
                             </td>
@@ -257,8 +258,28 @@
 
         </div>
 
-        <div class="card-footer bg-white text-muted small">
-            Mostrando @pagos.Count pagos registrados.
+        <div class="card-footer history-pagination-footer">
+            <div class="pagination-summary" id="paymentsPaginationSummary" aria-live="polite">
+                Mostrando <strong id="paymentsRangeStart">0</strong>–<strong id="paymentsRangeEnd">0</strong>
+                de <strong id="paymentsTotal">@pagos.Count</strong> pagos
+            </div>
+
+            <div class="pagination-controls">
+                <label for="paymentsPageSize" class="page-size-label">Filas por página</label>
+                <select id="paymentsPageSize" class="form-select form-select-sm page-size-select" aria-label="Cantidad de pagos por página">
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                </select>
+
+                <button type="button" class="pagination-button" id="paymentsPrevious" aria-label="Página anterior" disabled>
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+                <span class="pagination-current" id="paymentsPageIndicator" aria-live="polite">1 / 1</span>
+                <button type="button" class="pagination-button" id="paymentsNext" aria-label="Página siguiente" disabled>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
 
     </div>
@@ -267,109 +288,486 @@
 
 <style>
     .cxc-historial {
-        max-width: 1450px;
-        margin: 0 auto;
-        padding-bottom: 35px;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0 0 28px;
+        color: #14243a;
     }
+
+        .cxc-historial .history-heading {
+            background: #14243a;
+            color: #fff;
+            border-radius: 14px 14px 0 0;
+            padding: 20px 24px;
+        }
+
+            .cxc-historial .history-heading h2,
+            .cxc-historial .history-heading p {
+                color: #fff;
+            }
+
+            .cxc-historial .history-heading p {
+                opacity: .9;
+            }
 
         .cxc-historial .card {
-            border-radius: 12px;
+            border: 1px solid #dce3eb;
+            border-radius: 13px;
             overflow: hidden;
+            box-shadow: 0 3px 12px rgba(16,35,59,.055);
         }
 
-    .metric-card {
-        padding: 20px;
-        border: 1px solid #edf0f4;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
-    }
-
-    .metric-icon {
-        width: 38px;
-        height: 38px;
-        border-radius: 9px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 17px;
-        margin-bottom: 14px;
-    }
-
-        .metric-icon.blue {
-            background: #edf4ff;
-            color: #3478c8;
+        .cxc-historial .metric-card {
+            height: 100%;
+            padding: 20px;
+            background: #fff;
+            border: 1px solid #dce3eb;
+            box-shadow: 0 2px 8px rgba(16,35,59,.035);
         }
 
-        .metric-icon.green {
-            background: #e9f8ef;
-            color: #259653;
+        .cxc-historial .metric-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            margin-bottom: 14px;
+            background: #edf2f7;
+            color: #14243a;
         }
 
-        .metric-icon.purple {
-            background: #f1edff;
-            color: #7556c9;
+            .cxc-historial .metric-icon.blue,
+            .cxc-historial .metric-icon.green,
+            .cxc-historial .metric-icon.purple {
+                background: #edf2f7;
+                color: #14243a;
+            }
+
+        .cxc-historial .metric-label {
+            color: #33465f;
+            font-size: .78rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 5px;
+            letter-spacing: .025em;
         }
 
-    .metric-label {
-        color: #8190a2;
-        font-size: 0.78rem;
-        text-transform: uppercase;
-        font-weight: 600;
-        margin-bottom: 5px;
-    }
-
-    .metric-value {
-        color: #263445;
-        font-size: 1.55rem;
-        font-weight: 700;
-        margin-bottom: 5px;
-    }
-
-    .cxc-historial .card-header {
-        border-bottom: 1px solid #edf0f4;
-    }
-
-    .cxc-historial .table thead th {
-        color: #778496;
-        font-size: 0.72rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        white-space: nowrap;
-        padding: 14px;
-    }
-
-    .cxc-historial .table tbody td {
-        padding: 14px;
-        font-size: 0.84rem;
-    }
-
-    .method-badge {
-        display: inline-block;
-        background: #f0f4f8;
-        color: #536477;
-        border-radius: 6px;
-        padding: 5px 9px;
-        font-size: 0.76rem;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    .empty-state {
-        color: #8b98a8;
-        padding: 15px;
-    }
-
-        .empty-state > i {
-            font-size: 2rem;
+        .cxc-historial .metric-value {
+            color: #14243a;
+            font-size: clamp(1.3rem, 2vw, 1.65rem);
+            font-weight: 750;
+            margin-bottom: 5px;
+            overflow-wrap: anywhere;
         }
 
-    @@media (max-width: 768px) {
-        .cxc-historial {
-            padding-left: 8px;
-            padding-right: 8px;
+        .cxc-historial .text-muted,
+        .cxc-historial small.text-muted {
+            color: #526176 !important;
         }
 
-        .metric-value {
-            font-size: 1.3rem;
+        .cxc-historial .card-header,
+        .cxc-historial .card-footer {
+            background: #fff;
+            color: #33465f;
+            border-color: #dce3eb;
+            padding: 16px 20px;
+        }
+
+        .cxc-historial .table-responsive {
+            width: 100%;
+        }
+
+        .cxc-historial .table {
+            width: 100%;
+            margin-bottom: 0;
+            color: #14243a;
+        }
+
+            .cxc-historial .table thead th {
+                background: #edf2f7;
+                color: #14243a;
+                font-size: .72rem;
+                font-weight: 750;
+                text-transform: uppercase;
+                white-space: nowrap;
+                padding: 15px 13px;
+                border-bottom: 1px solid #d5dee8;
+                vertical-align: middle;
+            }
+
+            .cxc-historial .table tbody td {
+                padding: 14px 13px;
+                font-size: .84rem;
+                color: #26384e;
+                border-color: #e7ecf1;
+                vertical-align: middle;
+            }
+
+            .cxc-historial .table tbody tr:hover {
+                background: #f7f9fc;
+            }
+
+        .cxc-historial .method-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 29px;
+            background: #edf2f7;
+            color: #26384e;
+            border: 1px solid #dce3eb;
+            border-radius: 7px;
+            padding: 5px 10px;
+            font-size: .76rem;
+            font-weight: 650;
+            white-space: nowrap;
+        }
+
+        .cxc-historial .amount-value {
+            color: #14243a !important;
+            font-weight: 750;
+        }
+
+        .cxc-historial .empty-state {
+            color: #33465f;
+            padding: 22px;
+        }
+
+            .cxc-historial .empty-state > i {
+                color: #526176;
+                font-size: 2.2rem;
+            }
+
+        .cxc-historial .alert {
+            border-radius: 10px;
+            border: 1px solid #d5dee8;
+            padding: 13px 16px;
+            color: #14243a;
+            background: #edf2f7;
+        }
+
+        .cxc-historial .alert-danger {
+            background: #fff1f0;
+            border-color: #f1c7c3;
+            color: #842b25;
+        }
+
+        .cxc-historial .alert-info {
+            background: #edf4fb;
+            border-color: #d3e1ef;
+            color: #14243a;
+        }
+
+        .cxc-historial .btn {
+            min-height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border-radius: 8px;
+            font-weight: 650;
+        }
+
+        .cxc-historial .btn-outline-secondary,
+        .cxc-historial .btn-outline-primary {
+            color: #14243a;
+            border-color: #b9c6d4;
+            background: #fff;
+        }
+
+            .cxc-historial .btn-outline-secondary:hover,
+            .cxc-historial .btn-outline-primary:hover {
+                color: #14243a;
+                border-color: #c6a34a;
+                background: #f8f5eb;
+            }
+
+        .cxc-historial a:focus-visible,
+        .cxc-historial button:focus-visible {
+            outline: 3px solid #c6a34a;
+            outline-offset: 3px;
+        }
+
+        /* Descripciones con contraste y jerarquía visual */
+        .cxc-historial .history-description {
+            color: #e5edf7 !important;
+            font-size: .96rem;
+            opacity: 1;
+        }
+
+        .cxc-historial .metric-description,
+        .cxc-historial .section-description {
+            display: inline-block;
+            color: #334b67 !important;
+            font-size: .88rem;
+            font-weight: 550;
+            line-height: 1.45;
+        }
+
+        .cxc-historial .history-heading {
+            position: relative;
+            overflow: hidden;
+            border-radius: 14px;
+            border-bottom: 3px solid #c6a34a;
+            box-shadow: 0 8px 22px rgba(16,35,59,.12);
+        }
+
+            .cxc-historial .history-heading::after {
+                content: "";
+                position: absolute;
+                right: -48px;
+                top: -78px;
+                width: 210px;
+                height: 210px;
+                border: 1px solid rgba(255,255,255,.10);
+                border-radius: 50%;
+                pointer-events: none;
+            }
+
+        .cxc-historial .metric-card {
+            position: relative;
+            overflow: hidden;
+            border-top: 3px solid #c6a34a;
+            transition: transform .18s ease, box-shadow .18s ease;
+        }
+
+            .cxc-historial .metric-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(16,35,59,.09);
+            }
+
+        .cxc-historial .metric-icon.blue {
+            background: #e8eff8;
+            color: #173b63;
+        }
+
+        .cxc-historial .metric-icon.green {
+            background: #f5f0df;
+            color: #80631d;
+        }
+
+        .cxc-historial .metric-icon.purple {
+            background: #e9edf5;
+            color: #334b67;
+        }
+
+        .cxc-historial .records-counter {
+            display: inline-flex;
+            align-items: center;
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: #edf2f7;
+            color: #14243a;
+            font-size: .82rem;
+            font-weight: 700;
+            border: 1px solid #d7e0ea;
+        }
+
+        .cxc-historial .table tbody tr {
+            transition: background-color .15s ease;
+        }
+
+            .cxc-historial .table tbody tr:nth-child(even) {
+                background: #fbfcfe;
+            }
+
+            .cxc-historial .table tbody tr:hover {
+                background: #f1f5fa;
+            }
+
+        .cxc-historial .client-identification {
+            display: block;
+            margin-top: 3px;
+            color: #425873 !important;
+            font-size: .78rem;
+            font-weight: 550;
+        }
+
+        .cxc-historial .history-pagination-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            padding: 14px 18px;
+            background: #f8fafc;
+            color: #263c55;
+        }
+
+        .cxc-historial .pagination-summary {
+            color: #334b67;
+            font-size: .88rem;
+            font-weight: 550;
+        }
+
+            .cxc-historial .pagination-summary strong {
+                color: #14243a;
+                font-weight: 800;
+            }
+
+        .cxc-historial .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .cxc-historial .page-size-label {
+            color: #334b67;
+            font-size: .82rem;
+            font-weight: 650;
+            white-space: nowrap;
+        }
+
+        .cxc-historial .page-size-select {
+            width: 72px;
+            min-height: 36px;
+            border-color: #cbd5e1;
+            color: #14243a;
+            font-weight: 650;
+        }
+
+        .cxc-historial .pagination-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: #fff;
+            color: #14243a;
+            transition: background-color .15s ease, border-color .15s ease;
+        }
+
+            .cxc-historial .pagination-button:hover:not(:disabled) {
+                background: #f8f5eb;
+                border-color: #c6a34a;
+            }
+
+            .cxc-historial .pagination-button:disabled {
+                opacity: .42;
+                cursor: not-allowed;
+            }
+
+        .cxc-historial .pagination-current {
+            min-width: 54px;
+            text-align: center;
+            color: #14243a;
+            font-size: .86rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .cxc-historial .pagination-button:focus-visible,
+        .cxc-historial .page-size-select:focus-visible {
+            outline: 3px solid #c6a34a;
+            outline-offset: 2px;
+            box-shadow: none;
+        }
+
+    @@media (max-width: 767.98px) {
+        .cxc-historial .history-heading {
+            padding: 17px;
+        }
+
+        .cxc-historial .metric-card {
+            padding: 16px;
+        }
+
+        .cxc-historial .card-header,
+        .cxc-historial .card-footer {
+            padding: 14px;
+        }
+
+        .cxc-historial .table thead th,
+        .cxc-historial .table tbody td {
+            padding: 11px 10px;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .cxc-historial *,
+        .cxc-historial *::before,
+        .cxc-historial *::after {
+            scroll-behavior: auto !important;
+            transition: none !important;
+            animation: none !important;
         }
     }
 </style>
+
+
+<script>
+    (() => {
+        "use strict";
+
+        const initializePaymentsPagination = () => {
+            const table = document.querySelector(".cxc-historial .table");
+            const pageSizeSelect = document.getElementById("paymentsPageSize");
+            const previousButton = document.getElementById("paymentsPrevious");
+            const nextButton = document.getElementById("paymentsNext");
+            const pageIndicator = document.getElementById("paymentsPageIndicator");
+            const rangeStart = document.getElementById("paymentsRangeStart");
+            const rangeEnd = document.getElementById("paymentsRangeEnd");
+            const totalLabel = document.getElementById("paymentsTotal");
+
+            if (!table || !pageSizeSelect || !previousButton || !nextButton) return;
+
+            const rows = Array.from(table.querySelectorAll("tbody tr.payment-row"));
+            const total = rows.length;
+            let currentPage = 1;
+
+            const renderPage = () => {
+                const pageSize = Number(pageSizeSelect.value) || 10;
+                const totalPages = Math.max(1, Math.ceil(total / pageSize));
+                currentPage = Math.min(Math.max(currentPage, 1), totalPages);
+
+                const startIndex = (currentPage - 1) * pageSize;
+                const endIndex = Math.min(startIndex + pageSize, total);
+
+                rows.forEach((row, index) => {
+                    row.hidden = index < startIndex || index >= endIndex;
+                });
+
+                rangeStart.textContent = total === 0 ? "0" : String(startIndex + 1);
+                rangeEnd.textContent = String(endIndex);
+                totalLabel.textContent = String(total);
+                pageIndicator.textContent = `${currentPage} / ${totalPages}`;
+
+                previousButton.disabled = currentPage <= 1;
+                nextButton.disabled = currentPage >= totalPages;
+            };
+
+            pageSizeSelect.addEventListener("change", () => {
+                currentPage = 1;
+                renderPage();
+            });
+
+            previousButton.addEventListener("click", () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderPage();
+                }
+            });
+
+            nextButton.addEventListener("click", () => {
+                const pageSize = Number(pageSizeSelect.value) || 10;
+                const totalPages = Math.max(1, Math.ceil(total / pageSize));
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderPage();
+                }
+            });
+
+            renderPage();
+        };
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initializePaymentsPagination, { once: true });
+        } else {
+            initializePaymentsPagination();
+        }
+    })();
+</script>

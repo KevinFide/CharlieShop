@@ -27,7 +27,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let sending = false;
 
     function getStoredConversationId() {
-        const storedId = Number(sessionStorage.getItem(conversationStorageKey));
+        const storedId = Number(
+            sessionStorage.getItem(conversationStorageKey)
+        );
 
         return Number.isInteger(storedId) && storedId > 0
             ? storedId
@@ -36,6 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function saveConversationId(id) {
         conversationId = Number(id);
+
         sessionStorage.setItem(
             conversationStorageKey,
             String(conversationId)
@@ -44,7 +47,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function clearConversationId() {
         conversationId = null;
+
         sessionStorage.removeItem(conversationStorageKey);
+
         historyLoaded = false;
     }
 
@@ -66,7 +71,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!response.ok || !result.exito || !result.conversacionId) {
             throw new Error(
-                result.error || "No fue posible crear una conversación."
+                result.error ||
+                "No fue posible crear una conversación."
             );
         }
 
@@ -105,6 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function openChat() {
         panel.classList.add("open");
         panel.setAttribute("aria-hidden", "false");
+
         toggle.setAttribute("aria-expanded", "true");
 
         input.focus();
@@ -115,10 +122,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function closeChat() {
-        // La X solo oculta el widget. La conversación se conserva
-        // mientras el usuario siga dentro de la aplicación.
+        // La conversación se conserva al cerrar el widget.
         panel.classList.remove("open");
+
         panel.setAttribute("aria-hidden", "true");
+
         toggle.setAttribute("aria-expanded", "false");
     }
 
@@ -129,7 +137,9 @@ document.addEventListener("DOMContentLoaded", () => {
     function formatTime(dateValue) {
         const date = new Date(dateValue);
 
-        if (Number.isNaN(date.getTime())) return "";
+        if (Number.isNaN(date.getTime())) {
+            return "";
+        }
 
         return date.toLocaleTimeString("es-CR", {
             hour: "2-digit",
@@ -141,20 +151,28 @@ document.addEventListener("DOMContentLoaded", () => {
         const isUser = role === "user";
 
         const message = document.createElement("div");
-        message.className = `charlie-message ${isUser ? "user" : "bot"}`;
+
+        message.className =
+            `charlie-message ${isUser ? "user" : "bot"}`;
 
         const bubble = document.createElement("div");
+
         bubble.className = "charlie-message-bubble";
+
         bubble.textContent = content;
 
         const time = document.createElement("small");
+
         time.className = "charlie-message-time";
+
         time.textContent = formatTime(dateValue);
 
         message.appendChild(bubble);
+
         message.appendChild(time);
 
         messages.appendChild(message);
+
         scrollToBottom();
 
         return message;
@@ -163,7 +181,8 @@ document.addEventListener("DOMContentLoaded", () => {
     async function requestHistory(id) {
         const separator = historyUrl.includes("?") ? "&" : "?";
 
-        const url = `${historyUrl}${separator}conversacionId=${encodeURIComponent(id)}`;
+        const url =
+            `${historyUrl}${separator}conversacionId=${encodeURIComponent(id)}`;
 
         return await fetch(url);
     }
@@ -179,10 +198,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             let id = await ensureConversation();
+
             let response = await requestHistory(id);
 
-            // Si el identificador guardado ya no pertenece
-            // al usuario o no existe, se crea una conversación nueva.
+            // Si la conversación ya no existe o no pertenece
+            // al usuario, se crea una nueva.
             if ([400, 403, 404].includes(response.status)) {
                 clearConversationId();
 
@@ -226,7 +246,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 "No fue posible recuperar el historial. Intenta nuevamente."
             );
 
-            console.error("Error cargando historial:", error);
+            console.error(
+                "Error cargando historial:",
+                error
+            );
         }
     }
 
@@ -236,7 +259,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!messageText || sending) return;
 
         sending = true;
+
         send.disabled = true;
+
         input.disabled = true;
 
         let loadingMessage = null;
@@ -253,6 +278,7 @@ document.addEventListener("DOMContentLoaded", () => {
             input.value = "";
 
             loadingMessage = document.createElement("div");
+
             loadingMessage.className = "charlie-message bot";
 
             const typingIndicator = document.createElement("div");
@@ -288,6 +314,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const result = await response.json();
 
             loadingMessage.remove();
+
             loadingMessage = null;
 
             if (!response.ok || !result.exito) {
@@ -310,16 +337,23 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Ocurrió un error al comunicarse con Charlie."
             );
 
-            console.error("Error enviando mensaje:", error);
+            console.error(
+                "Error enviando mensaje:",
+                error
+            );
 
         } finally {
             sending = false;
+
             send.disabled = false;
+
             input.disabled = false;
+
             input.focus();
         }
     }
 
+    // Apertura y cierre del chat.
     toggle.addEventListener("click", () => {
         if (panel.classList.contains("open")) {
             closeChat();
@@ -328,20 +362,52 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Detectar el cierre de sesión desde enlaces o botones habituales.
+    close.addEventListener("click", closeChat);
+
+    // Enviar mensaje mediante el botón.
+    send.addEventListener("click", sendMessage);
+
+    // Enviar mensaje presionando Enter.
+    input.addEventListener("keydown", event => {
+        if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+
+            sendMessage();
+        }
+    });
+
+    // Detectar el cierre de sesión.
     function esAccionCerrarSesion(elemento) {
         if (!elemento) return false;
 
-        const texto = (elemento.textContent || "").trim().toLowerCase();
-        const aria = (elemento.getAttribute("aria-label") || "").toLowerCase();
-        const titulo = (elemento.getAttribute("title") || "").toLowerCase();
-        const href = (elemento.getAttribute("href") || "").toLowerCase();
-        const action = (elemento.form?.getAttribute("action") ||
-            elemento.getAttribute("action") || "").toLowerCase();
+        const texto = (
+            elemento.textContent || ""
+        ).trim().toLowerCase();
 
-        const indicador = `${texto} ${aria} ${titulo} ${href} ${action}`;
+        const aria = (
+            elemento.getAttribute("aria-label") || ""
+        ).toLowerCase();
 
-        return /cerrar\s*sesi[oó]n|logout|logoff|signout|sign-out|salir/.test(indicador);
+        const titulo = (
+            elemento.getAttribute("title") || ""
+        ).toLowerCase();
+
+        const href = (
+            elemento.getAttribute("href") || ""
+        ).toLowerCase();
+
+        const action = (
+            elemento.form?.getAttribute("action") ||
+            elemento.getAttribute("action") ||
+            ""
+        ).toLowerCase();
+
+        const indicador =
+            `${texto} ${aria} ${titulo} ${href} ${action}`;
+
+        return /cerrar\s*sesi[oó]n|logout|logoff|signout|sign-out|salir/.test(
+            indicador
+        );
     }
 
     document.addEventListener("click", event => {
@@ -351,32 +417,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (esAccionCerrarSesion(elemento)) {
             clearConversationId();
+
             conversationPromise = null;
+
             historyLoaded = false;
         }
     }, true);
 
-    // También cubre formularios de cierre de sesión enviados directamente.
+    // Detectar formularios de cierre de sesión.
     document.addEventListener("submit", event => {
         const formulario = event.target;
 
-        const action = (formulario.getAttribute("action") || "").toLowerCase();
+        const action = (
+            formulario.getAttribute("action") || ""
+        ).toLowerCase();
 
-        if (/logout|logoff|signout|sign-out|cerrarsesion|cerrar-sesion|salir/.test(action)) {
+        if (
+            /logout|logoff|signout|sign-out|cerrarsesion|cerrar-sesion|salir/.test(
+                action
+            )
+        ) {
             clearConversationId();
+
             conversationPromise = null;
+
             historyLoaded = false;
         }
     }, true);
-
-    close.addEventListener("click", closeChat);
-
-    send.addEventListener("click", sendMessage);
-
-    input.addEventListener("keydown", event => {
-        if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            sendMessage();
-        }
-    });
 });

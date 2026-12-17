@@ -119,10 +119,23 @@ namespace CharlieShop.Services
                 "Iniciando respaldo automático programado.");
 
             // Ejecutar el respaldo.
-            var resultado = await backupService.CrearRespaldoAsync(
-                null,
-                "PROGRAMADO",
-                cancellationToken);
+            BackupRecord resultado;
+
+            try
+            {
+                resultado = await backupService.CrearRespaldoAsync(
+                    null,
+                    "PROGRAMADO",
+                    cancellationToken);
+            }
+            catch (BackupOperationInProgressException)
+            {
+                // Existe una operación manual o una restauración en curso.
+                // Se reintentará en la siguiente revisión del programador.
+                _logger.LogInformation(
+                    "Se omitió el respaldo automático porque existe otra operación de respaldo o restauración en curso.");
+                return;
+            }
 
             // Actualizar la última ejecución solamente si el respaldo
             // se generó y verificó correctamente.

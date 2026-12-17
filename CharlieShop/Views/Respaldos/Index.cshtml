@@ -2,6 +2,10 @@
 
 @{
     ViewData["Title"] = "Respaldos";
+    ViewData["Breadcrumbs"] = new List<(string Texto, string? Controlador, string? Accion)>
+    {
+        ("Respaldos", null, null)
+    };
     var configuracion = Model?.Configuracion ?? new CharlieShop.Models.BackupSchedule();
     var respaldos = Model?.Respaldos ?? new List<CharlieShop.Models.BackupRecord>();
     var restauraciones = Model?.Restauraciones ?? new List<CharlieShop.Models.RestoreHistoryRecord>();
@@ -303,6 +307,62 @@
         margin-top: 22px;
     }
 
+    .backup-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 14px 18px;
+        border-top: 1px solid #e3e9ef;
+        background: #fbfcfd;
+        color: #334b63;
+        font-size: 12px;
+    }
+
+    .backup-pagination-controls {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .backup-pagination button {
+        min-width: 36px;
+        height: 36px;
+        border: 1px solid #cbd5df;
+        border-radius: 8px;
+        background: #fff;
+        color: #203b56;
+        font-weight: 700;
+    }
+
+        .backup-pagination button:hover:not(:disabled),
+        .backup-pagination button[aria-current="page"] {
+            background: #142a43;
+            border-color: #142a43;
+            color: #fff;
+        }
+
+        .backup-pagination button:disabled {
+            opacity: .42;
+            cursor: not-allowed;
+        }
+
+    .backup-pagination select {
+        min-height: 36px;
+        border: 1px solid #cbd5df;
+        border-radius: 8px;
+        padding: 0 9px;
+        color: #203b56;
+        background: #fff;
+    }
+
+        .backup-pagination button:focus-visible,
+        .backup-pagination select:focus-visible {
+            outline: 3px solid rgba(193,153,69,.65);
+            outline-offset: 2px;
+        }
+
     @@media (max-width: 768px) {
         .backup-page {
             padding: 20px 14px;
@@ -323,13 +383,454 @@
     }
 </style>
 
+<style>
+    /* Charlie Shop · Rediseño integral de respaldos */
+    /* Navegación y alertas del sistema */
+    .backup-page .alert {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        position: relative;
+        padding: 12px 14px 12px 16px !important;
+        min-height: 48px
+    }
+
+        .backup-page .alert > i {
+            flex: 0 0 auto
+        }
+
+        .backup-page .alert .alert-message {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-wrap: anywhere
+        }
+
+        .backup-page .alert .btn-close {
+            position: static !important;
+            inset: auto !important;
+            float: none !important;
+            flex: 0 0 32px;
+            width: 32px;
+            height: 32px;
+            padding: 0 !important;
+            margin: 0 0 0 auto !important;
+            transform: none !important;
+            opacity: .72;
+            background-size: 11px 11px;
+            background-position: center;
+            border-radius: 8px;
+            box-sizing: border-box
+        }
+
+            .backup-page .alert .btn-close:hover {
+                opacity: 1;
+                background-color: rgba(20,42,67,.08)
+            }
+
+            .backup-page .alert .btn-close:focus-visible {
+                outline: 3px solid rgba(193,153,69,.65);
+                outline-offset: 2px;
+                box-shadow: none
+            }
+
+    .backup-page {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: clamp(16px,2vw,30px);
+        min-height: calc(100vh - 64px);
+        background: #f3f5f8;
+        color: #142a43;
+    }
+
+    .backup-header {
+        padding: 22px 26px;
+        background: linear-gradient(115deg,#10243b 0%,#183653 72%,#244663 100%);
+        color: #fff;
+        border-radius: 16px;
+        box-shadow: 0 10px 28px rgba(16,36,59,.13);
+        margin-bottom: 22px
+    }
+
+    .backup-heading {
+        gap: 16px
+    }
+
+    .backup-heading-icon {
+        width: 54px;
+        height: 54px;
+        flex: 0 0 54px;
+        border-radius: 15px;
+        background: rgba(255,255,255,.12);
+        border: 1px solid rgba(218,185,105,.55);
+        color: #e2c477;
+        font-size: 23px
+    }
+
+    .backup-heading h1 {
+        font-size: clamp(23px,2vw,29px);
+        letter-spacing: -.025em;
+        color: #fff
+    }
+
+    .backup-heading p {
+        color: #d4dfeb;
+        font-size: 13px
+    }
+
+    .backup-card {
+        border: 1px solid #dce3eb;
+        border-radius: 15px;
+        box-shadow: 0 5px 18px rgba(16,36,59,.055);
+        margin-bottom: 20px
+    }
+
+    .backup-card-head {
+        padding: 19px 23px;
+        background: linear-gradient(90deg,#fff 0%,#f9fbfd 100%);
+        border-bottom: 1px solid #e3e9ef
+    }
+
+        .backup-card-head h2 {
+            color: #142a43;
+            font-size: 16px;
+            font-weight: 750
+        }
+
+            .backup-card-head h2 i {
+                color: #b18b3e
+            }
+
+        .backup-card-head p {
+            color: #43566b;
+            font-size: 12px
+        }
+
+    .backup-card-body {
+        padding: 24px
+    }
+
+    .backup-stat {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid #dce3eb;
+        border-radius: 14px;
+        padding: 20px 21px;
+        background: linear-gradient(145deg,#fff 0%,#f8fafc 100%);
+        box-shadow: 0 4px 14px rgba(16,36,59,.045)
+    }
+
+        .backup-stat:before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto;
+            height: 4px;
+            background: linear-gradient(90deg,#b18b3e,#e4cd8e)
+        }
+
+    .backup-stat-label {
+        color: #334b63;
+        font-weight: 700;
+        font-size: 12px
+    }
+
+    .backup-stat-value {
+        color: #142a43;
+        font-size: clamp(23px,2vw,29px);
+        letter-spacing: -.025em
+    }
+
+    .backup-stat-note {
+        color: #43566b;
+        font-size: 11px
+    }
+
+    .backup-stat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #f7f0df !important;
+        color: #9a762e !important;
+        border: 1px solid #eadbb6;
+        font-size: 19px
+    }
+
+    .backup-form-label {
+        color: #203b56;
+        font-size: 12px;
+        font-weight: 700
+    }
+
+    .backup-form-control {
+        min-height: 44px;
+        border: 1px solid #cbd5df;
+        border-radius: 9px;
+        color: #142a43;
+        background-color: #fff
+    }
+
+        .backup-form-control:focus, .backup-switch .form-check-input:focus {
+            border-color: #c29b4b;
+            box-shadow: 0 0 0 .2rem rgba(194,155,75,.2)
+        }
+
+    .backup-btn {
+        min-height: 40px;
+        padding: 9px 16px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px
+    }
+
+    .backup-btn-dark {
+        background: #142a43;
+        border-color: #142a43;
+        color: #fff
+    }
+
+        .backup-btn-dark:hover, .backup-btn-dark:focus-visible {
+            background: #203e5c;
+            border-color: #203e5c;
+            color: #fff
+        }
+
+    .backup-btn-outline {
+        background: #fff;
+        border: 1px solid #cbd5df;
+        color: #203b56
+    }
+
+        .backup-btn-outline:hover, .backup-btn-outline:focus-visible {
+            background: #f1f5f9;
+            border-color: #9cabb9;
+            color: #142a43
+        }
+
+    .backup-btn-delete {
+        color: #a33c42;
+        background: #fff;
+        border: 1px solid #e7c7ca
+    }
+
+        .backup-btn-delete:hover, .backup-btn-delete:focus-visible {
+            color: #fff;
+            background: #a33c42;
+            border-color: #a33c42
+        }
+
+    .backup-table-wrap {
+        width: 100%;
+        overflow-x: auto
+    }
+
+    .backup-table {
+        width: 100%;
+        font-size: 12px;
+        vertical-align: middle
+    }
+
+        .backup-table thead th {
+            background: #eaf0f6;
+            color: #18334e;
+            font-size: 10px;
+            letter-spacing: .045em;
+            font-weight: 800;
+            padding: 14px 15px;
+            border-bottom: 1px solid #d5dee8;
+            white-space: nowrap
+        }
+
+        .backup-table tbody td {
+            padding: 15px;
+            color: #263e56;
+            border-color: #e8edf2
+        }
+
+        .backup-table tbody tr:nth-child(even) {
+            background: #fafbfd
+        }
+
+        .backup-table tbody tr:hover {
+            background: #f2f6fa
+        }
+
+    .backup-pill {
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: .02em
+    }
+
+    .backup-valid {
+        color: #176344;
+        background: #e8f5ee
+    }
+
+    .backup-failed {
+        color: #a8323b;
+        background: #fcebed
+    }
+
+    .backup-invalid {
+        color: #805b18;
+        background: #fbf2dc
+    }
+
+    .backup-manual {
+        color: #344b62;
+        background: #eaf0f5
+    }
+
+    .backup-scheduled {
+        color: #244f83;
+        background: #e8f0fb
+    }
+
+    .backup-empty {
+        padding: 38px 16px !important;
+        text-align: center;
+        color: #40566d !important
+    }
+
+    .backup-retention strong {
+        color: #203b56
+    }
+
+    .backup-retention small, .backup-muted {
+        color: #43566b;
+        font-size: 11px
+    }
+
+    .backup-retention-expired strong {
+        color: #a8323b
+    }
+
+    .backup-switch .form-check-input {
+        width: 2.5em;
+        height: 1.35em;
+        border-color: #9aabbc
+    }
+
+        .backup-switch .form-check-input:checked {
+            background-color: #b18b3e;
+            border-color: #b18b3e
+        }
+
+    .backup-section-gap {
+        margin-top: 24px
+    }
+
+    .backup-page .alert {
+        border-radius: 11px;
+        border-width: 1px;
+        padding: 13px 16px;
+        font-size: 13px
+    }
+
+    .backup-page .alert-success {
+        background: #eaf5ef;
+        color: #185b40;
+        border-color: #c9e5d5
+    }
+
+    .backup-page .alert-danger {
+        background: #fbecee;
+        color: #922f39;
+        border-color: #efcbd0
+    }
+
+    .backup-page :focus-visible {
+        outline: 3px solid rgba(193,153,69,.65);
+        outline-offset: 2px
+    }
+
+    .backup-page .text-muted, .backup-page .text-secondary {
+        color: #43566b !important
+    }
+
+    #confirmarEliminarModal .modal-content {
+        border: 1px solid #dce3eb !important;
+        border-radius: 16px !important
+    }
+
+    #confirmarEliminarModal .modal-title {
+        color: #142a43
+    }
+
+    #confirmarEliminarModal .modal-header p, #confirmarEliminarModal .modal-body p {
+        color: #40566d !important
+    }
+
+    #confirmarEliminarModal .modal-footer {
+        gap: 8px
+    }
+
+        #confirmarEliminarModal .modal-footer .btn {
+            min-width: 118px
+        }
+
+    @@media(min-width:1400px) {
+        .backup-page {
+            padding-left: clamp(24px,2.2vw,38px);
+            padding-right: clamp(24px,2.2vw,38px)
+        }
+    }
+
+    @@media(max-width:768px) {
+        .backup-page {
+            padding: 14px
+        }
+
+        .backup-header {
+            padding: 18px;
+            align-items: flex-start;
+            flex-direction: column
+        }
+
+            .backup-header form, .backup-header form button {
+                width: 100%
+            }
+
+        .backup-card-head {
+            padding: 16px;
+            align-items: flex-start;
+            flex-direction: column
+        }
+
+        .backup-card-body {
+            padding: 16px
+        }
+
+        .backup-table {
+            min-width: 900px
+        }
+
+        .backup-card-head .backup-muted {
+            white-space: normal
+        }
+    }
+
+    @@media(prefers-reduced-motion:reduce) {
+        .backup-page *, .backup-page *:before, .backup-page *:after {
+            scroll-behavior: auto !important;
+            transition: none !important;
+            animation: none !important
+        }
+    }
+</style>
+
 <div class="backup-page">
     <div class="backup-header">
         <div class="backup-heading">
             <div class="backup-heading-icon"><i class="bi bi-database-check"></i></div>
             <div>
                 <h1>Respaldos</h1>
-                <p>Administra las copias de seguridad y la programación automática de Charlie Shop.</p>
+                <p>Administre las copias de seguridad y la programación automática de Charlie Shop.</p>
             </div>
         </div>
         <form asp-controller="Respaldos" asp-action="CrearManual" method="post">
@@ -343,14 +844,14 @@
     @if (TempData["Mensaje"] != null)
     {
         <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle me-2"></i>@TempData["Mensaje"]
+            <i class="bi bi-check-circle me-2" aria-hidden="true"></i><span class="alert-message">@TempData["Mensaje"]</span>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
         </div>
     }
     @if (TempData["Error"] != null)
     {
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Error"]
+            <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i><span class="alert-message">@TempData["Error"]</span>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
         </div>
     }
@@ -400,7 +901,7 @@
         <div class="backup-card-head">
             <div>
                 <h2><i class="bi bi-calendar2-week me-2"></i>Programación automática</h2>
-                <p>Define cuándo debe ejecutarse el respaldo de la base de datos.</p>
+                <p>Defina cuándo debe ejecutarse el respaldo de la base de datos.</p>
             </div>
             <span class="backup-pill @(configuracion.Habilitado ? "backup-valid" : "backup-invalid")">
                 @(configuracion.Habilitado ? "ACTIVADA" : "DESACTIVADA")
@@ -464,7 +965,7 @@
         <div class="backup-card-head">
             <div>
                 <h2><i class="bi bi-hdd-stack me-2"></i>Historial de respaldos</h2>
-                <p>Consulta las copias generadas y su estado de validación.</p>
+                <p>Consulte las copias generadas y su estado de validación.</p>
             </div>
             <span class="backup-muted">@respaldos.Count registro(s) · Retención para todos los respaldos: 30 días</span>
         </div>
@@ -491,7 +992,7 @@
                             // tienen una retención de 30 días desde su generación.
                             var fechaVencimiento = item.FechaHora.AddDays(30);
                             var diasRestantes = (int)Math.Ceiling((fechaVencimiento - DateTime.Now).TotalDays);
-                            <tr>
+                            <tr data-backup-row>
                                 <td class="text-nowrap">@item.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
                                 <td>
                                     <span class="backup-pill @(item.Tipo == "PROGRAMADO" ? "backup-scheduled" : "backup-manual")">
@@ -566,6 +1067,25 @@
                 </tbody>
             </table>
         </div>
+        @if (respaldos.Any())
+        {
+            <div class="backup-pagination" id="backupPagination" aria-label="Paginación del historial de respaldos">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <label for="backupPageSize" class="mb-0">Registros por página</label>
+                    <select id="backupPageSize" aria-label="Cantidad de respaldos por página">
+                        <option value="8" selected>8</option>
+                        <option value="12">12</option>
+                        <option value="20">20</option>
+                    </select>
+                    <span id="backupPaginationInfo" aria-live="polite"></span>
+                </div>
+                <div class="backup-pagination-controls">
+                    <button type="button" id="backupPrevPage" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                    <span id="backupPageIndicator" class="px-2" aria-live="polite">1 / 1</span>
+                    <button type="button" id="backupNextPage" aria-label="Página siguiente" title="Página siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                </div>
+            </div>
+        }
     </section>
 
     <section class="backup-card">
@@ -577,7 +1097,7 @@
             <span class="backup-muted">@restauraciones.Count registro(s)</span>
         </div>
         <div class="backup-table-wrap">
-            <table class="table backup-table">
+            <table class="table backup-table" id="restoreHistoryTable">
                 <thead>
                     <tr>
                         <th>FECHA Y HORA</th>
@@ -592,7 +1112,7 @@
                         foreach (var item in restauraciones)
                         {
                             var restoreCss = item.Estado == "EXITOSA" ? "backup-valid" : "backup-failed";
-                            <tr>
+                            <tr data-restore-row>
                                 <td class="text-nowrap">@item.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
                                 <td>@(System.IO.Path.GetFileName(item.Archivo) ?? "—")</td>
                                 <td><span class="backup-pill @restoreCss">@item.Estado</span></td>
@@ -607,6 +1127,25 @@
                 </tbody>
             </table>
         </div>
+        @if (restauraciones.Any())
+        {
+            <div class="backup-pagination" id="restorePagination" aria-label="Paginación del historial de restauraciones">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <label for="restorePageSize" class="mb-0">Registros por página</label>
+                    <select id="restorePageSize" aria-label="Cantidad de restauraciones por página">
+                        <option value="8" selected>8</option>
+                        <option value="12">12</option>
+                        <option value="20">20</option>
+                    </select>
+                    <span id="restorePaginationInfo" aria-live="polite"></span>
+                </div>
+                <div class="backup-pagination-controls">
+                    <button type="button" id="restorePrevPage" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                    <span id="restorePageIndicator" class="px-2" aria-live="polite">1 / 1</span>
+                    <button type="button" id="restoreNextPage" aria-label="Página siguiente" title="Página siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                </div>
+            </div>
+        }
     </section>
 </div>
 
@@ -624,7 +1163,7 @@
                     </div>
                     <div>
                         <h5 class="modal-title fw-bold mb-1" id="confirmarEliminarTitulo">Eliminar respaldo</h5>
-                        <p class="text-muted small mb-0">Confirma esta acción antes de continuar.</p>
+                        <p class="text-muted small mb-0">Confirme esta acción antes de continuar.</p>
                     </div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -641,7 +1180,7 @@
                 <div class="d-flex align-items-start gap-2 rounded-3 p-3"
                      style="background:#fff9ed;border:1px solid #f0d9a9;color:#765719;">
                     <i class="bi bi-exclamation-triangle-fill mt-1"></i>
-                    <span style="font-size:12px;line-height:1.5;">Esta acción no se puede deshacer. Asegúrate de que ya no necesitas este archivo.</span>
+                    <span style="font-size:12px;line-height:1.5;">Esta acción no se puede deshacer. Asegúrese de que ya no necesita este archivo.</span>
                 </div>
             </div>
             <div class="modal-footer border-0 px-4 pt-3 pb-4">
@@ -662,11 +1201,11 @@
 </div>
 
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
+    document.addEventListener("DOMContentLoaded", function () {
         const modal = document.getElementById("confirmarEliminarModal");
         if (!modal) return;
 
-        modal.addEventListener("show.bs.modal", function(event) {
+        modal.addEventListener("show.bs.modal", function (event) {
             const button = event.relatedTarget;
             if (!button) return;
 
@@ -676,6 +1215,132 @@
             document.getElementById("nombreRespaldoEliminar").textContent =
                 button.getAttribute("data-backup-name") || "Archivo de respaldo";
         });
+    });
+
+    // Paginación del historial de respaldos (sin recargar ni modificar datos).
+    document.addEventListener("DOMContentLoaded", function () {
+        const table = document.querySelector(".backup-table");
+        const pagination = document.getElementById("backupPagination");
+        if (!table || !pagination) return;
+
+        const rows = Array.from(table.querySelectorAll("tbody tr[data-backup-row]"));
+        const pageSizeSelect = document.getElementById("backupPageSize");
+        const info = document.getElementById("backupPaginationInfo");
+        const indicator = document.getElementById("backupPageIndicator");
+        const previous = document.getElementById("backupPrevPage");
+        const next = document.getElementById("backupNextPage");
+
+        if (!rows.length || !pageSizeSelect || !info || !indicator || !previous || !next) {
+            pagination.hidden = true;
+            return;
+        }
+
+        let currentPage = 1;
+
+        function renderPage() {
+            const pageSize = Number.parseInt(pageSizeSelect.value, 10) || 8;
+            const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+            currentPage = Math.min(Math.max(currentPage, 1), totalPages);
+            const start = (currentPage - 1) * pageSize;
+            const end = Math.min(start + pageSize, rows.length);
+
+            rows.forEach((row, index) => {
+                const visible = index >= start && index < end;
+                row.hidden = !visible;
+                row.setAttribute("aria-hidden", visible ? "false" : "true");
+            });
+
+            info.textContent = `Mostrando ${start + 1}–${end} de ${rows.length} respaldos`;
+            indicator.textContent = `${currentPage} / ${totalPages}`;
+            previous.disabled = currentPage === 1;
+            next.disabled = currentPage === totalPages;
+        }
+
+        previous.addEventListener("click", function () {
+            if (currentPage > 1) {
+                currentPage--;
+                renderPage();
+            }
+        });
+
+        next.addEventListener("click", function () {
+            const pageSize = Number.parseInt(pageSizeSelect.value, 10) || 8;
+            const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderPage();
+            }
+        });
+
+        pageSizeSelect.addEventListener("change", function () {
+            currentPage = 1;
+            renderPage();
+        });
+
+        renderPage();
+    });
+
+    // Paginación independiente del historial de restauraciones.
+    document.addEventListener("DOMContentLoaded", function () {
+        const table = document.getElementById("restoreHistoryTable");
+        const pagination = document.getElementById("restorePagination");
+        if (!table || !pagination) return;
+
+        const rows = Array.from(table.querySelectorAll("tbody tr[data-restore-row]"));
+        const pageSizeSelect = document.getElementById("restorePageSize");
+        const info = document.getElementById("restorePaginationInfo");
+        const indicator = document.getElementById("restorePageIndicator");
+        const previous = document.getElementById("restorePrevPage");
+        const next = document.getElementById("restoreNextPage");
+
+        if (!rows.length || !pageSizeSelect || !info || !indicator || !previous || !next) {
+            pagination.hidden = true;
+            return;
+        }
+
+        let currentPage = 1;
+
+        function renderRestorePage() {
+            const pageSize = Number.parseInt(pageSizeSelect.value, 10) || 8;
+            const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+            currentPage = Math.min(Math.max(currentPage, 1), totalPages);
+            const start = (currentPage - 1) * pageSize;
+            const end = Math.min(start + pageSize, rows.length);
+
+            rows.forEach((row, index) => {
+                const visible = index >= start && index < end;
+                row.hidden = !visible;
+                row.setAttribute("aria-hidden", visible ? "false" : "true");
+            });
+
+            info.textContent = `Mostrando ${start + 1}–${end} de ${rows.length} restauraciones`;
+            indicator.textContent = `${currentPage} / ${totalPages}`;
+            previous.disabled = currentPage === 1;
+            next.disabled = currentPage === totalPages;
+        }
+
+        previous.addEventListener("click", function () {
+            if (currentPage > 1) {
+                currentPage--;
+                renderRestorePage();
+            }
+        });
+
+        next.addEventListener("click", function () {
+            const pageSize = Number.parseInt(pageSizeSelect.value, 10) || 8;
+            const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderRestorePage();
+            }
+        });
+
+        pageSizeSelect.addEventListener("change", function () {
+            currentPage = 1;
+            renderRestorePage();
+        });
+
+        renderRestorePage();
     });
 </script>
 

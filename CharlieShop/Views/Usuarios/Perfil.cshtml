@@ -12,224 +12,311 @@
 }
 
 <style>
-
-    /* =========================================================
-       PERFIL
-       ========================================================= */
-
-    .profile-card {
-        background: #ffffff;
-        border: 1px solid #e2e5e9;
-        border-radius: 10px;
-        padding: 28px;
-        margin-bottom: 24px;
+    .perfil-page {
+        --cs-navy: #101e30;
+        --cs-navy-soft: #1c3450;
+        --cs-gold: #c99a32;
+        --cs-text: #202b3a;
+        --cs-muted: #687386;
+        --cs-border: #e0e5eb;
+        --cs-surface: #ffffff;
+        --cs-bg-soft: #f6f7f9;
+        --cs-green: #237a4b;
+        padding: clamp(18px, 2.5vw, 30px);
+        color: var(--cs-text);
     }
 
-    .profile-card-header {
+        .perfil-page *,
+        .perfil-page *::before,
+        .perfil-page *::after {
+            box-sizing: border-box;
+        }
+
+    .perfil-header {
         display: flex;
-        align-items: center;
-        gap: 14px;
-        margin-bottom: 25px;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 18px;
+        margin: 0 0 22px;
     }
 
-    .profile-card-icon {
-        width: 42px;
-        height: 42px;
-        border-radius: 8px;
-        background: #eef4ff;
-        color: #1264e8;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 20px;
+    .perfil-eyebrow {
+        display: block;
+        margin-bottom: 6px;
+        color: #987020;
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 1.1px;
     }
 
-    .profile-card-header h3 {
+    .perfil-header h1 {
         margin: 0;
-        font-size: 20px;
-        font-weight: 600;
-        color: #172033;
+        color: var(--cs-navy);
+        font-size: clamp(24px, 3vw, 30px);
+        font-weight: 750;
+        letter-spacing: -.5px;
+        line-height: 1.2;
     }
 
-    .profile-card-header p {
-        margin: 4px 0 0;
-        color: #7b8494;
-        font-size: 14px;
+    .perfil-header p {
+        max-width: 440px;
+        margin: 0;
+        color: var(--cs-muted);
+        font-size: 13px;
+        line-height: 1.55;
     }
 
-
-    /* =========================================================
-       INFORMACIÓN
-       ========================================================= */
-
-    .profile-info-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 20px;
-    }
-
-    .profile-info-item {
+    .perfil-success {
         display: flex;
-        flex-direction: column;
-        gap: 6px;
+        align-items: flex-start;
+        gap: 11px;
+        margin-bottom: 20px;
+        padding: 13px 16px;
+        border: 1px solid #cce8d6;
+        border-radius: 9px;
+        background: #f0f8f3;
+        color: #216b43;
+        font-size: 13px;
+        line-height: 1.5;
     }
 
-    .profile-info-item span {
-        font-size: 12px;
-        font-weight: 600;
-        color: #7b8494;
-        text-transform: uppercase;
-        letter-spacing: .4px;
+        .perfil-success i {
+            flex: 0 0 auto;
+            margin-top: 1px;
+            color: #27804b;
+            font-size: 17px;
+        }
+
+    .perfil-card {
+        margin-bottom: 18px;
+        padding: clamp(19px, 2.4vw, 27px);
+        border: 1px solid var(--cs-border);
+        border-radius: 13px;
+        background: var(--cs-surface);
+        box-shadow: 0 5px 18px rgba(16, 30, 48, .035);
     }
 
-    .profile-info-item strong {
-        font-size: 15px;
-        color: #172033;
+    .perfil-card-header {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        margin-bottom: 23px;
     }
 
-
-    /* =========================================================
-       ESTADO
-       ========================================================= */
-
-    .profile-status {
+    .perfil-card-icon {
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(201,154,50,.32);
+        border-radius: 11px;
+        background: #fbf7ec;
+        color: #987020;
+        font-size: 19px;
+    }
+
+    .perfil-card-header h2 {
+        margin: 0;
+        color: var(--cs-navy);
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+
+    .perfil-card-header p {
+        margin: 4px 0 0;
+        color: var(--cs-muted);
+        font-size: 13px;
+        line-height: 1.45;
+    }
+
+    .perfil-info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 26px;
+    }
+
+    .perfil-info-item {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
         gap: 7px;
-        font-weight: 500;
+        padding: 15px 0;
+        border-top: 1px solid #edf0f3;
     }
 
-    .status-dot {
-        width: 8px;
-        height: 8px;
+    .perfil-info-label {
+        color: var(--cs-muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .55px;
+        text-transform: uppercase;
+    }
+
+    .perfil-info-value {
+        overflow-wrap: anywhere;
+        color: var(--cs-text);
+        font-size: 14px;
+        font-weight: 650;
+        line-height: 1.45;
+    }
+
+    .perfil-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        width: fit-content;
+        padding: 5px 10px;
+        border: 1px solid #d4eadc;
+        border-radius: 20px;
+        background: #eff8f2;
+        color: var(--cs-green);
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+    .perfil-status-dot {
+        width: 7px;
+        height: 7px;
+        flex: 0 0 7px;
         border-radius: 50%;
-        background: #20a464;
+        background: #27804b;
     }
 
-
-    /* =========================================================
-       SEGURIDAD
-       ========================================================= */
-
-    .security-card {
-        margin-top: 24px;
-    }
-
-    .security-content {
+    .perfil-security-content {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 20px;
-        padding-top: 5px;
     }
 
-    .security-content strong {
-        display: block;
-        font-size: 15px;
-        color: #172033;
-        margin-bottom: 4px;
+    .perfil-security-copy {
+        min-width: 0;
     }
 
-    .security-content span {
-        display: block;
-        margin: 0;
-        color: #7b8494;
-        font-size: 14px;
-    }
+        .perfil-security-copy strong {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--cs-text);
+            font-size: 14px;
+            font-weight: 700;
+        }
 
+        .perfil-security-copy p {
+            margin: 0;
+            color: var(--cs-muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
 
-    /* =========================================================
-       BOTÓN
-       ========================================================= */
-
-    .fancy-button {
+    .perfil-action {
+        min-height: 42px;
+        flex: 0 0 auto;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        padding: 11px 17px;
-        border: none;
+        gap: 9px;
+        padding: 10px 16px;
+        border: 1px solid var(--cs-navy);
         border-radius: 8px;
-        background: #171717 !important;
+        background: var(--cs-navy);
+        color: #fff !important;
         text-decoration: none;
-        font-size: 11px;
-        font-weight: 600;
-        box-shadow: 0 6px 16px rgba(0, 0, 0, .16);
-        cursor: pointer;
-        transition: .18s ease;
-    }
-
-    .fancy-button span,
-    .fancy-button i {
-        color: #ffffff !important;
-    }
-
-    .fancy-button:hover {
-        background: #303030 !important;
-        transform: translateY(-1px);
-    }
-
-    .fancy-button:hover span,
-    .fancy-button:hover i {
-        color: #ffffff !important;
-    }
-
-
-    /* =========================================================
-       MENSAJE DE ÉXITO
-       ========================================================= */
-
-    .success-message {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 13px 16px;
-        margin-bottom: 24px;
-        background: #f0fdf4;
-        border: 1px solid #bbf7d0;
-        border-radius: 8px;
-        color: #166534;
         font-size: 13px;
-        font-weight: 500;
+        font-weight: 650;
+        transition: background .15s ease, border-color .15s ease;
     }
 
-    .success-message i {
-        font-size: 17px;
-        color: #166534;
+        .perfil-action:hover {
+            border-color: var(--cs-navy-soft);
+            background: var(--cs-navy-soft);
+            color: #fff !important;
+        }
+
+        .perfil-action:focus-visible {
+            outline: 3px solid rgba(201,154,50,.48);
+            outline-offset: 3px;
+        }
+
+        .perfil-action i {
+            color: inherit !important;
+        }
+
+    .perfil-footer {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        margin-top: 20px;
+        padding: 14px 2px 0;
+        border-top: 1px solid #e5e8ed;
+        color: #7b8494;
+        font-size: 12px;
     }
 
+    @@media (max-width: 700px) {
+        .perfil-page {
+            padding: 18px 14px;
+        }
 
-    /* =========================================================
-       RESPONSIVE
-       ========================================================= */
+        .perfil-header {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 7px;
+        }
 
-    @@media (max-width: 768px) {
+            .perfil-header p {
+                max-width: none;
+            }
 
-        .profile-info-grid {
+        .perfil-info-grid {
             grid-template-columns: 1fr;
         }
 
-        .security-content {
-            flex-direction: column;
-            align-items: flex-start;
+        .perfil-info-item {
+            padding: 13px 0;
         }
 
+        .perfil-security-content {
+            align-items: stretch;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .perfil-action {
+            width: 100%;
+        }
+
+        .perfil-footer {
+            flex-direction: column;
+        }
     }
 
+    @@media (prefers-reduced-motion: reduce) {
+        .perfil-page *,
+        .perfil-page *::before,
+        .perfil-page *::after {
+            scroll-behavior: auto !important;
+            animation-duration: .01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: .01ms !important;
+        }
+    }
 </style>
 
 
-<div class="home-content">
+<div class="home-content perfil-page">
 
     <!-- =================================================
          MENSAJE DE ÉXITO
          ================================================== -->
-
     @if (TempData["Mensaje"] != null)
     {
-        <div class="success-message">
+        <div class="perfil-success" role="status" aria-live="polite">
 
-            <i class="bi bi-check-circle"></i>
+            <i class="bi bi-check-circle" aria-hidden="true"></i>
 
             <span>
                 @TempData["Mensaje"]
@@ -243,51 +330,40 @@
          PERFIL
          ================================================== -->
 
-    <section class="section"
-             style="margin-top: 0;">
+    <section aria-labelledby="perfilTitulo">
 
-        <div class="section-heading"
-             style="margin-bottom: 25px;">
+        <header class="perfil-header">
 
             <div>
 
-                <span>
-                    CUENTA
-                </span>
+                <span class="perfil-eyebrow">CUENTA</span>
 
-                <h2>
-                    Mi perfil
-                </h2>
+                <h1 id="perfilTitulo">Mi perfil</h1>
 
             </div>
 
-            <p>
-                Consulta la información de tu cuenta
-                y administra tu seguridad.
-            </p>
+            <p>Consulta la información de tu cuenta y administra tu seguridad.</p>
 
-        </div>
+        </header>
 
 
         <!-- =================================================
              INFORMACIÓN PERSONAL
              ================================================== -->
 
-        <div class="profile-card">
+        <section class="perfil-card" aria-labelledby="perfilInfoTitulo">
 
-            <div class="profile-card-header">
+            <div class="perfil-card-header">
 
-                <div class="profile-card-icon">
+                <div class="perfil-card-icon" aria-hidden="true">
 
-                    <i class="bi bi-person"></i>
+                    <i class="bi bi-person" aria-hidden="true"></i>
 
                 </div>
 
                 <div>
 
-                    <h3>
-                        Información personal
-                    </h3>
+                    <h2 id="perfilInfoTitulo">Información personal</h2>
 
                     <p>
                         Información asociada a tu cuenta.
@@ -298,15 +374,13 @@
             </div>
 
 
-            <div class="profile-info-grid">
+            <div class="perfil-info-grid">
 
                 <!-- NOMBRE -->
 
-                <div class="profile-info-item">
+                <div class="perfil-info-item">
 
-                    <span>
-                        Nombre completo
-                    </span>
+                    <span class="perfil-info-label">Nombre completo</span>
 
                     <strong>
                         @nombreUsuario
@@ -317,11 +391,9 @@
 
                 <!-- USUARIO -->
 
-                <div class="profile-info-item">
+                <div class="perfil-info-item">
 
-                    <span>
-                        Nombre de usuario
-                    </span>
+                    <span class="perfil-info-label">Nombre de usuario</span>
 
                     <strong>
                         @User.Identity?.Name
@@ -332,11 +404,9 @@
 
                 <!-- CORREO -->
 
-                <div class="profile-info-item">
+                <div class="perfil-info-item">
 
-                    <span>
-                        Correo electrónico
-                    </span>
+                    <span class="perfil-info-label">Correo electrónico</span>
 
                     <strong>
                         @User.FindFirst(
@@ -349,11 +419,9 @@
 
                 <!-- ROL -->
 
-                <div class="profile-info-item">
+                <div class="perfil-info-item">
 
-                    <span>
-                        Rol
-                    </span>
+                    <span class="perfil-info-label">Rol</span>
 
                     <strong>
                         @rolUsuario
@@ -364,15 +432,13 @@
 
                 <!-- ESTADO -->
 
-                <div class="profile-info-item">
+                <div class="perfil-info-item">
 
-                    <span>
-                        Estado
-                    </span>
+                    <span class="perfil-info-label">Estado</span>
 
-                    <strong class="profile-status">
+                    <strong class="perfil-status">
 
-                        <span class="status-dot"></span>
+                        <span class="perfil-status-dot" aria-hidden="true"></span>
 
                         Activo
 
@@ -382,28 +448,26 @@
 
             </div>
 
-        </div>
+        </section>
 
 
         <!-- =================================================
              SEGURIDAD
              ================================================== -->
 
-        <div class="profile-card security-card">
+        <section class="perfil-card" aria-labelledby="perfilSeguridadTitulo">
 
-            <div class="profile-card-header">
+            <div class="perfil-card-header">
 
-                <div class="profile-card-icon">
+                <div class="perfil-card-icon" aria-hidden="true">
 
-                    <i class="bi bi-shield-lock"></i>
+                    <i class="bi bi-shield-lock" aria-hidden="true"></i>
 
                 </div>
 
                 <div>
 
-                    <h3>
-                        Seguridad
-                    </h3>
+                    <h2 id="perfilSeguridadTitulo">Seguridad</h2>
 
                     <p>
                         Mantén protegida tu cuenta.
@@ -414,9 +478,9 @@
             </div>
 
 
-            <div class="security-content">
+            <div class="perfil-security-content">
 
-                <div>
+                <div class="perfil-security-copy">
 
                     <strong>
                         Contraseña
@@ -432,19 +496,19 @@
 
                 <a asp-controller="Usuarios"
                    asp-action="CambiarContrasena"
-                   class="fancy-button">
+                   class="perfil-action">
 
                     <span>
                         Cambiar contraseña
                     </span>
 
-                    <i class="bi bi-arrow-right"></i>
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
 
                 </a>
 
             </div>
 
-        </div>
+        </section>
 
     </section>
 
@@ -453,7 +517,7 @@
          FOOTER
          ================================================== -->
 
-    <footer class="home-footer">
+    <footer class="perfil-footer">
 
         <span>
             © @DateTime.Now.Year Charlie Shop

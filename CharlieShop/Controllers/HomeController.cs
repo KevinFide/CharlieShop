@@ -68,15 +68,50 @@ namespace CharlieShop.Controllers
                         ?? new DashboardViewModel();
 
                 ViewBag.VentasHoy = model.VentasHoy.ToString("C", new System.Globalization.CultureInfo("es-CR"));
-                // Clientes registrados durante el día actual, consultados mediante SP.
+                // Contar clientes comerciales registrados hoy en hora de Costa Rica.
+                // Se excluye el cliente genérico de mostrador.
                 ViewBag.ClientesNuevos = connection.QuerySingle<int>(
-                    "CALL sp_obtener_clientes_nuevos_hoy(NULL)",
-                    commandType: CommandType.Text
+                    @"
+                    SELECT COUNT(*)
+                    FROM public.cliente
+                    WHERE COALESCE(es_mostrador, FALSE) = FALSE
+                      AND fecha_registro >=
+                          date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE 'America/Costa_Rica')
+                      AND fecha_registro <
+                          date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE 'America/Costa_Rica')
+                          + INTERVAL '1 day';
+                    "
                 );
 
                 if (User.IsInRole("ADMINISTRADOR"))
                 {
-                    ViewBag.ProductosStockBajo = model.ProductosStockBajo;
+                    // Utilizar la misma fuente que el módulo Inventario para
+                    // que el indicador de stock bajo coincida con su resumen.
+                    var parametrosResumen = new DynamicParameters();
+
+                    parametrosResumen.Add(
+                        "o_total_productos",
+                        dbType: DbType.Int32,
+                        direction: ParameterDirection.Output);
+
+                    parametrosResumen.Add(
+                        "o_stock_bajo",
+                        dbType: DbType.Int32,
+                        direction: ParameterDirection.Output);
+
+                    parametrosResumen.Add(
+                        "o_agotados",
+                        dbType: DbType.Int32,
+                        direction: ParameterDirection.Output);
+
+                    connection.Execute(
+                        "sp_obtener_resumen_inventario",
+                        parametrosResumen,
+                        commandType: CommandType.StoredProcedure);
+
+                    ViewBag.ProductosStockBajo =
+                        parametrosResumen.Get<int>("o_stock_bajo");
+
                     // El procedimiento expone cuentas pendientes, no confirma que estén vencidas.
                     ViewBag.CuentasVencidas = model.CuentasPendientes;
                 }

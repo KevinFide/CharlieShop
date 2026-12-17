@@ -38,14 +38,16 @@ namespace CharlieShop.Services.Tools
                       OR p.nombre ILIKE '%' || @Busqueda || '%'
                       OR p.codigo ILIKE '%' || @Busqueda || '%'
                       OR COALESCE(p.categoria, '') ILIKE '%' || @Busqueda || '%'
-                      OR (
-                          regexp_replace(@Busqueda, '[^0-9.]', '', 'g') ~ '^[0-9]+([.][0-9]+)?$'
-                          AND COALESCE(i.stock_actual, 0) = CAST(
-                              regexp_replace(@Busqueda, '[^0-9.]', '', 'g') AS NUMERIC
-                          )
-                      )
                   )
-                ORDER BY p.nombre;
+                ORDER BY
+                    CASE
+                        WHEN LOWER(p.nombre) = LOWER(@Busqueda) THEN 0
+                        WHEN p.nombre ILIKE @Busqueda || '%' THEN 1
+                        WHEN p.codigo ILIKE @Busqueda || '%' THEN 2
+                        ELSE 3
+                    END,
+                    p.nombre
+                LIMIT 50;
                 """;
 
             var resultado = await connection.QueryAsync(sql, new
