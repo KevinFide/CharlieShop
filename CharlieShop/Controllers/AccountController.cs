@@ -497,12 +497,14 @@ namespace CharlieShop.Controllers
         // =====================================================
         // ACCESS DENIED
         // =====================================================
-
         [HttpGet]
         public IActionResult AccessDenied()
         {
-            return View();
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+
+            return View("~/Views/Shared/AccessDenied.cshtml");
         }
+
     }
 
     // =========================================================

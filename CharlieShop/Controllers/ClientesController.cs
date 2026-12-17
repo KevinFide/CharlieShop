@@ -1,6 +1,7 @@
 
 using CharlieShop.Data;
 using CharlieShop.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
 using NpgsqlTypes;
@@ -8,6 +9,7 @@ using System.Data;
 
 namespace CharlieShop.Controllers
 {
+    [Authorize]
     public class ClientesController : Controller
     {
         private readonly DbConnection _dbConnection;
@@ -17,27 +19,29 @@ namespace CharlieShop.Controllers
             _dbConnection = dbConnection;
         }
 
-        // Genera el código comercial a partir del identificador interno.
-        // El código CLI###### es visual; no existe como columna en PostgreSQL.
-        private static string GenerarCodigoComercial(int idCliente)
+        // Obtener el codigo comercial desde el identificador interno.
+        private string? ObtenerCodigoComercial(int idCliente)
         {
-            return $"CLI{idCliente:D6}";
-        }
+            if (idCliente <= 0)
+            {
+                return null;
+            }
 
-        // Acepta tanto el identificador numérico como el código CLI######.
-        private static bool IntentarObtenerIdCliente(string? valor, out int idCliente)
-        {
-            idCliente = 0;
+            using var connection =
+                (NpgsqlConnection)_dbConnection.CreateConnection();
 
-            if (string.IsNullOrWhiteSpace(valor))
-                return false;
+            connection.Open();
 
-            valor = valor.Trim();
+            using var command = new NpgsqlCommand(
+                @"SELECT codigo_cliente
+                  FROM public.cliente
+                  WHERE id_cliente = @id
+                    AND es_mostrador = FALSE;",
+                connection);
 
-            if (valor.StartsWith("CLI", StringComparison.OrdinalIgnoreCase))
-                valor = valor[3..];
+            command.Parameters.AddWithValue("id", idCliente);
 
-            return int.TryParse(valor, out idCliente) && idCliente > 0;
+            return command.ExecuteScalar() as string;
         }
 
         // HU-31: Consultar listado de clientes
@@ -85,8 +89,27 @@ namespace CharlieShop.Controllers
         [HttpGet]
         public IActionResult Detalle(string id)
         {
-            if (!IntentarObtenerIdCliente(id, out int idCliente))
+            if (string.IsNullOrWhiteSpace(id))
+            {
                 return NotFound();
+            }
+
+            id = id.Trim().ToUpperInvariant();
+
+            // Compatibilidad con enlaces numericos anteriores.
+            if (int.TryParse(id, out int idInterno))
+            {
+                string? codigo = ObtenerCodigoComercial(idInterno);
+
+                if (codigo == null)
+                {
+                    return NotFound();
+                }
+
+                return RedirectToAction(
+                    nameof(Detalle),
+                    new { id = codigo });
+            }
 
             ClienteDetalleViewModel? cliente = null;
 
@@ -97,48 +120,79 @@ namespace CharlieShop.Controllers
 
             using var command = new NpgsqlCommand(
                 @"SELECT
-                    id_cliente,
-                    nombre,
-                    apellido,
-                    identificacion,
-                    telefono,
-                    email,
-                    direccion,
-                    fecha_registro,
-                    estado
+                      id_cliente,
+                      codigo_cliente,
+                      nombre,
+                      apellido,
+                      identificacion,
+                      telefono,
+                      email,
+                      direccion,
+                      fecha_registro,
+                      estado
                   FROM public.cliente
-                  WHERE id_cliente = @id
+                  WHERE codigo_cliente = @id
                     AND es_mostrador = FALSE;",
                 connection);
 
-            command.Parameters.AddWithValue("id", idCliente);
+            command.Parameters.AddWithValue("id", id);
 
             using var reader = command.ExecuteReader();
 
             if (reader.Read())
             {
-                ViewBag.CodigoCliente = GenerarCodigoComercial(
-                    reader.GetInt32(reader.GetOrdinal("id_cliente")));
+                ViewBag.CodigoCliente = reader.GetString(
+                    reader.GetOrdinal("codigo_cliente"));
 
                 cliente = new ClienteDetalleViewModel
                 {
-                    IdCliente = reader.GetInt32(reader.GetOrdinal("id_cliente")),
-                    Nombre = reader.GetString(reader.GetOrdinal("nombre")),
-                    Apellido = reader.GetString(reader.GetOrdinal("apellido")),
-                    Identificacion = reader.IsDBNull(reader.GetOrdinal("identificacion"))
-                        ? null : reader.GetString(reader.GetOrdinal("identificacion")),
-                    Telefono = reader.IsDBNull(reader.GetOrdinal("telefono"))
-                        ? null : reader.GetString(reader.GetOrdinal("telefono")),
-                    Email = reader.IsDBNull(reader.GetOrdinal("email"))
-                        ? null : reader.GetString(reader.GetOrdinal("email")),
-                    Direccion = reader.IsDBNull(reader.GetOrdinal("direccion"))
-                        ? null : reader.GetString(reader.GetOrdinal("direccion")),
-                    FechaRegistro = reader.GetDateTime(reader.GetOrdinal("fecha_registro")),
-                    Estado = reader.GetBoolean(reader.GetOrdinal("estado"))
+                    IdCliente = reader.GetInt32(
+                        reader.GetOrdinal("id_cliente")),
+
+                    Nombre = reader.GetString(
+                        reader.GetOrdinal("nombre")),
+
+                    Apellido = reader.GetString(
+                        reader.GetOrdinal("apellido")),
+
+                    Identificacion = reader.IsDBNull(
+                        reader.GetOrdinal("identificacion"))
+                            ? null
+                            : reader.GetString(
+                                reader.GetOrdinal("identificacion")),
+
+                    Telefono = reader.IsDBNull(
+                        reader.GetOrdinal("telefono"))
+                            ? null
+                            : reader.GetString(
+                                reader.GetOrdinal("telefono")),
+
+                    Email = reader.IsDBNull(
+                        reader.GetOrdinal("email"))
+                            ? null
+                            : reader.GetString(
+                                reader.GetOrdinal("email")),
+
+                    Direccion = reader.IsDBNull(
+                        reader.GetOrdinal("direccion"))
+                            ? null
+                            : reader.GetString(
+                                reader.GetOrdinal("direccion")),
+
+                    FechaRegistro = reader.GetDateTime(
+                        reader.GetOrdinal("fecha_registro")),
+
+                    Estado = reader.GetBoolean(
+                        reader.GetOrdinal("estado"))
                 };
             }
 
-            return cliente == null ? NotFound() : View(cliente);
+            if (cliente == null)
+            {
+                return NotFound();
+            }
+
+            return View(cliente);
         }
 
         // HU-29: Mostrar formulario de registro
@@ -152,8 +206,27 @@ namespace CharlieShop.Controllers
         [HttpGet]
         public IActionResult Editar(string id)
         {
-            if (!IntentarObtenerIdCliente(id, out int idCliente))
+            if (string.IsNullOrWhiteSpace(id))
+            {
                 return NotFound();
+            }
+
+            id = id.Trim().ToUpperInvariant();
+
+            // Compatibilidad con enlaces numericos anteriores.
+            if (int.TryParse(id, out int idInterno))
+            {
+                string? codigo = ObtenerCodigoComercial(idInterno);
+
+                if (codigo == null)
+                {
+                    return NotFound();
+                }
+
+                return RedirectToAction(
+                    nameof(Editar),
+                    new { id = codigo });
+            }
 
             Cliente? cliente = null;
 
@@ -164,20 +237,20 @@ namespace CharlieShop.Controllers
 
             using var command = new NpgsqlCommand(
                 @"SELECT
-                    id_cliente,
-                    nombre,
-                    apellido,
-                    identificacion,
-                    telefono,
-                    email,
-                    direccion,
-                    estado
+                      id_cliente,
+                      codigo_cliente,
+                      nombre,
+                      apellido,
+                      identificacion,
+                      telefono,
+                      email,
+                      direccion
                   FROM public.cliente
-                  WHERE id_cliente = @id
+                  WHERE codigo_cliente = @id
                     AND es_mostrador = FALSE;",
                 connection);
 
-            command.Parameters.AddWithValue("id", idCliente);
+            command.Parameters.AddWithValue("id", id);
 
             using var reader = command.ExecuteReader();
 
@@ -185,24 +258,50 @@ namespace CharlieShop.Controllers
             {
                 cliente = new Cliente
                 {
-                    CodigoCliente = GenerarCodigoComercial(
-                        reader.GetInt32(reader.GetOrdinal("id_cliente"))),
-                    IdCliente = reader.GetInt32(reader.GetOrdinal("id_cliente")),
-                    Nombre = reader.GetString(reader.GetOrdinal("nombre")),
-                    Apellido = reader.GetString(reader.GetOrdinal("apellido")),
-                    Identificacion = reader.IsDBNull(reader.GetOrdinal("identificacion"))
-                        ? null : reader.GetString(reader.GetOrdinal("identificacion")),
-                    Telefono = reader.IsDBNull(reader.GetOrdinal("telefono"))
-                        ? null : reader.GetString(reader.GetOrdinal("telefono")),
-                    Email = reader.IsDBNull(reader.GetOrdinal("email"))
-                        ? null : reader.GetString(reader.GetOrdinal("email")),
-                    Direccion = reader.IsDBNull(reader.GetOrdinal("direccion"))
-                        ? null : reader.GetString(reader.GetOrdinal("direccion")),
-                    Estado = reader.GetBoolean(reader.GetOrdinal("estado"))
+                    CodigoCliente = reader.GetString(
+                        reader.GetOrdinal("codigo_cliente")),
+
+                    IdCliente = reader.GetInt32(
+                        reader.GetOrdinal("id_cliente")),
+
+                    Nombre = reader.GetString(
+                        reader.GetOrdinal("nombre")),
+
+                    Apellido = reader.GetString(
+                        reader.GetOrdinal("apellido")),
+
+                    Identificacion = reader.IsDBNull(
+                        reader.GetOrdinal("identificacion"))
+                            ? null
+                            : reader.GetString(
+                                reader.GetOrdinal("identificacion")),
+
+                    Telefono = reader.IsDBNull(
+                        reader.GetOrdinal("telefono"))
+                            ? null
+                            : reader.GetString(
+                                reader.GetOrdinal("telefono")),
+
+                    Email = reader.IsDBNull(
+                        reader.GetOrdinal("email"))
+                            ? null
+                            : reader.GetString(
+                                reader.GetOrdinal("email")),
+
+                    Direccion = reader.IsDBNull(
+                        reader.GetOrdinal("direccion"))
+                            ? null
+                            : reader.GetString(
+                                reader.GetOrdinal("direccion"))
                 };
             }
 
-            return cliente == null ? NotFound() : View(cliente);
+            if (cliente == null)
+            {
+                return NotFound();
+            }
+
+            return View(cliente);
         }
 
         // HU-30: Guardar los cambios de un cliente
@@ -210,14 +309,31 @@ namespace CharlieShop.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Editar(Cliente modelo)
         {
-            if (modelo.IdCliente <= 0)
+            // Recuperar el codigo comercial desde PostgreSQL.
+            using (var conexionCodigo =
+                (NpgsqlConnection)_dbConnection.CreateConnection())
             {
-                return NotFound();
-            }
+                conexionCodigo.Open();
 
-            // El código comercial se genera desde id_cliente;
-            // no se consulta una columna inexistente en PostgreSQL.
-            modelo.CodigoCliente = GenerarCodigoComercial(modelo.IdCliente);
+                using var consultaCodigo = new NpgsqlCommand(
+                    @"SELECT codigo_cliente
+                      FROM public.cliente
+                      WHERE id_cliente = @id
+                        AND es_mostrador = FALSE;",
+                    conexionCodigo);
+
+                consultaCodigo.Parameters.AddWithValue(
+                    "id",
+                    modelo.IdCliente);
+
+                modelo.CodigoCliente =
+                    consultaCodigo.ExecuteScalar() as string;
+
+                if (string.IsNullOrWhiteSpace(modelo.CodigoCliente))
+                {
+                    return NotFound();
+                }
+            }
 
             if (!ModelState.IsValid)
             {
@@ -231,14 +347,14 @@ namespace CharlieShop.Controllers
 
             using var command = new NpgsqlCommand(
                 @"UPDATE public.cliente
-                          SET nombre = @nombre,
-                              apellido = @apellido,
-                              identificacion = @identificacion,
-                              telefono = @telefono,
-                              email = @email,
-                              direccion = @direccion,
-                              estado = @estado
-                          WHERE id_cliente = @id AND es_mostrador = FALSE;",
+                  SET nombre = @nombre,
+                      apellido = @apellido,
+                      identificacion = @identificacion,
+                      telefono = @telefono,
+                      email = @email,
+                      direccion = @direccion
+                  WHERE id_cliente = @id
+                    AND es_mostrador = FALSE;",
                 connection);
 
             command.Parameters.AddWithValue(
@@ -265,8 +381,6 @@ namespace CharlieShop.Controllers
             command.Parameters.AddWithValue(
                 "direccion",
                 (object?)TextoOpcional(modelo.Direccion) ?? DBNull.Value);
-
-            command.Parameters.AddWithValue("estado", modelo.Estado);
 
             try
             {
@@ -387,6 +501,7 @@ namespace CharlieShop.Controllers
 
         // HU-35: Cambiar estado de un cliente
         [HttpPost]
+        [Authorize(Roles = "ADMINISTRADOR")]
         [ValidateAntiForgeryToken]
         public IActionResult CambiarEstado(int id)
         {
@@ -397,8 +512,9 @@ namespace CharlieShop.Controllers
 
             using var command = new NpgsqlCommand(
                 @"UPDATE public.cliente
-          SET estado = NOT estado
-          WHERE id_cliente = @id AND es_mostrador = FALSE;",
+                  SET estado = NOT estado
+                  WHERE id_cliente = @id
+                    AND es_mostrador = FALSE;",
                 connection);
 
             command.Parameters.AddWithValue("id", id);
@@ -478,11 +594,14 @@ namespace CharlieShop.Controllers
                     {
                         continue;
                     }
+
                     clientes.Add(new Cliente
                     {
-                        CodigoCliente = GenerarCodigoComercial(idClienteActual),
+                        CodigoCliente = reader.GetString(
+                            reader.GetOrdinal("codigo_cliente")),
 
-                        IdCliente = idClienteActual,
+                        IdCliente = reader.GetInt32(
+                            reader.GetOrdinal("id_cliente")),
 
                         Nombre = reader.GetString(
                             reader.GetOrdinal("nombre")),

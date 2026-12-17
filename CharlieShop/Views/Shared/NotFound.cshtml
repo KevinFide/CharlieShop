@@ -1,0 +1,91 @@
+﻿@{
+    ViewData["Title"] = "Página no encontrada";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .not-found-container {
+        min-height: 70vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 30px 15px;
+    }
+
+    .not-found-content {
+        max-width: 540px;
+        width: 100%;
+        text-align: center;
+    }
+
+    .not-found-code {
+        font-size: 76px;
+        font-weight: 800;
+        color: #6c757d;
+        line-height: 1;
+        margin-bottom: 20px;
+    }
+
+    .not-found-content h1 {
+        font-size: 28px;
+        font-weight: 700;
+        color: #212529;
+        margin-bottom: 15px;
+    }
+
+    .not-found-content p {
+        color: #6c757d;
+        font-size: 15px;
+        line-height: 1.7;
+        margin-bottom: 25px;
+    }
+
+    .btn-not-found {
+        display: inline-block;
+        background: #171717;
+        color: #fff;
+        padding: 12px 30px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        transition: background .2s ease;
+    }
+
+        .btn-not-found:hover {
+            background: #333;
+            color: #fff;
+        }
+</style>
+
+<div class="not-found-container">
+    <div class="not-found-content">
+
+        <div class="not-found-code">404</div>
+
+        <h1>Página no encontrada</h1>
+
+        <p>
+            La dirección que intentas visitar no existe,
+            fue modificada o ya no está disponible.
+        </p>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-controller="Home"
+               asp-action="HomePage"
+               class="btn-not-found">
+                Volver al inicio
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Account"
+               asp-action="Login"
+               class="btn-not-found">
+                Ir al inicio de sesión
+            </a>
+        }
+
+    </div>
+</div>
