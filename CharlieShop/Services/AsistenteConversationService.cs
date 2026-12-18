@@ -235,7 +235,7 @@ namespace CharlieShop.Services
                     )
                 ).ToList();
 
-                // Bloqueo de seguridad previo a cualquier interpretación de Qwen,
+                // Bloqueo de seguridad previo a cualquier interpretación del modelo,
                 // herramienta especializada o consulta SQL dinámica.
                 if (EsSolicitudDeCredenciales(mensaje))
                 {
@@ -401,7 +401,7 @@ namespace CharlieShop.Services
                 }
 
                 // Consultas de existencias de un producto concreto: se resuelven
-                // directamente con el texto del usuario, sin depender de Qwen.
+                // directamente con el texto del usuario, sin depender del modelo.
                 if (IntentarExtraerCriterioProductoInventario(mensaje, out string criterioInventario))
                 {
                     var coincidenciasInventario = (await _inventarioTools
@@ -589,7 +589,7 @@ namespace CharlieShop.Services
                 // MOTOR DE ANALÍTICA: CONSULTAS PREPARADAS
                 // ======================================================
                 // Se ejecuta después de las consultas directas de producto/inventario
-                // ya existentes y antes de delegar preguntas analíticas a Qwen.
+                // ya existentes y antes de delegar preguntas analíticas al modelo.
                 var intencionAnalitica = _analiticaIntentService.Detectar(mensaje);
 
                 if (intencionAnalitica != null)
@@ -626,7 +626,7 @@ namespace CharlieShop.Services
                 }
 
                 // Conteos de clientes: se resuelven directamente en PostgreSQL.
-                // Así no dependemos de que Qwen seleccione correctamente activa=true/false.
+                // Así no dependemos de que el modelo seleccione correctamente activa=true/false.
                 if (IntentarDetectarConsultaAgregadaClientes(mensaje, out string tipoConsultaCliente))
                 {
                     bool? estadoCliente = tipoConsultaCliente switch
@@ -659,7 +659,7 @@ namespace CharlieShop.Services
                 }
 
                 // Consultas agregadas simples de productos: se resuelven directamente
-                // en PostgreSQL para evitar errores de clasificación o cálculos de Qwen.
+                // en PostgreSQL para evitar errores de clasificación o cálculos del modelo.
                 if (IntentarDetectarConsultaAgregadaProductos(mensaje, out string tipoConsulta))
                 {
                     string respuestaProducto;
@@ -1105,14 +1105,14 @@ namespace CharlieShop.Services
                     );
                 }
 
-                _logger.LogDebug("Interpretación recibida de Ollama para mensaje {MensajeId}.", mensajeId);
+                _logger.LogDebug("Interpretación recibida de OpenAI para mensaje {MensajeId}.", mensajeId);
 
                 if (!IntentarObtenerInterpretacion(
                     interpretacion.Respuesta,
                     out var resultado))
                 {
                     throw new InvalidOperationException(
-                        "Ollama no devolvió una interpretación JSON válida. " +
+                        "OpenAI no devolvió una interpretación JSON válida. " +
                         interpretacion.Respuesta
                     );
                 }
@@ -1120,7 +1120,7 @@ namespace CharlieShop.Services
                 if (!ValidarInterpretacion(resultado))
                 {
                     throw new InvalidOperationException(
-                        "La interpretación de Ollama contiene una acción o parámetros no permitidos: " +
+                        "La interpretación de OpenAI contiene una acción o parámetros no permitidos: " +
                         interpretacion.Respuesta
                     );
                 }

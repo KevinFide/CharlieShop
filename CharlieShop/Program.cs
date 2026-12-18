@@ -70,10 +70,10 @@ builder.Services.AddAuthorization();
 // MVC.
 builder.Services.AddControllersWithViews();
 
-// Ollama y asistente.
+// OpenAI y asistente.
 builder.Services.AddHttpClient<AsistenteService>(client =>
 {
-    client.BaseAddress = new Uri("http://localhost:11434/");
+    client.BaseAddress = new Uri("https://api.openai.com/v1/");
     client.Timeout = TimeSpan.FromMinutes(3);
 });
 
@@ -104,7 +104,7 @@ builder.Services.AddScoped<ReportesTools>();
 builder.Services.AddScoped<DatabaseSchemaService>();
 builder.Services.AddScoped<SqlQueryValidator>();
 builder.Services.AddScoped<DynamicQueryService>();
-builder.Services.AddScoped<AsistenteConversationService>();
+
 
 var app = builder.Build();
 
