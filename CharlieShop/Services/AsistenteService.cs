@@ -2,6 +2,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Configuration;
 using CharlieShop.Models;
 
 namespace CharlieShop.Services
@@ -9,10 +10,18 @@ namespace CharlieShop.Services
     public class AsistenteService
     {
         private readonly HttpClient _httpClient;
+        private readonly IConfiguration _configuration;
+        private readonly string? _apiKey;
+        private readonly string _model;
 
-        public AsistenteService(HttpClient httpClient)
+        public AsistenteService(
+            HttpClient httpClient,
+            IConfiguration configuration)
         {
             _httpClient = httpClient;
+            _configuration = configuration;
+            _apiKey = _configuration["OpenAI:ApiKey"];
+            _model = _configuration["OpenAI:Model"] ?? "gpt-6-luna";
         }
 
         // Respuesta conversacional normal o respuesta basada en PostgreSQL.
@@ -308,7 +317,7 @@ namespace CharlieShop.Services
             );
         }
 
-        // Comunicación centralizada con Ollama.
+        // Comunicación centralizada con OpenAI Responses API.
         private async Task<AsistenteResponse>
             EnviarMensajeConInstruccionesAsync(
                 IEnumerable<Mensaje> historial,
@@ -317,126 +326,170 @@ namespace CharlieShop.Services
                 bool formatoSql = false,
                 bool usarRazonamiento = false)
         {
+            if (string.IsNullOrWhiteSpace(_apiKey))
+            {
+                return new AsistenteResponse
+                {
+                    Exito = false,
+                    Error = "No se configuró la API Key de OpenAI. Configura OpenAI:ApiKey mediante User Secrets o una variable de entorno."
+                };
+            }
+
             try
             {
-                var mensajes = new List<object>
-                {
-                    new
+                var mensajes = historial
+                    .Where(m =>
+                        string.Equals(m.Rol, "user", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(m.Rol, "assistant", StringComparison.OrdinalIgnoreCase))
+                    .Select(m => new
                     {
-                        role = "system",
-                        content = instrucciones
-                    }
-                };
-
-                mensajes.AddRange(
-                    historial.Select(m => (object)new
-                    {
-                        role = m.Rol,
+                        role = m.Rol.ToLowerInvariant(),
                         content = m.Contenido
                     })
-                );
+                    .ToList();
 
                 var solicitud = new Dictionary<string, object>
                 {
-                    ["model"] = "qwen3:4b",
-                    ["stream"] = false,
-                    ["think"] = usarRazonamiento,
-                    ["messages"] = mensajes,
-                    ["options"] = new
+                    ["model"] = _model,
+                    ["instructions"] = instrucciones,
+                    ["input"] = mensajes,
+                    ["reasoning"] = new
                     {
-                        temperature = exigirJson ? 0.1 : 0.2
-                    }
+                        effort = usarRazonamiento ? "medium" : "none"
+                    },
+                    ["max_output_tokens"] = formatoSql || exigirJson ? 3000 : 2000
                 };
 
                 if (formatoSql)
                 {
-                    solicitud["format"] = new
+                    solicitud["text"] = new
                     {
-                        type = "object",
-                        properties = new
+                        format = new
                         {
-                            sql = new { type = "string" }
-                        },
-                        required = new[] { "sql" },
-                        additionalProperties = false
+                            type = "json_schema",
+                            name = "consulta_sql",
+                            strict = true,
+                            schema = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    sql = new { type = "string" }
+                                },
+                                required = new[] { "sql" },
+                                additionalProperties = false
+                            }
+                        }
                     };
                 }
                 else if (exigirJson)
                 {
-                    // JSON Schema: restringe la salida a las propiedades
-                    // y tipos que AsistenteConversationService puede procesar.
-                    solicitud["format"] = new
+                    var acciones = new[]
                     {
-                        type = "object",
-                        properties = new
+                        "producto_buscar", "producto_detalle", "productos_inactivos",
+                        "inventario_buscar", "inventario_bajo", "inventario_agotado",
+                        "movimientos_buscar", "movimientos_recientes",
+                        "movimiento_detalle", "movimientos_producto", "movimientos_resumen",
+                        "ventas_buscar", "venta_detalle", "ventas_recientes", "ventas_colaborador", "ventas_resumen", "ventas_por_colaborador",
+                        "clientes_buscar", "clientes_resumen", "cliente_detalle", "cliente_compras", "cliente_resumen",
+                        "cuentas_buscar", "cuentas_vencidas", "cuenta_detalle", "cuentas_resumen",
+                        "pagos_buscar", "pago_detalle", "pagos_cuenta", "pagos_cliente", "pagos_resumen",
+                        "notificaciones_buscar", "notificacion_detalle",
+                        "notificaciones_no_leidas", "notificaciones_producto", "notificaciones_resumen",
+                        "usuarios_buscar", "usuario_detalle", "usuario_buscar_nombre",
+                        "roles_buscar", "rol_detalle", "usuarios_rol", "usuarios_resumen",
+                        "respaldos_buscar", "respaldo_detalle", "respaldos_recientes", "respaldos_resumen",
+                        "reporte_ventas", "reporte_clientes", "reporte_cuentas",
+                        "reporte_inventario", "reporte_productos_vendidos",
+                        "consulta_dinamica", "aclarar", "general"
+                    };
+
+                    var propiedades = new Dictionary<string, object>
+                    {
+                        ["accion"] = new { type = "string", @enum = acciones },
+                        ["criterio"] = new { type = new[] { "string", "null" } },
+                        ["idVenta"] = new { type = new[] { "integer", "null" } },
+                        ["idCliente"] = new { type = new[] { "integer", "null" } },
+                        ["idCuenta"] = new { type = new[] { "integer", "null" } },
+                        ["idProducto"] = new { type = new[] { "integer", "null" } },
+                        ["idPago"] = new { type = new[] { "integer", "null" } },
+                        ["idNotificacion"] = new { type = new[] { "integer", "null" } },
+                        ["idUsuario"] = new { type = new[] { "integer", "null" } },
+                        ["idRol"] = new { type = new[] { "integer", "null" } },
+                        ["idRespaldo"] = new { type = new[] { "integer", "null" } },
+                        ["idMovimiento"] = new { type = new[] { "integer", "null" } },
+                        ["cantidad"] = new { type = new[] { "integer", "null" } },
+                        ["fechaInicio"] = new { type = new[] { "string", "null" } },
+                        ["fechaFin"] = new { type = new[] { "string", "null" } },
+                        ["estado"] = new { type = new[] { "string", "null" } },
+                        ["tipo"] = new { type = new[] { "string", "null" } },
+                        ["leida"] = new { type = new[] { "boolean", "null" } },
+                        ["activa"] = new { type = new[] { "boolean", "null" } },
+                        ["pregunta"] = new { type = new[] { "string", "null" } }
+                    };
+
+                    solicitud["text"] = new
+                    {
+                        format = new
                         {
-                            accion = new
+                            type = "json_schema",
+                            name = "intencion_charlie",
+                            strict = true,
+                            schema = new
                             {
-                                type = "string",
-                                @enum = new[]
-                                {
-                                    "producto_buscar", "producto_detalle", "productos_inactivos",
-                                    "inventario_buscar", "inventario_bajo", "inventario_agotado",
-                                    "movimientos_buscar", "movimientos_recientes",
-                                    "movimiento_detalle", "movimientos_producto", "movimientos_resumen",
-                                    "ventas_buscar", "venta_detalle", "ventas_recientes", "ventas_colaborador", "ventas_resumen", "ventas_por_colaborador",
-                                    "clientes_buscar", "clientes_resumen", "cliente_detalle", "cliente_compras", "cliente_resumen",
-                                    "cuentas_buscar", "cuentas_vencidas", "cuenta_detalle", "cuentas_resumen",
-                                    "pagos_buscar", "pago_detalle", "pagos_cuenta", "pagos_cliente", "pagos_resumen",
-                                    "notificaciones_buscar", "notificacion_detalle",
-                                    "notificaciones_no_leidas", "notificaciones_producto", "notificaciones_resumen",
-                                    "usuarios_buscar", "usuario_detalle", "usuario_buscar_nombre",
-                                    "roles_buscar", "rol_detalle", "usuarios_rol", "usuarios_resumen",
-                                    "respaldos_buscar", "respaldo_detalle", "respaldos_recientes", "respaldos_resumen",
-                                    "reporte_ventas", "reporte_clientes", "reporte_cuentas",
-                                    "reporte_inventario", "reporte_productos_vendidos",
-                                    "consulta_dinamica", "aclarar", "general"
-                                }
-                            },
-                            criterio = new { type = new[] { "string", "null" } },
-                            idVenta = new { type = new[] { "integer", "null" } },
-                            idCliente = new { type = new[] { "integer", "null" } },
-                            idCuenta = new { type = new[] { "integer", "null" } },
-                            idProducto = new { type = new[] { "integer", "null" } },
-                            idPago = new { type = new[] { "integer", "null" } },
-                            idNotificacion = new { type = new[] { "integer", "null" } },
-                            idUsuario = new { type = new[] { "integer", "null" } },
-                            idRol = new { type = new[] { "integer", "null" } },
-                            idRespaldo = new { type = new[] { "integer", "null" } },
-                            idMovimiento = new { type = new[] { "integer", "null" } },
-                            cantidad = new { type = new[] { "integer", "null" } },
-                            fechaInicio = new { type = new[] { "string", "null" } },
-                            fechaFin = new { type = new[] { "string", "null" } },
-                            estado = new { type = new[] { "string", "null" } },
-                            tipo = new { type = new[] { "string", "null" } },
-                            leida = new { type = new[] { "boolean", "null" } },
-                            activa = new { type = new[] { "boolean", "null" } },
-                            pregunta = new { type = new[] { "string", "null" } }
-                        },
-                        required = new[] { "accion" },
-                        additionalProperties = false
+                                type = "object",
+                                properties = propiedades,
+                                required = propiedades.Keys.ToArray(),
+                                additionalProperties = false
+                            }
+                        }
                     };
                 }
 
-                using var respuesta = await _httpClient.PostAsJsonAsync(
-                    "api/chat",
-                    solicitud
-                );
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Post,
+                    "responses");
 
-                respuesta.EnsureSuccessStatusCode();
+                request.Headers.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue(
+                        "Bearer",
+                        _apiKey);
 
-                using var contenido =
-                    await respuesta.Content.ReadAsStreamAsync();
+                request.Content = JsonContent.Create(solicitud);
 
-                using var documento =
-                    await JsonDocument.ParseAsync(contenido);
+                using var respuesta = await _httpClient.SendAsync(request);
+                string cuerpoRespuesta = await respuesta.Content.ReadAsStringAsync();
 
-                var textoRespuesta = documento.RootElement
-                    .GetProperty("message")
-                    .GetProperty("content")
-                    .GetString();
+                if (!respuesta.IsSuccessStatusCode)
+                {
+                    string detalle = cuerpoRespuesta.Length > 1200
+                        ? cuerpoRespuesta[..1200]
+                        : cuerpoRespuesta;
 
-                if (formatoSql && !string.IsNullOrWhiteSpace(textoRespuesta))
+                    return new AsistenteResponse
+                    {
+                        Exito = false,
+                        Error = $"OpenAI devolvió HTTP {(int)respuesta.StatusCode}: {detalle}"
+                    };
+                }
+
+                using var documento = JsonDocument.Parse(cuerpoRespuesta);
+                string? textoRespuesta = ExtraerTextoRespuesta(documento.RootElement);
+
+                if (string.IsNullOrWhiteSpace(textoRespuesta))
+                {
+                    string estado = documento.RootElement.TryGetProperty("status", out var status)
+                        ? status.GetString() ?? "desconocido"
+                        : "desconocido";
+
+                    return new AsistenteResponse
+                    {
+                        Exito = false,
+                        Error = $"OpenAI no devolvió texto utilizable. Estado de la respuesta: {estado}."
+                    };
+                }
+
+                if (formatoSql)
                 {
                     try
                     {
@@ -445,50 +498,23 @@ namespace CharlieShop.Services
                             .GetProperty("sql")
                             .GetString();
                     }
-                    catch (Exception)
+                    catch (JsonException)
                     {
                         return new AsistenteResponse
                         {
                             Exito = false,
-                            Error = "Ollama no devolvió el formato JSON esperado para la consulta SQL."
+                            Error = "OpenAI no devolvió el formato JSON esperado para la consulta SQL."
                         };
                     }
                 }
 
-                if (!string.IsNullOrWhiteSpace(textoRespuesta))
-                {
-                    // Eliminar bloques de razonamiento.
-                    textoRespuesta = Regex.Replace(
-                        textoRespuesta,
-                        @"<think>.*?</think>",
-                        "",
-                        RegexOptions.Singleline |
-                        RegexOptions.IgnoreCase
-                    );
+                textoRespuesta = Regex.Replace(
+                    textoRespuesta,
+                    @"\\boxed\{.*?\}",
+                    "",
+                    RegexOptions.Singleline);
 
-                    const string etiqueta = "</think>";
-
-                    int posicion = textoRespuesta.IndexOf(
-                        etiqueta,
-                        StringComparison.OrdinalIgnoreCase
-                    );
-
-                    if (posicion >= 0)
-                    {
-                        textoRespuesta = textoRespuesta[
-                            (posicion + etiqueta.Length)..];
-                    }
-
-                    // Eliminar notación boxed.
-                    textoRespuesta = Regex.Replace(
-                        textoRespuesta,
-                        @"\\boxed\{.*?\}",
-                        "",
-                        RegexOptions.Singleline
-                    );
-
-                    textoRespuesta = textoRespuesta.Trim();
-                }
+                textoRespuesta = textoRespuesta.Trim();
 
                 return new AsistenteResponse
                 {
@@ -498,12 +524,12 @@ namespace CharlieShop.Services
                         : textoRespuesta
                 };
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex)
             {
                 return new AsistenteResponse
                 {
                     Exito = false,
-                    Error = "No fue posible conectar con Ollama. Verifica que el servicio esté activo y que la dirección configurada sea correcta."
+                    Error = $"No fue posible conectar con OpenAI: {ex.Message}"
                 };
             }
             catch (TaskCanceledException)
@@ -511,17 +537,54 @@ namespace CharlieShop.Services
                 return new AsistenteResponse
                 {
                     Exito = false,
-                    Error = "La solicitud tardó demasiado tiempo."
+                    Error = "La solicitud a OpenAI tardó demasiado tiempo."
                 };
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 return new AsistenteResponse
                 {
                     Exito = false,
-                    Error = "Ocurrió un error al procesar la respuesta de Ollama."
+                    Error = $"Ocurrió un error al procesar la respuesta de OpenAI: {ex.Message}"
                 };
             }
+        }
+
+        private static string? ExtraerTextoRespuesta(JsonElement respuesta)
+        {
+            if (!respuesta.TryGetProperty("output", out var output) ||
+                output.ValueKind != JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            var partes = new List<string>();
+
+            foreach (var elemento in output.EnumerateArray())
+            {
+                if (!elemento.TryGetProperty("content", out var contenidos) ||
+                    contenidos.ValueKind != JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                foreach (var contenido in contenidos.EnumerateArray())
+                {
+                    if (contenido.TryGetProperty("type", out var tipo) &&
+                        tipo.GetString() == "output_text" &&
+                        contenido.TryGetProperty("text", out var texto))
+                    {
+                        string? valor = texto.GetString();
+
+                        if (!string.IsNullOrWhiteSpace(valor))
+                            partes.Add(valor);
+                    }
+                }
+            }
+
+            return partes.Count == 0
+                ? null
+                : string.Join(Environment.NewLine, partes);
         }
     }
 }
